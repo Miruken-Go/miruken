@@ -25,7 +25,7 @@ type (
 	batchHandler struct {
 		Handler
 		batch     *batch
-		completed int32
+		completed atomic.Int32
 	}
 
 	noBatchHandler struct {
@@ -80,7 +80,7 @@ func (b *batchHandler) NoConstructor() {}
 
 func (b *batchHandler) Handle(
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	if callback == nil {
@@ -129,7 +129,7 @@ func (b *batchHandler) Handle(
 func (b *batchHandler) Complete(
 	promises ...*promise.Promise[any],
 ) *promise.Promise[[]any] {
-	if !atomic.CompareAndSwapInt32(&b.completed, 0, 1) {
+	if !b.completed.CompareAndSwap(0, 1) {
 		panic("batch has already completed")
 	}
 	batch := b.batch
@@ -149,7 +149,7 @@ func (b *batchHandler) Complete(
 
 func (b *noBatchHandler) Handle(
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	if callback == nil {
@@ -169,9 +169,9 @@ func (b *noBatchHandler) Handle(
 }
 
 func Batch(
-	handler   Handler,
+	handler Handler,
 	configure func(Handler),
-	tags      ...any,
+	tags ...any,
 ) *promise.Promise[[]any] {
 	if internal.IsNil(handler) {
 		panic("handler cannot be nil")
@@ -179,15 +179,15 @@ func Batch(
 	if configure == nil {
 		panic("configure cannot be nil")
 	}
-	batch := &batchHandler{handler, newBatch(tags...), 0}
+	batch := &batchHandler{Handler: handler, batch: newBatch(tags...)}
 	configure(batch)
 	return batch.Complete()
 }
 
 func BatchAsync[T any](
-	handler   Handler,
+	handler Handler,
 	configure func(Handler) *promise.Promise[T],
-	tags      ...any,
+	tags ...any,
 ) *promise.Promise[[]any] {
 	if internal.IsNil(handler) {
 		panic("handler cannot be nil")
@@ -195,19 +195,19 @@ func BatchAsync[T any](
 	if configure == nil {
 		panic("configure cannot be nil")
 	}
-	batch := &batchHandler{handler, newBatch(tags...), 0}
+	batch := &batchHandler{Handler: handler, batch: newBatch(tags...)}
 	return batch.Complete(promise.Coerce[any](configure(batch)))
 }
 
 func BatchTag[T any](
-	handler   Handler,
+	handler Handler,
 	configure func(Handler),
 ) *promise.Promise[[]any] {
 	return Batch(handler, configure, reflect.TypeFor[T]())
 }
 
 func BatchTagAsync[T any, E any](
-	handler   Handler,
+	handler Handler,
 	configure func(Handler) *promise.Promise[T],
 ) *promise.Promise[[]any] {
 	return BatchAsync(handler, configure, reflect.TypeFor[E]())

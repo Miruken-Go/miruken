@@ -115,7 +115,6 @@ func extractCommandIdAndVersionFields(m *Model, typ reflect.Type) (err error) {
 
 func extractCommandIdAndVersionMethods(m *Model, typ reflect.Type) {
 	for method := range typ.Methods() {
-		method := method
 
 		if m.id == nil &&
 			method.Name == "Id" &&

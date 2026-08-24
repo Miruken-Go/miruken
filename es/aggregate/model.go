@@ -169,7 +169,6 @@ func extractAggregateIdAndVersionFields(m *Model, typ reflect.Type) (err error) 
 
 func extractAggregateIdAndVersionMethods(m *Model, typ reflect.Type) {
 	for method := range typ.Methods() {
-		method := method
 
 		if m.id == nil &&
 			method.Name == "Id" &&

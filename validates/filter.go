@@ -107,29 +107,28 @@ func (f filter) Next(
 					}
 				}
 				return
-			} else {
-				// asynchronous output validation
-				return nil, promise.Then(pout, func(oo []any) []any {
-					if len(oo) > 0 && !internal.IsNil(oo[0]) {
-						outcomeOut, poo, errOut := Constraints(composer, oo[0])
-						if errOut != nil {
-							// error validating input
+			}
+			// asynchronous output validation
+			return nil, promise.Then(pout, func(oo []any) []any {
+				if len(oo) > 0 && !internal.IsNil(oo[0]) {
+					outcomeOut, poo, errOut := Constraints(composer, oo[0])
+					if errOut != nil {
+						// error validating input
+						panic(errOut)
+					}
+					if poo != nil {
+						// resolve output validation results
+						if _, errOut = poo.Await(); errOut != nil {
+							// resolution failed so return
 							panic(errOut)
 						}
-						if poo != nil {
-							// resolve output validation results
-							if _, errOut = poo.Await(); errOut != nil {
-								// resolution failed so return
-								panic(errOut)
-							}
-						} else if !outcomeOut.Valid() {
-							// invalid so return output results
-							panic(outcomeOut)
-						}
+					} else if !outcomeOut.Valid() {
+						// invalid so return output results
+						panic(outcomeOut)
 					}
-					return oo
-				}), nil
-			}
+				}
+				return oo
+			}), nil
 		}
 		// asynchronous input validation
 		return nil, promise.Then(poi, func(outcome *Outcome) []any {

@@ -92,7 +92,7 @@ func Catch[T any](p *Promise[T], reject func(err error) error) *Promise[T] {
 // implies ctx == nil for promises produced this way — Cancel() on such a
 // promise is a safe no-op (once already consumed), not a nil p.cancel panic.
 func newSync[T any](
-	ctx      context.Context,
+	ctx context.Context,
 	executor func(resolve func(T), reject func(error), onCancel func(func())),
 ) (p *Promise[T]) {
 	if ctx == nil {
@@ -200,7 +200,7 @@ func Resolve[T any](value T) *Promise[T] {
 
 // Reject creates a Promise in the rejected state.
 func Reject[T any](err error) *Promise[T] {
-	return &Promise[T]{base: base{err: err}}
+	return &Promise[T]{err: err}
 }
 
 // All resolves when all promises have resolved, or rejects immediately upon any of the promises rejecting

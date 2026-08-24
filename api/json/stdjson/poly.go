@@ -171,35 +171,34 @@ func (c *typeContainer) UnmarshalJSON(data []byte) error {
 		return err
 	} else if typeId == "" {
 		return fmt.Errorf("empty type id for field %q", field)
-	} else {
-		if v, _, err := creates.Key[any](c.composer, typeId); err != nil {
-			return &api.UnknownTypeIdError{TypeId: typeId, Cause: err}
-		} else {
-			vm := v
-			for _, field = range KnownValuesFields {
-				if values := fields[field]; values != nil {
-					data = *values
-					vm = &typeContainer{
-						v:        v,
-						typInfo:  c.typInfo,
-						trans:    c.trans,
-						composer: c.composer,
-					}
-				}
-			}
-			if trans := c.trans; len(trans) > 0 {
-				vm = &transformer{vm, trans}
-			}
-			if err := json.Unmarshal(data, vm); err != nil {
-				return err
-			}
-
-			if late, ok := c.v.(*api.Late); ok {
-				late.Value = v
-			} else {
-				internal.CopyIndirect(v, c.v)
+	}
+	v, _, err := creates.Key[any](c.composer, typeId)
+	if err != nil {
+		return &api.UnknownTypeIdError{TypeId: typeId, Cause: err}
+	}
+	vm := v
+	for _, field = range KnownValuesFields {
+		if values := fields[field]; values != nil {
+			data = *values
+			vm = &typeContainer{
+				v:        v,
+				typInfo:  c.typInfo,
+				trans:    c.trans,
+				composer: c.composer,
 			}
 		}
+	}
+	if trans := c.trans; len(trans) > 0 {
+		vm = &transformer{vm, trans}
+	}
+	if err := json.Unmarshal(data, vm); err != nil {
+		return err
+	}
+
+	if late, ok := c.v.(*api.Late); ok {
+		late.Value = v
+	} else {
+		internal.CopyIndirect(v, c.v)
 	}
 	return nil
 }

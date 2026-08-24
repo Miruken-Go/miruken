@@ -147,14 +147,13 @@ func (r HandleResult) OrBlock(block HandleResultBlock) HandleResult {
 			return HandledAndStop
 		}
 		return Handled
-	} else {
-		other := block()
-		err := combineErrors(r, other)
-		if r.stop || other.stop {
-			return NotHandledAndStop.WithError(err)
-		}
-		return NotHandled.WithError(err)
 	}
+	other := block()
+	err := combineErrors(r, other)
+	if r.stop || other.stop {
+		return NotHandledAndStop.WithError(err)
+	}
+	return NotHandled.WithError(err)
 }
 
 func (r HandleResult) And(other HandleResult) HandleResult {

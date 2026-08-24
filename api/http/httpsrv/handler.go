@@ -117,7 +117,6 @@ func getHandlerBinding(
 		bindings = &map[reflect.Type]handlerBinding{}
 	}
 	for method := range typ.Methods() {
-		method := method
 		binding, err := makeHandlerBinding(method.Type, method.Func, 1)
 		if binding != nil {
 			(*bindings)[typ] = binding

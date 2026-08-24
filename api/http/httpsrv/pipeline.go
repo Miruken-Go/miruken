@@ -150,7 +150,6 @@ func getMiddlewareBinding(
 		bindings = &map[reflect.Type]middlewareBinding{}
 	}
 	for method := range typ.Methods() {
-		method := method
 		binding, err := makeMiddlewareBinding(method.Type, method.Func, 1)
 		if binding != nil {
 			(*bindings)[typ] = *binding

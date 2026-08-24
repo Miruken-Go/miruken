@@ -52,7 +52,7 @@ type (
 	GetTeamNotifications struct{}
 
 	TeamApiHandler struct {
-		nextId int32
+		nextId atomic.Int32
 	}
 
 	TeamApiConsumer struct {
@@ -78,7 +78,7 @@ func (t *TeamApiHandler) CreateTeam(
 	_ *handles.It, create *CreateTeam,
 	ctx miruken.HandleContext,
 ) *promise.Promise[*TeamData] {
-	id := atomic.AddInt32(&t.nextId, 1)
+	id := t.nextId.Add(1)
 	team := &TeamData{id, create.Name, create.Players}
 	_, _ = api.Publish(ctx, &TeamCreated{Team: *team})
 	return promise.Resolve(team)
