@@ -30,11 +30,19 @@ func (h *Handles) Policy() Policy {
 func (h *Handles) CanDispatch(
 	handler any,
 	binding Binding,
-) (reset func(), approved bool) {
+) (state GuardState, approved bool) {
 	if guard, ok := h.callback.(CallbackGuard); ok {
 		return guard.CanDispatch(handler, binding)
 	}
-	return nil, true
+	return GuardState{}, true
+}
+
+func (h *Handles) RestoreDispatch(state GuardState) {
+	if state.Active {
+		if guard, ok := h.callback.(CallbackGuard); ok {
+			guard.RestoreDispatch(state)
+		}
+	}
 }
 
 func (h *Handles) CanInfer() bool {

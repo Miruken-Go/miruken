@@ -65,13 +65,21 @@ func (t *Trampoline) CanBatch() bool {
 func (t *Trampoline) CanDispatch(
 	handler any,
 	binding Binding,
-) (reset func(), approved bool) {
+) (state GuardState, approved bool) {
 	if cb := t.callback; cb != nil {
 		if guard, ok := cb.(CallbackGuard); ok {
 			return guard.CanDispatch(handler, binding)
 		}
 	}
-	return nil, true
+	return GuardState{}, true
+}
+
+func (t *Trampoline) RestoreDispatch(state GuardState) {
+	if state.Active {
+		if guard, ok := t.callback.(CallbackGuard); ok {
+			guard.RestoreDispatch(state)
+		}
+	}
 }
 
 func (t *Trampoline) Dispatch(

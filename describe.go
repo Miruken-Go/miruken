@@ -297,23 +297,15 @@ func (h *HandlerRuntime) Dispatch(
 			}
 			if matches, _ := policy.MatchesKey(binding.Key(), key, false); matches {
 				if guard != nil {
-					reset, approve := guard.CanDispatch(handler, binding)
-					defer func() {
-						if reset != nil {
-							reset()
-						}
-					}()
+					state, approve := guard.CanDispatch(handler, binding)
+					defer guard.RestoreDispatch(state)
 					if !approve {
 						return result, false
 					}
 				}
 				if guard, ok := callback.(CallbackGuard); ok {
-					reset, approve := guard.CanDispatch(handler, binding)
-					defer func() {
-						if reset != nil {
-							reset()
-						}
-					}()
+					state, approve := guard.CanDispatch(handler, binding)
+					defer guard.RestoreDispatch(state)
 					if !approve {
 						return result, false
 					}

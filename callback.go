@@ -30,11 +30,25 @@ type (
 	}
 
 	// CallbackGuard detects and prevents circular Callback dispatch.
+	// Every call to CanDispatch must be paired with a call to
+	// RestoreDispatch using the returned GuardState, whether or not
+	// the dispatch was approved.
 	CallbackGuard interface {
 		CanDispatch(
 			handler any,
 			binding Binding,
-		) (reset func(), approved bool)
+		) (state GuardState, approved bool)
+
+		RestoreDispatch(state GuardState)
+	}
+
+	// GuardState captures what a CallbackGuard must restore once a
+	// dispatch completes.  The zero value restores nothing.  Unlike a
+	// reset closure it is a plain value and never allocates.
+	GuardState struct {
+		Handler any
+		Binding Binding
+		Active  bool
 	}
 
 	// AcceptResultFunc accepts or rejects callback results.
