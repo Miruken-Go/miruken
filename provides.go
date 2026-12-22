@@ -139,9 +139,10 @@ func (p *Provides) Resolve(
 	return r, pr, nil
 }
 
-func (p *Provides) acceptPromise(
-	pa *promise.Promise[any],
-) *promise.Promise[any] {
+// catchPromise swallows promise errors so a failed provider does not fail
+// the whole resolution.  It needs no receiver, so it is installed as a plain
+// function value instead of an allocating method value.
+func catchPromise(pa *promise.Promise[any]) *promise.Promise[any] {
 	return promise.Catch(pa, func(error) error {
 		return nil
 	})
@@ -214,7 +215,7 @@ func (b *ProvidesBuilder) New() *Provides {
 		owner:        b.owner,
 		trigger:      b.trigger,
 	}
-	p.SetAcceptPromiseResult(p.acceptPromise)
+	p.SetAcceptPromiseResult(catchPromise)
 	return p
 }
 

@@ -418,7 +418,6 @@ func orderFilters(
 type pipeline struct {
 	ctx     HandleContext
 	filters []providedFilter
-	binding Binding
 	index   int
 }
 
@@ -442,7 +441,7 @@ func (p *pipeline) next(
 		p.index++
 		return f.Next(f, p.next, p.ctx, pf.provider)
 	}
-	return p.binding.Invoke(p.ctx)
+	return p.ctx.Binding.Invoke(p.ctx)
 }
 
 func pipelineInvoke(
@@ -450,7 +449,8 @@ func pipelineInvoke(
 	filters []providedFilter,
 	binding Binding,
 ) ([]any, *promise.Promise[[]any], error) {
-	p := &pipeline{ctx: ctx, filters: filters, binding: binding}
+	ctx.Binding = binding
+	p := &pipeline{ctx: ctx, filters: filters}
 	return p.next(nil, true)
 }
 

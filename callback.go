@@ -62,6 +62,17 @@ type (
 		pa *promise.Promise[any],
 	) *promise.Promise[any]
 
+	// resultAcceptor lets the concrete callback embedding a CallbackBase
+	// accept or reject results.  A callback passes itself, which avoids
+	// allocating a method-value closure per callback.
+	resultAcceptor interface {
+		acceptResult(result any, composer Handler) HandleResult
+	}
+
+	// acceptResultFunc adapts an AcceptResultFunc to a resultAcceptor.
+	// A func value is pointer-shaped, so boxing it does not allocate.
+	acceptResultFunc AcceptResultFunc
+
 	// CallbackBase is abstract Callback implementation.
 	CallbackBase struct {
 		mu            sync.Mutex
@@ -71,7 +82,7 @@ type (
 		target        any
 		written       bool
 		promises      []*promise.Promise[any]
-		accept        AcceptResultFunc
+		accept        resultAcceptor
 		acceptPromise AcceptPromiseResultFunc
 		constraints   []Constraint
 	}
@@ -162,7 +173,22 @@ func (c *CallbackBase) SetResult(result any) {
 func (c *CallbackBase) SetAcceptResult(
 	accept AcceptResultFunc,
 ) {
-	c.accept = accept
+	if accept == nil {
+		c.accept = nil
+	} else {
+		c.accept = acceptResultFunc(accept)
+	}
+}
+
+func (c *CallbackBase) setAcceptor(acceptor resultAcceptor) {
+	c.accept = acceptor
+}
+
+func (f acceptResultFunc) acceptResult(
+	result   any,
+	composer Handler,
+) HandleResult {
+	return f(result, composer)
 }
 
 func (c *CallbackBase) SetAcceptPromiseResult(
@@ -193,7 +219,7 @@ func (c *CallbackBase) AddResult(
 				}
 				c.mu.Unlock()
 				if !internal.IsNil(res) {
-					accept(res, composer)
+					accept.acceptResult(res, composer)
 				}
 			} else {
 				c.mu.Lock()
@@ -214,7 +240,7 @@ func (c *CallbackBase) AddResult(
 		c.result = nil
 		c.mu.Unlock()
 	} else {
-		return accept(result, composer)
+		return accept.acceptResult(result, composer)
 	}
 	return Handled
 }

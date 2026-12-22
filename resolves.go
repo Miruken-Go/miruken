@@ -22,7 +22,7 @@ func (r *Resolves) Succeeded() bool {
 	return r.succeeded
 }
 
-func (r *Resolves) accept(
+func (r *Resolves) acceptResult(
 	result   any,
 	composer Handler,
 ) HandleResult {
@@ -49,6 +49,6 @@ func (b *ResolvesBuilder) New(callback Callback) *Resolves {
 		Provides: b.WithTrigger(callback).Build(),
 		greedy:   b.greedy,
 	}
-	resolves.SetAcceptResult(resolves.accept)
+	resolves.setAcceptor(resolves)
 	return resolves
 }
