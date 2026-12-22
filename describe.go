@@ -367,8 +367,9 @@ func (h *HandlerRuntime) Dispatch(
 				}
 				if err == nil {
 					if pout != nil {
+						actx := ctx
 						out = []any{promise.Then(pout, func(oo []any) any {
-							res, accept := applyResults(oo, policy, &ctx, true)
+							res, accept := applyResults(oo, policy, actx, true)
 							if accept.IsError() {
 								panic(accept.Error())
 							} else if !accept.Handled() {
@@ -377,7 +378,7 @@ func (h *HandlerRuntime) Dispatch(
 							return res
 						})}
 					}
-					res, accept := applyResults(out, policy, &ctx, false)
+					res, accept := applyResults(out, policy, ctx, false)
 					if !internal.IsNil(res) {
 						if accept.handled {
 							strict := policy.Strict() || binding.Strict()
@@ -408,7 +409,7 @@ func (h *HandlerRuntime) Dispatch(
 func applyResults(
 	results []any,
 	policy Policy,
-	ctx *HandleContext,
+	ctx HandleContext,
 	await bool,
 ) (any, HandleResult) {
 	res, accept, effects, cascade := policy.AcceptResults(results)
@@ -428,12 +429,12 @@ func applyResults(
 
 func processEffects(
 	effects []Effect,
-	ctx *HandleContext,
+	ctx HandleContext,
 	await bool,
 ) (*promise.Promise[struct{}], error) {
 	var ps []*promise.Promise[any]
 	for _, effect := range effects {
-		if pi, err := effect.Apply(*ctx); err != nil {
+		if pi, err := effect.Apply(ctx); err != nil {
 			return nil, err
 		} else if pi != nil {
 			ps = append(ps, pi.Then(func(data any) any { return data }))

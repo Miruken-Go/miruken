@@ -44,7 +44,8 @@ type (
 	// miruken.ResolveAll(handler, &counted)
 	//
 	inferenceGuard struct {
-		resolved map[reflect.Type]struct{}
+		first reflect.Type
+		more  map[reflect.Type]struct{}
 	}
 )
 
@@ -129,12 +130,18 @@ func (g *inferenceGuard) CanDispatch(
 ) (reset func(), approved bool) {
 	if methodBinding, ok := binding.(*methodIntercept); ok {
 		typ := methodBinding.typ
-		if resolved := g.resolved; resolved == nil {
-			g.resolved = map[reflect.Type]struct{}{typ: {}}
-		} else if _, found := resolved[typ]; !found {
-			resolved[typ] = struct{}{}
-		} else {
+		switch {
+		case g.first == nil:
+			g.first = typ
+		case g.first == typ:
 			return nil, false
+		case g.more == nil:
+			g.more = map[reflect.Type]struct{}{typ: {}}
+		default:
+			if _, found := g.more[typ]; found {
+				return nil, false
+			}
+			g.more[typ] = struct{}{}
 		}
 	}
 	return nil, true

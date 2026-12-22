@@ -295,3 +295,7 @@ var (
 	mergeableType = reflect.TypeFor[mergeable]()
 	mergeOptions  = optionMerger{}
 )
+
+// SuppressDispatch keeps option lookups out of policy dispatch;
+// only optionsHandler ever answers them.
+func (o optCallback) SuppressDispatch() {}
