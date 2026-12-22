@@ -141,6 +141,32 @@ func GetOptionsInto(handler Handler, target any) bool {
 	return handled
 }
 
+// filterOptionsProbe carries everything needed to look up FilterOptions in
+// a single allocation: the Composition marker, the option callback and the
+// result it fills in.
+type filterOptionsProbe struct {
+	comp Composition
+	cb   optCallback
+	fo   FilterOptions
+}
+
+// getFilterOptions is the allocation-lean equivalent of
+// GetOptions[FilterOptions] used on the dispatch hot path.  When handler is
+// the usual CompositionScope it hands over the exact callback shape
+// CompositionScope.Handle would have built; any other handler takes the
+// generic path so behavior is unchanged.
+func getFilterOptions(handler Handler) FilterOptions {
+	if scope, ok := handler.(*CompositionScope); ok {
+		p := &filterOptionsProbe{}
+		p.cb.options = &p.fo
+		p.comp.callback = &p.cb
+		scope.Handle(&p.comp, true, nil)
+		return p.fo
+	}
+	fo, _ := GetOptions[FilterOptions](handler)
+	return fo
+}
+
 // MergeOptions merges from options into options
 func MergeOptions(from, into any) bool {
 	return mergo.Merge(into, from,
@@ -179,14 +205,20 @@ func (c *optionsHandler) Handle(
 			return c.Handler.Handle(callback, greedy, composer)
 		}
 	}
-	if opt, ok := cb.(optCallback); ok {
-		options := opt.options
+	var options any
+	switch opt := cb.(type) {
+	case optCallback:
+		options = opt.options
+	case *optCallback:
+		options = opt.options
+	}
+	if options != nil {
 		if reflect.TypeOf(options).Elem().AssignableTo(c.optionsType) {
 			merged := false
 			if o, ok := options.(mergeable); ok {
 				merged = o.MergeFrom(c.options)
 			} else {
-				merged = MergeOptions(c.options, opt.options)
+				merged = MergeOptions(c.options, options)
 			}
 			if merged {
 				if greedy {

@@ -294,6 +294,9 @@ type (
 	}
 )
 
+// noFilters is the shared, non-nil, empty result of orderFilters.
+var noFilters = []providedFilter{}
+
 func orderFilters(
 	options FilterOptions,
 	binding Binding,
@@ -307,7 +310,12 @@ func orderFilters(
 	for _, ps := range providers {
 		capacity += len(ps)
 	}
-	allProviders := make([]FilterProvider, 0, capacity)
+	if capacity == 0 && options.Providers == nil {
+		// Nothing can contribute a filter, so skip the provider
+		// bookkeeping and the DisableFilters composer decoration.
+		return noFilters, nil
+	}
+	allProviders := make([]FilterProvider, 0, capacity+len(options.Providers))
 	var addProvider = func(p FilterProvider) {
 		if p == nil {
 			return
@@ -387,36 +395,47 @@ func orderFilters(
 	return allFilters, nil
 }
 
+// pipeline carries the mutable state shared by every step of a filter
+// chain.  Keeping it in one struct, rather than in variables captured by
+// a self-referencing closure, costs two heap allocations per dispatch
+// instead of one per captured variable.
+type pipeline struct {
+	ctx     HandleContext
+	filters []providedFilter
+	binding Binding
+	index   int
+}
+
+func (p *pipeline) next(
+	composer Handler,
+	proceed bool,
+	values ...any,
+) ([]any, *promise.Promise[[]any], error) {
+	if !proceed {
+		return nil, nil, &RejectedError{p.ctx.Callback}
+	}
+	if composer != nil {
+		p.ctx.Composer = composer
+	}
+	if len(values) > 0 {
+		p.ctx.Composer = BuildUp(p.ctx.Composer, With(values...))
+	}
+	if p.index < len(p.filters) {
+		pf := p.filters[p.index]
+		f := pf.filter
+		p.index++
+		return f.Next(f, p.next, p.ctx, pf.provider)
+	}
+	return p.binding.Invoke(p.ctx)
+}
+
 func pipelineInvoke(
 	ctx HandleContext,
 	filters []providedFilter,
 	binding Binding,
-) (r []any, pr *promise.Promise[[]any], err error) {
-	index, length := 0, len(filters)
-	var next Next
-	next = func(
-		composer Handler,
-		proceed bool,
-		values ...any,
-	) ([]any, *promise.Promise[[]any], error) {
-		if !proceed {
-			return nil, nil, &RejectedError{ctx.Callback}
-		}
-		if composer != nil {
-			ctx.Composer = composer
-		}
-		if len(values) > 0 {
-			ctx.Composer = BuildUp(ctx.Composer, With(values...))
-		}
-		if index < length {
-			pf := filters[index]
-			f := pf.filter
-			index++
-			return f.Next(f, next, ctx, pf.provider)
-		}
-		return binding.Invoke(ctx)
-	}
-	return next(nil, true)
+) ([]any, *promise.Promise[[]any], error) {
+	p := &pipeline{ctx: ctx, filters: filters, binding: binding}
+	return p.next(nil, true)
 }
 
 type (

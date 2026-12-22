@@ -448,6 +448,31 @@ func (suite *FilterTestSuite) TestFilters() {
 			suite.IsType(FilteringHandler{}, bar.Filters()[2])
 			suite.IsType(&NullFilter{}, bar.Filters()[3])
 		})
+
+		suite.Run("Provided", func() {
+			// Providers carried by FilterOptions must reach the pipeline
+			// when options are resolved during dispatch.
+			handler, _ := suite.Setup()
+			handler = miruken.BuildUp(handler, miruken.DisableFilters,
+				miruken.ProvideFilters(
+					miruken.NewFilterInstanceProvider(true, &NullFilter{})))
+			bar := new(BarC)
+			result := handler.Handle(bar, false, nil)
+			suite.False(result.IsError())
+			suite.Equal(miruken.Handled, result)
+			filters := bar.Filters()
+			var provided int
+			for _, f := range filters {
+				if _, ok := f.(*NullFilter); ok {
+					provided++
+				}
+			}
+			// BarC is handled by two methods; each runs its own pipeline
+			// so the provided filter participates once per invocation.
+			suite.Equal(2, bar.Handled())
+			suite.Equal(2, provided)
+			suite.Equal(4, len(filters))
+		})
 	})
 
 	suite.Run("Single", func() {

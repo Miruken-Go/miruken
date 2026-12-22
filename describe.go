@@ -323,7 +323,7 @@ func (h *HandlerRuntime) Dispatch(
 					CanFilter() bool
 				}); !ok || check.CanFilter() {
 					if !filterOptsResolved {
-						filterOpts, _ = GetOptions[FilterOptions](composer)
+						filterOpts = getFilterOptions(composer)
 						filterOptsResolved = true
 					}
 					var tp []FilterProvider
