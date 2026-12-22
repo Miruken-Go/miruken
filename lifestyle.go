@@ -73,8 +73,9 @@ type (
 
 	// singleEntry stores a lazy instance.
 	singleEntry struct {
+		mu       sync.Mutex
+		done     atomic.Bool // set after instance is written
 		instance []any
-		once     *sync.Once
 	}
 
 	// singleCache maintains a cache of singleEntry's.
@@ -115,7 +116,7 @@ func (s *Single) InitLifestyle(binding Binding) error {
 		if covar {
 			s.SetFilters(&singleCovar{})
 		} else {
-			s.SetFilters(&single{entry: singleEntry{once: new(sync.Once)}})
+			s.SetFilters(&single{})
 		}
 	}
 	return nil
@@ -173,13 +174,13 @@ func (s *singleCovar) Next(
 					}
 				}
 				if entry == nil {
-					entry = &singleEntry{once: new(sync.Once)}
+					entry = &singleEntry{}
 					kc[key] = entry
 				}
 				s.keys.Store(&kc)
 			}
 		} else {
-			entry = &singleEntry{once: new(sync.Once)}
+			entry = &singleEntry{}
 			s.keys.Store(&singleCache{key: entry})
 		}
 		s.lock.Unlock()
@@ -193,25 +194,44 @@ func (s *singleCovar) Next(
 func (s *singleEntry) get(
 	next Next,
 ) (out []any, po *promise.Promise[[]any], err error) {
-	s.once.Do(func() {
-		defer func() {
-			if r := recover(); r != nil {
-				if e, ok := r.(error); ok {
-					err = e
-				} else {
-					err = fmt.Errorf("single: panic: %v", r)
-				}
-				s.once = new(sync.Once)
+	// The mutex serializes creation, so concurrent callers wait for the
+	// first constructor.  A failed construction is reported to its caller
+	// and leaves the entry unset so the next resolution retries.
+	if s.done.Load() { // lock-free once created
+		return s.instance, nil, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.done.Load() {
+		return s.instance, nil, nil
+	}
+	if out, err = createInstance("single", next); err == nil && len(out) > 0 {
+		s.instance = out
+		s.done.Store(true)
+		return out, nil, nil
+	}
+	return nil, nil, err
+}
+
+// createInstance runs the construction pipeline, awaiting an asynchronous
+// result and converting a panic into an error.
+func createInstance(
+	lifestyle string,
+	next Next,
+) (out []any, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = nil
+			if e, ok := r.(error); ok {
+				err = e
+			} else {
+				err = fmt.Errorf("%s: panic: %v", lifestyle, r)
 			}
-		}()
-		if out, po, err = next.Pipe(); err == nil && po != nil {
-			out, err = po.Await()
 		}
-		if err != nil || len(out) == 0 {
-			s.once = new(sync.Once)
-		} else {
-			s.instance = out
-		}
-	})
-	return s.instance, nil, err
+	}()
+	out, po, err := next.Pipe()
+	if err == nil && po != nil {
+		out, err = po.Await()
+	}
+	return out, err
 }

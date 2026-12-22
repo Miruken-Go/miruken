@@ -32,8 +32,9 @@ type (
 
 	// scopedEntry stores a lazy instance.
 	scopedEntry struct {
+		mu       sync.Mutex
+		done     atomic.Bool // set after instance is written
 		instance []any
-		once     *sync.Once
 	}
 
 	// scopedCache maintains a cache of scopedEntry's.
@@ -123,12 +124,12 @@ func (s *scoped) Next(
 		if cache := s.cache.Load(); cache != nil {
 			if entry = (*cache)[context]; entry == nil {
 				cc := maps.Clone(*cache)
-				entry = &scopedEntry{once: new(sync.Once)}
+				entry = &scopedEntry{}
 				cc[context] = entry
 				s.cache.Store(&cc)
 			}
 		} else {
-			entry = &scopedEntry{once: new(sync.Once)}
+			entry = &scopedEntry{}
 			s.cache.Store(&map[*Context]*scopedEntry{context: entry})
 		}
 		s.lock.Unlock()
@@ -216,16 +217,16 @@ func (s *scopedCovar) Next(
 						}
 					}
 					if entry == nil {
-						entry = &scopedEntry{once: new(sync.Once)}
+						entry = &scopedEntry{}
 						keys[key] = entry
 					}
 				}
 			} else {
-				entry = &scopedEntry{once: new(sync.Once)}
+				entry = &scopedEntry{}
 				cache[context] = scopedCache{key: entry}
 			}
 		} else {
-			entry = &scopedEntry{once: new(sync.Once)}
+			entry = &scopedEntry{}
 			s.cache = map[*Context]scopedCache{context: {key: entry}}
 		}
 		s.lock.Unlock()
@@ -276,42 +277,67 @@ func (s *scopedEntry) get(
 	removeContext func(*Context),
 	next miruken.Next,
 ) (out []any, po *promise.Promise[[]any], err error) {
-	s.once.Do(func() {
-		defer func() {
-			if r := recover(); r != nil {
-				if e, ok := r.(error); ok {
-					err = e
-				} else {
-					err = fmt.Errorf("scoped: panic: %v", r)
-				}
-				s.once = new(sync.Once)
-			}
-		}()
-		if out, po, err = next.Pipe(); err == nil && po != nil {
-			out, err = po.Await()
-		}
-		if err != nil || len(out) == 0 {
-			s.once = new(sync.Once)
+	// The mutex serializes creation, so concurrent callers wait for the
+	// first constructor.  A failed construction is reported to its caller
+	// and leaves the entry unset so the next resolution retries.
+	if s.done.Load() { // lock-free once created
+		return s.instance, nil, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.done.Load() {
+		return s.instance, nil, nil
+	}
+	out, err = createInstance(next, func(out []any) {
+		if contextual, ok := out[0].(Contextual); ok {
+			contextual.SetContext(context)
+			unsubscribe := contextual.Observe(observer)
+			context.Observe(EndedObserverFunc(func(*Context, any) {
+				removeContext(context)
+				unsubscribe.Dispose()
+				tryDispose(out[0])
+				contextual.SetContext(nil)
+			}))
 		} else {
-			s.instance = out
-			if contextual, ok := out[0].(Contextual); ok {
-				contextual.SetContext(context)
-				unsubscribe := contextual.Observe(observer)
-				context.Observe(EndedObserverFunc(func(*Context, any) {
-					removeContext(context)
-					unsubscribe.Dispose()
-					tryDispose(out[0])
-					contextual.SetContext(nil)
-				}))
-			} else {
-				context.Observe(EndedObserverFunc(func(*Context, any) {
-					removeContext(context)
-					tryDispose(out[0])
-				}))
-			}
+			context.Observe(EndedObserverFunc(func(*Context, any) {
+				removeContext(context)
+				tryDispose(out[0])
+			}))
 		}
 	})
-	return s.instance, nil, nil
+	if err != nil || len(out) == 0 {
+		return nil, nil, err
+	}
+	s.instance = out
+	s.done.Store(true)
+	return out, nil, nil
+}
+
+// createInstance runs the construction pipeline, awaiting an asynchronous
+// result, then lets adopt bind the new instance to its context.  A panic in
+// either step is converted to an error and leaves no instance behind.
+func createInstance(
+	next miruken.Next,
+	adopt func(out []any),
+) (out []any, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = nil
+			if e, ok := r.(error); ok {
+				err = e
+			} else {
+				err = fmt.Errorf("scoped: panic: %v", r)
+			}
+		}
+	}()
+	out, po, err := next.Pipe()
+	if err == nil && po != nil {
+		out, err = po.Await()
+	}
+	if err == nil && len(out) > 0 {
+		adopt(out)
+	}
+	return out, err
 }
 
 func getContext(
