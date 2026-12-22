@@ -465,6 +465,25 @@ func (suite *FilterTestSuite) TestFilters() {
 			}
 		})
 
+		suite.Run("DynamicProviderSeesDisabledFilters", func() {
+			// Providers that resolve dependencies must receive a composer
+			// with filters disabled; static ones never need it.
+			handler, _ := suite.Setup()
+			var seen []bool
+			probe := &probeProvider{onFilters: func(composer miruken.Handler) {
+				opts, _ := miruken.GetOptions[miruken.FilterOptions](composer)
+				seen = append(seen, opts.SkipFilters == miruken.Set(true))
+			}}
+			handler = miruken.BuildUp(handler, miruken.ProvideFilters(probe))
+			for range 2 {
+				suite.Equal(miruken.Handled, handler.Handle(new(BarC), false, nil))
+			}
+			suite.NotEmpty(seen)
+			for _, disabled := range seen {
+				suite.True(disabled)
+			}
+		})
+
 		suite.Run("Provided", func() {
 			// Providers carried by FilterOptions must reach the pipeline
 			// when options are resolved during dispatch.
@@ -602,4 +621,19 @@ func (suite *FilterTestSuite) TestFilters() {
 
 func TestFilterTestSuite(t *testing.T) {
 	suite.Run(t, new(FilterTestSuite))
+}
+
+// probeProvider is a dynamic FilterProvider that reports the composer it
+// is given so tests can inspect it.
+type probeProvider struct {
+	onFilters func(composer miruken.Handler)
+}
+
+func (p *probeProvider) Required() bool { return false }
+
+func (p *probeProvider) Filters(
+	_ miruken.Binding, _ any, composer miruken.Handler,
+) ([]miruken.Filter, error) {
+	p.onFilters(composer)
+	return []miruken.Filter{&NullFilter{}}, nil
 }

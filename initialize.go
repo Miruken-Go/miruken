@@ -85,6 +85,8 @@ func (i *initProvider) AppliesTo(
 	}
 }
 
+func (i *initProvider) staticFilters() {}
+
 func (i *initProvider) Filters(Binding, any, Handler) ([]Filter, error) {
 	return i.filters, nil
 }
