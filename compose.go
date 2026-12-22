@@ -1,5 +1,7 @@
 package miruken
 
+import "sync/atomic"
+
 type (
 	// Composition wraps a callback for composition.
 	Composition struct {
@@ -9,6 +11,11 @@ type (
 	// CompositionScope decorates a Handler for composition.
 	CompositionScope struct {
 		Handler
+		// filterOpts memoizes the FilterOptions visible to this scope.
+		// A scope wraps an immutable decorator chain and is threaded
+		// through every nested dispatch of a call, so the lookup is
+		// done once per scope instead of once per dispatch.
+		filterOpts atomic.Pointer[FilterOptions]
 	}
 )
 

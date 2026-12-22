@@ -154,13 +154,19 @@ type filterOptionsProbe struct {
 // GetOptions[FilterOptions] used on the dispatch hot path.  When handler is
 // the usual CompositionScope it hands over the exact callback shape
 // CompositionScope.Handle would have built; any other handler takes the
-// generic path so behavior is unchanged.
+// generic path so behavior is unchanged.  The result is memoized on the
+// scope because FilterOptions come from the scope's decorator chain, which
+// never changes for the life of the scope.
 func getFilterOptions(handler Handler) FilterOptions {
 	if scope, ok := handler.(*CompositionScope); ok {
+		if fo := scope.filterOpts.Load(); fo != nil {
+			return *fo
+		}
 		p := &filterOptionsProbe{}
 		p.cb.options = &p.fo
 		p.comp.callback = &p.cb
 		scope.Handle(&p.comp, true, nil)
+		scope.filterOpts.Store(&p.fo)
 		return p.fo
 	}
 	fo, _ := GetOptions[FilterOptions](handler)

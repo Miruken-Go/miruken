@@ -292,7 +292,7 @@ func tryInitializeComposer(
 	receiver Handler,
 ) {
 	if *incoming == nil {
-		*incoming = &CompositionScope{receiver}
+		*incoming = &CompositionScope{Handler: receiver}
 	}
 }
 

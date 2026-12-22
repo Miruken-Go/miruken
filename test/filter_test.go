@@ -449,6 +449,22 @@ func (suite *FilterTestSuite) TestFilters() {
 			suite.IsType(&NullFilter{}, bar.Filters()[3])
 		})
 
+		suite.Run("PerCallScope", func() {
+			// Options are memoized per composer scope, never across
+			// calls: alternate decorated and undecorated handlers on the
+			// same context and repeat to catch any leakage.
+			handler, _ := suite.Setup()
+			disabled := miruken.BuildUp(handler, miruken.DisableFilters)
+			for range 3 {
+				off := new(BarC)
+				suite.Equal(miruken.Handled, disabled.Handle(off, false, nil))
+				suite.Equal(2, len(off.Filters()))
+				on := new(BarC)
+				suite.Equal(miruken.Handled, handler.Handle(on, false, nil))
+				suite.Equal(4, len(on.Filters()))
+			}
+		})
+
 		suite.Run("Provided", func() {
 			// Providers carried by FilterOptions must reach the pipeline
 			// when options are resolved during dispatch.
