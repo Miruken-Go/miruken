@@ -141,7 +141,7 @@ func Execute[T any](
 	} else if !result.Handled() {
 		err = &NotHandledError{callback}
 	} else if _, p := handles.Result(false); p != nil {
-		tp = promise.IndirectReturn(p, &target)
+		tp = p.IndirectReturn(&target)
 	} else {
 		t = target
 	}
@@ -193,7 +193,7 @@ func ExecuteAll[T any](
 	} else if !result.Handled() {
 		err = &NotHandledError{Callback: callback}
 	} else if _, p := handles.Result(true); p != nil {
-		tp = promise.IndirectReturn(p, &target)
+		tp = p.IndirectReturn(&target)
 	} else {
 		t = target
 	}

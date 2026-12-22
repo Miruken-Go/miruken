@@ -116,7 +116,7 @@ func Out[T any](
 	} else if !result.Handled() {
 		err = &miruken.NotHandledError{Callback: m}
 	} else if _, p := m.Result(false); p != nil {
-		tp = promise.IndirectReturn(p, &target)
+		tp = p.IndirectReturn(&target)
 	} else {
 		t = target
 	}
@@ -173,7 +173,7 @@ func Key[T any](
 	} else if !result.Handled() {
 		err = &miruken.NotHandledError{Callback: m}
 	} else if _, p := m.Result(false); p != nil {
-		tp = promise.IndirectReturn(p, &target)
+		tp = p.IndirectReturn(&target)
 	} else {
 		t = target
 	}
@@ -216,9 +216,9 @@ func All[T any](
 		t = target
 		return
 	case 1:
-		return nil, promise.Return(promises[0], target), nil
+		return nil, promises[0].Return(target), nil
 	default:
-		return nil, promise.Return(promise.All(nil, promises...), target), nil
+		return nil, promise.All(nil, promises...).Return(target), nil
 	}
 }
 

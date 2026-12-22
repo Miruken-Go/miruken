@@ -420,7 +420,7 @@ func applyResults(
 		if err != nil {
 			accept = accept.And(NotHandled).WithError(err)
 		} else if pi != nil {
-			return promise.Return(pi, res), accept
+			return pi.Return(res), accept
 		}
 	}
 	return res, accept
@@ -448,14 +448,14 @@ func processEffects(
 			_, err := x.Await()
 			return nil, err
 		}
-		return promise.Erase(x), nil
+		return x.Erase(), nil
 	default:
 		x := promise.All(nil, ps...)
 		if await {
 			_, err := x.Await()
 			return nil, err
 		}
-		return promise.Erase(x), nil
+		return x.Erase(), nil
 	}
 }
 

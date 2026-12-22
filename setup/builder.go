@@ -143,7 +143,7 @@ func (s *Builder) ContextAsync() *promise.Promise[*context.Context] {
 	}
 	b, _, ok, err := miruken.Resolve[*bootstrapper](ctx)
 	if ok && b != nil {
-		return promise.Return(b.bootstrap(ctx), ctx)
+		return b.bootstrap(ctx).Return(ctx)
 	} else if err != nil {
 		return promise.Reject[*context.Context](err)
 	}

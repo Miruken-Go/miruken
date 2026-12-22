@@ -68,7 +68,7 @@ func (b *bootstrapper) bootstrap(
 		for i, bootstrap := range bootstraps {
 			promises[i] = bootstrap.Startup(ctx, h)
 		}
-		return promise.Erase(promise.All(ctx, promises...)).OnCancel(cancel)
+		return promise.All(ctx, promises...).Erase().OnCancel(cancel)
 	}
 	return promise.Empty()
 }

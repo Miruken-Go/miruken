@@ -118,7 +118,7 @@ func CreateAll[T any](
 		err = result.Error()
 	} else if result.handled {
 		if _, p := creates.Result(true); p != nil {
-			tp = promise.IndirectReturn(p, &target)
+			tp = p.IndirectReturn(&target)
 		} else {
 			t = target
 		}

@@ -274,7 +274,7 @@ func ResolveAll[T any](
 		err = result.Error()
 	} else if result.handled {
 		if _, pr := p.Result(true); pr != nil {
-			tp = promise.IndirectReturn(pr, &target)
+			tp = pr.IndirectReturn(&target)
 		} else {
 			t = target
 		}

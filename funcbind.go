@@ -134,9 +134,9 @@ func (f *funcCall) resolveArgs(
 	case 0:
 		return resolved, nil, nil
 	case 1:
-		return nil, promise.Return(promises[0], resolved), nil
+		return nil, promises[0].Return(resolved), nil
 	default:
-		return nil, promise.Return(promise.All(nil, promises...), resolved), nil
+		return nil, promise.All(nil, promises...).Return(resolved), nil
 	}
 }
 

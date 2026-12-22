@@ -174,26 +174,30 @@ func RejectEmpty(err error) *Promise[struct{}] {
 	return Reject[struct{}](err)
 }
 
-func Return[A, B any](p *Promise[A], val B) *Promise[B] {
+func (p *Promise[A]) Return[B any](val B) *Promise[B] {
 	return Then(p, func(A) B {
 		return val
 	})
 }
 
-func IndirectReturn[A, B any](p *Promise[A], val *B) *Promise[B] {
+func (p *Promise[A]) IndirectReturn[B any](val *B) *Promise[B] {
 	return Then(p, func(A) B {
 		return *val
 	})
 }
 
+// Slice cannot be a method: Go's generic-methods instantiation-cycle
+// check (as of go1.27) rejects a zero-type-param method whose return type
+// is derived solely from the receiver's own type parameter (*Promise[A] ->
+// *Promise[[]A]), even though the instantiation is not actually cyclic.
 func Slice[A any](p *Promise[A]) *Promise[[]A] {
 	return Then(p, func(a A) []A {
 		return []A{a}
 	})
 }
 
-func Erase[A any](p *Promise[A]) *Promise[struct{}] {
-	return Return(p, struct{}{})
+func (p *Promise[A]) Erase() *Promise[struct{}] {
+	return p.Return(struct{}{})
 }
 
 func Delay[T any](
