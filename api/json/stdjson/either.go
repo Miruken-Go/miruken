@@ -1,7 +1,7 @@
 package stdjson
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"reflect"
 
@@ -13,8 +13,8 @@ import (
 
 // Either is a surrogate for either.Monad using standard JSON.
 type Either[L, R any] struct {
-	Left  bool            `json:"left"`
-	Value json.RawMessage `json:"value"`
+	Left  bool           `json:"left"`
+	Value jsontext.Value `json:"value"`
 }
 
 func (s Either[L, R]) Original(

@@ -1,7 +1,7 @@
 package httpsrv
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"net/http"
 
 	"github.com/miruken-go/miruken"
@@ -61,7 +61,7 @@ func (s *StatusCodeMapper) JsonSyntax(
 	_ *struct {
 		maps.It
 		maps.Format `to:"http:status-code"`
-	  }, _ *json.SyntaxError,
+	  }, _ *jsontext.SyntacticError,
 ) int {
 	return http.StatusBadRequest
 }
