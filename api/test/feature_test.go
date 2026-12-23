@@ -10,9 +10,11 @@ var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) err
 	setup.Specs(
 		&CancelOrderFilter{},
 		&MissionControlHandler{},
+		&Order{},
 		&OrderHandler{},
 		&PresidentHandler{},
 		&StockQuoteHandler{},
+		&Trash{},
 		&TrashHandler{},
 	)
 	return nil

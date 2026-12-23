@@ -8,6 +8,7 @@ import (
 
 var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) error {
 	setup.Specs(
+		&Account{},
 		&TransferFundsAccessPolicy{},
 	)
 	return nil

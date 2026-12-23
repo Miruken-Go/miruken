@@ -2,7 +2,9 @@
 
 package test
 
-import "github.com/miruken-go/miruken/setup"
+import (
+	"github.com/miruken-go/miruken/setup"
+)
 
 var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) error {
 	setup.Specs(

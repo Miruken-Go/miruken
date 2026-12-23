@@ -8,8 +8,12 @@ import (
 
 var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) error {
 	setup.Specs(
+		&BadFormatter{},
+		&GetWeather{},
+		&Logger{},
 		&TeamApiConsumer{},
 		&TeamApiHandler{},
+		&WeatherOptions{},
 	)
 	return nil
 })
