@@ -236,6 +236,7 @@ func (p *ComplexAsyncProvider) ProvideBar(
 }
 
 // AsyncArgProvider
+//miruken:ignore
 type AsyncArgProvider struct {
 	cp  *ComplexAsyncProvider
 	foo *Foo

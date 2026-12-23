@@ -33,6 +33,7 @@ type (
 		count int
 	}
 
+	//miruken:ignore
 	Foo struct{ Counted }
 	Bar struct{ Counted }
 	Baz struct{ Counted }
