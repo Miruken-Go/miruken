@@ -26,6 +26,9 @@ type (
 		Count      int
 	}
 
+	// Detonate is handled by panicking with an error value.
+	Detonate struct{}
+
 	MissionControlHandler struct{}
 
 	PresidentHandler struct{}
@@ -39,6 +42,14 @@ func (m *MissionControlHandler) Launch(
 	}
 	launchCode := m.launchCode()
 	return promise.Resolve(launchCode)
+}
+
+var errKaboom = errors.New("kaboom")
+
+func (m *MissionControlHandler) Detonate(
+	_ *handles.It, _ Detonate,
+) {
+	panic(errKaboom)
 }
 
 func (m *MissionControlHandler) Track(
@@ -130,6 +141,40 @@ func (suite *MessageTestSuite) TestMessage() {
 		_, _, err := api.Send[string](handler, launch)
 		suite.NotNil(err)
 		suite.Equal("send: panic: launch misfire: Tomahawk", err.Error())
+	})
+
+	suite.Run("Post Panic", func() {
+		handler := suite.Setup()
+		_, err := api.Post(handler, Launch{Missile: "Tomahawk"})
+		suite.EqualError(err, "post: panic: launch misfire: Tomahawk")
+	})
+
+	suite.Run("Publish Panic", func() {
+		handler := suite.Setup()
+		_, err := api.Publish(handler, Launch{Missile: "Tomahawk"})
+		suite.EqualError(err, "publish: panic: launch misfire: Tomahawk")
+	})
+
+	suite.Run("Panic With Error", func() {
+		// a panic that is already an error is returned unchanged
+		handler := suite.Setup()
+		_, err := api.Post(handler, Detonate{})
+		suite.Same(errKaboom, err)
+		_, _, err = api.Send[string](handler, Detonate{})
+		suite.Same(errKaboom, err)
+		_, err = api.Publish(handler, Detonate{})
+		suite.Same(errKaboom, err)
+	})
+
+	suite.Run("Invalid Arguments", func() {
+		handler := suite.Setup()
+		msg := Launch{Missile: "Patriot"}
+		suite.PanicsWithValue("handler cannot be nil", func() { _, _ = api.Post(nil, msg) })
+		suite.PanicsWithValue("message cannot be nil", func() { _, _ = api.Post(handler, nil) })
+		suite.PanicsWithValue("handler cannot be nil", func() { _, _, _ = api.Send[string](nil, msg) })
+		suite.PanicsWithValue("request cannot be nil", func() { _, _, _ = api.Send[string](handler, nil) })
+		suite.PanicsWithValue("handler cannot be nil", func() { _, _ = api.Publish(nil, msg) })
+		suite.PanicsWithValue("message cannot be nil", func() { _, _ = api.Publish(handler, nil) })
 	})
 
 	suite.Run("Publish", func() {

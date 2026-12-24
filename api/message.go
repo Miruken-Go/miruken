@@ -38,6 +38,36 @@ func (e *MalformedErrorError) Error() string {
 	return fmt.Sprintf("malformed error: %T", e.Culprit)
 }
 
+// newStash validates the arguments of Post, Send and Publish and decorates
+// the handler with a new Stash to manage transit state.  Invalid arguments
+// are programming errors and panic, unlike failures while the message is
+// handled, which are returned as errors (see recoverAsError).
+func newStash(
+	handler miruken.Handler,
+	subject any,
+	subjectName string,
+) miruken.Handler {
+	if internal.IsNil(handler) {
+		panic("handler cannot be nil")
+	}
+	if internal.IsNil(subject) {
+		panic(subjectName + " cannot be nil")
+	}
+	return miruken.AddHandlers(handler, NewStash(false))
+}
+
+// recoverAsError converts a panic raised while a message is handled into
+// an error.  It must be deferred directly so that recover is effective.
+func recoverAsError(operation string, err *error) {
+	if r := recover(); r != nil {
+		if e, ok := r.(error); ok {
+			*err = e
+		} else {
+			*err = fmt.Errorf("%s: panic: %v", operation, r)
+		}
+	}
+}
+
 // Post sends a message without an expected response.
 // A new Stash is created to manage any transit state.
 // Returns an empty promise if the call is asynchronous.
@@ -45,22 +75,8 @@ func Post(
 	handler miruken.Handler,
 	message any,
 ) (p *promise.Promise[any], err error) {
-	if internal.IsNil(handler) {
-		panic("handler cannot be nil")
-	}
-	if internal.IsNil(message) {
-		panic("message cannot be nil")
-	}
-	stash := miruken.AddHandlers(handler, NewStash(false))
-	defer func() {
-		if r := recover(); r != nil {
-			if e, ok := r.(error); ok {
-				err = e
-			} else {
-				err = fmt.Errorf("post: panic: %v", r)
-			}
-		}
-	}()
+	stash := newStash(handler, message, "message")
+	defer recoverAsError("post", &err)
 	return handles.Command(stash, message)
 }
 
@@ -72,22 +88,8 @@ func Send[TResponse any](
 	handler miruken.Handler,
 	request any,
 ) (r TResponse, pr *promise.Promise[TResponse], err error) {
-	if internal.IsNil(handler) {
-		panic("handler cannot be nil")
-	}
-	if internal.IsNil(request) {
-		panic("request cannot be nil")
-	}
-	stash := miruken.AddHandlers(handler, NewStash(false))
-	defer func() {
-		if r := recover(); r != nil {
-			if e, ok := r.(error); ok {
-				err = e
-			} else {
-				err = fmt.Errorf("send: panic: %v", r)
-			}
-		}
-	}()
+	stash := newStash(handler, request, "request")
+	defer recoverAsError("send", &err)
 	return handles.Request[TResponse](stash, request)
 }
 
@@ -98,22 +100,8 @@ func Publish(
 	handler miruken.Handler,
 	message any,
 ) (p *promise.Promise[any], err error) {
-	if internal.IsNil(handler) {
-		panic("handler cannot be nil")
-	}
-	if internal.IsNil(message) {
-		panic("message cannot be nil")
-	}
-	stash := miruken.AddHandlers(handler, NewStash(false))
-	defer func() {
-		if r := recover(); r != nil {
-			if e, ok := r.(error); ok {
-				err = e
-			} else {
-				err = fmt.Errorf("publish: panic: %v", r)
-			}
-		}
-	}()
+	stash := newStash(handler, message, "message")
+	defer recoverAsError("publish", &err)
 	if pv, err := handles.CommandAll(stash, message); err == nil {
 		return pv, nil
 	} else {
