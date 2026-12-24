@@ -205,11 +205,9 @@ func (c *optionsHandler) Handle(
 		return NotHandled
 	}
 	tryInitializeComposer(&composer, c)
-	cb := callback
-	if comp, ok := cb.(*Composition); ok {
-		if cb = comp.Callback(); cb == nil {
-			return c.Handler.Handle(callback, greedy, composer)
-		}
+	cb, composed := unwrapComposition(callback)
+	if composed && cb == nil {
+		return c.Handler.Handle(callback, greedy, composer)
 	}
 	var options any
 	switch opt := cb.(type) {

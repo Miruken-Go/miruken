@@ -262,7 +262,7 @@ func (f *filterHandler) Handle(
 	tryInitializeComposer(&composer, f)
 
 	if !f.reentrant {
-		if _, ok := callback.(*Composition); ok {
+		if isComposition(callback) {
 			return f.Handler.Handle(callback, greedy, composer)
 		}
 	}

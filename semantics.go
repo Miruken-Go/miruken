@@ -89,20 +89,18 @@ func (c *callSemantics) Handle(
 		return NotHandled
 	}
 	tryInitializeComposer(&composer, c)
-	if comp, ok := callback.(*Composition); ok {
-		if _, yes := comp.Callback().(CallbackSemantics); yes {
+	if inner, composed := unwrapComposition(callback); composed {
+		if _, yes := inner.(CallbackSemantics); yes {
 			return NotHandled
 		}
+		return c.Handler.Handle(callback, greedy, composer)
 	}
-	switch cb := callback.(type) {
-	case *CallbackSemantics:
+	if cb, ok := callback.(*CallbackSemantics); ok {
 		c.semantics.MergeInto(cb)
 		if greedy {
 			c.Handler.Handle(callback, greedy, composer)
 		}
 		return Handled
-	case *Composition:
-		return c.Handler.Handle(callback, greedy, composer)
 	}
 	if c.semantics.IsSpecified(SemanticBroadcast) {
 		greedy = c.semantics.HasOption(SemanticBroadcast)

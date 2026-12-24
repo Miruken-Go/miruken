@@ -27,7 +27,7 @@ func (a *axisScope) Handle(
 	if composer == nil {
 		composer = &CompositionScope{Handler: a}
 	}
-	if _, ok := callback.(*Composition); ok {
+	if isComposition(callback) {
 		return a.HandlerAxis.Handle(callback, greedy, composer)
 	}
 	return a.HandlerAxis.HandleAxis(a.axis, callback, greedy, composer)

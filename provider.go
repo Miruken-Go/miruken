@@ -14,9 +14,7 @@ func (p *provider) Handle(
 	greedy   bool,
 	composer Handler,
 ) HandleResult {
-	if comp, ok := callback.(*Composition); ok {
-		callback = comp.Callback()
-	}
+	callback, _ = unwrapComposition(callback)
 	if provides, ok := callback.(*Provides); ok {
 		if typ, ok := provides.Key().(reflect.Type); ok {
 			if p.typ.AssignableTo(typ) {

@@ -34,6 +34,27 @@ func (c *Composition) Dispatch(
 		Dispatch(handler, greedy, composer)
 }
 
+// unwrapComposition returns the callback carried by a Composition and true
+// when callback is one, otherwise callback itself and false.
+//
+// A Composition marks a lookup issued by a handler through its composer, as
+// opposed to a callback entering from the outside.  Infrastructure handlers
+// use it to leave such lookups alone: filters are not applied, axis traversal
+// and call semantics are bypassed.  Always test for the marker with this
+// function or isComposition instead of asserting the type.
+func unwrapComposition(callback any) (inner any, composed bool) {
+	if comp, ok := callback.(*Composition); ok {
+		return comp.callback, true
+	}
+	return callback, false
+}
+
+// isComposition reports whether callback is a Composition.
+func isComposition(callback any) bool {
+	_, ok := callback.(*Composition)
+	return ok
+}
+
 // CompositionScope
 
 func (c *CompositionScope) Handle(
@@ -44,7 +65,7 @@ func (c *CompositionScope) Handle(
 	if composer == nil {
 		composer = c
 	}
-	if _, ok := callback.(*Composition); !ok {
+	if !isComposition(callback) {
 		callback = &Composition{Trampoline{callback}}
 	}
 	return c.Handler.Handle(callback, greedy, composer)

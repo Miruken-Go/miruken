@@ -684,9 +684,7 @@ func (f *CurrentHandlerRuntimeFactoryProvider) Handle(
 	greedy bool,
 	composer Handler,
 ) HandleResult {
-	if comp, ok := callback.(*Composition); ok {
-		callback = comp.callback
-	}
+	callback, _ = unwrapComposition(callback)
 	if get, ok := callback.(*CurrentHandlerRuntimeFactoryProvider); ok {
 		get.Factory = f.Factory
 		return Handled

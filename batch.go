@@ -87,10 +87,7 @@ func (b *batchHandler) Handle(
 		return NotHandled
 	}
 	tryInitializeComposer(&composer, b)
-	cb := callback
-	if comp, ok := cb.(*Composition); ok {
-		cb = comp.Callback()
-	}
+	cb, _ := unwrapComposition(callback)
 	switch cb := cb.(type) {
 	case *Provides:
 		if typ, ok := cb.key.(reflect.Type); ok {
@@ -156,10 +153,7 @@ func (b *noBatchHandler) Handle(
 		return NotHandled
 	}
 	tryInitializeComposer(&composer, b)
-	cb := callback
-	if comp, ok := callback.(*Composition); ok {
-		cb = comp.Callback()
-	}
+	cb, _ := unwrapComposition(callback)
 	if p, ok := cb.(*Provides); ok && p.Key() == batchType {
 		return NotHandled
 	}
