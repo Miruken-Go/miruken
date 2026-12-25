@@ -133,6 +133,16 @@ func (s *single) Next(
 	return s.entry.get(next)
 }
 
+// peek returns the instance without running the pipeline.  It is exactly
+// the completed branch of Next, which never calls next, so a pipeline that
+// starts with this filter can be skipped once the instance exists.
+func (s *single) peek() ([]any, bool) {
+	if s.entry.done.Load() {
+		return s.entry.instance, true
+	}
+	return nil, false
+}
+
 // singleCovar
 
 func (s *singleCovar) Next(

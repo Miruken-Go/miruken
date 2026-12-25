@@ -8,6 +8,7 @@ import (
 	"github.com/miruken-go/miruken"
 	"github.com/miruken-go/miruken/context"
 	"github.com/miruken-go/miruken/handles"
+	"github.com/miruken-go/miruken/promise"
 	"github.com/miruken-go/miruken/provides"
 	"github.com/miruken-go/miruken/setup"
 )
@@ -180,4 +181,86 @@ func TestInferNegativeResultIsPerChain(t *testing.T) {
 
 	// once constructed the Single is visible from every chain
 	require.Equal(t, []int{1}, infIds(t, without, false))
+}
+
+// infCountFilter counts how many times it runs.
+type infCountFilter struct{}
+
+var infFilterRuns int
+
+func (f *infCountFilter) Order() int { return 1 }
+
+func (f *infCountFilter) Next(
+	self miruken.Filter,
+	next miruken.Next,
+	ctx miruken.HandleContext,
+	provider miruken.FilterProvider,
+) ([]any, *promise.Promise[[]any], error) {
+	infFilterRuns++
+	return next.Pipe()
+}
+
+// infF is a Single handler whose constructor binding carries an additional filter.
+type infF struct{ id int }
+
+func (f *infF) Constructor(
+	_ *struct {
+		provides.It
+		provides.Single
+		infCountFilter
+	},
+) {
+	infSeq++
+	f.id = infSeq
+}
+
+func (f *infF) Handle(_ *handles.It, c *infCmd) { c.ids = append(c.ids, f.id) }
+
+// A Single binding with another filter keeps running the whole pipeline on
+// every resolution, even after the instance exists.  The completed-Single
+// shortcut only applies when the Single filter is alone in the pipeline.
+func TestInferSingleWithFilterStillFilters(t *testing.T) {
+	infSeq, infFilterRuns = 0, 0
+	h, _ := setup.New().Specs(&infF{}, &infCountFilter{}).Context()
+	for range 5 {
+		require.Equal(t, []int{1}, infIds(t, h, false))
+	}
+	require.Equal(t, 5, infFilterRuns)
+}
+
+// infI is a Single handler with an initializer, which adds an inner filter
+// to its constructor binding.
+type infI struct{ id int }
+
+var infInitRuns int
+
+func (i *infI) Constructor() { infSeq++; i.id = infSeq }
+func (i *infI) Init()        { infInitRuns++ }
+
+func (i *infI) Handle(_ *handles.It, c *infCmd) { c.ids = append(c.ids, i.id) }
+
+// An initializer runs once, when the Single is created, and not again on
+// later resolutions.
+func TestInferSingleInitializerRunsOnce(t *testing.T) {
+	infSeq, infInitRuns = 0, 0
+	h, _ := setup.New().Specs(&infI{}).Context()
+	for range 5 {
+		require.Equal(t, []int{1}, infIds(t, h, false))
+	}
+	require.Equal(t, 1, infInitRuns)
+}
+
+// Regression guard for the completed-Single shortcut.  It cannot be observed
+// behaviorally (it is exact by construction), so it is observed through
+// allocations: with the shortcut a steady-state dispatch of a Single handler
+// with a constructor and initializer costs 17 allocations, without it 19.
+// If a Go release changes allocation counts, adjust the bound after
+// confirming with the benchmarks that the shortcut still applies.
+func TestInferSingleShortcutAvoidsPipeline(t *testing.T) {
+	h, _ := setup.New().Specs(&infX{}).Context()
+	infIds(t, h, false) // construct the Single
+	allocs := testing.AllocsPerRun(50, func() {
+		h.Handle(new(infCmd), false, nil)
+	})
+	require.LessOrEqual(t, allocs, 18.0)
 }

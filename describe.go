@@ -354,6 +354,8 @@ func (h *HandlerRuntime) Dispatch(
 				}
 				if len(filters) == 0 {
 					out, pout, err = binding.Invoke(ctx)
+				} else if peeked, ok := peekPipeline(filters); ok {
+					out = peeked
 				} else {
 					out, pout, err = pipelineInvoke(ctx, filters, binding)
 				}

@@ -450,6 +450,22 @@ func (p *pipeline) next(
 	return p.ctx.Binding.Invoke(p.ctx)
 }
 
+// peekPipeline short-circuits a pipeline whose first filter can answer
+// without calling next, which is what a completed Single lifestyle does.
+// The first filter is the only one guaranteed to run, so when it returns
+// without proceeding every later filter is unreachable and the result is
+// exactly what running the pipeline would produce.  Filters ordered before
+// it (logging, authorization, validation, ...) make it no longer first, so
+// they still run.
+func peekPipeline(filters []providedFilter) ([]any, bool) {
+	if len(filters) > 0 {
+		if p, ok := filters[0].filter.(interface{ peek() ([]any, bool) }); ok {
+			return p.peek()
+		}
+	}
+	return nil, false
+}
+
 func pipelineInvoke(
 	ctx HandleContext,
 	filters []providedFilter,
