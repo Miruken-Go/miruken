@@ -1,0 +1,290 @@
+# Inference cache: analysis and design
+
+Status: analysis complete, **no runtime code changed**. Draft for owner decisions (section 9).
+Date: 2026-12-25. Baseline: `14de802` (branch `feature/es`).
+
+The first attempt at this (2026-12-23) measured a promising number with a cache that ignored
+lifestyles and re-entered the resolver while priming, and it broke seven test packages. This document
+starts from the other end: what the current behavior is, exactly, what any cache must preserve, and
+only then what mechanism can preserve it. Every claim is labelled **verified** (observed by running
+code or reading the cited source) or **hypothesis**.
+
+## 1. Summary
+
+- The nested "find the handler instance" lookup is about 46% of an inferred dispatch. An unsound
+  upper bound for removing it entirely is 1350 -> 735 ns (Simple) and 3000 -> 1800 ns
+  (WithDependency).
+- A semantically safe trim that needs no cache (skip the filter pipeline when a `Single` instance
+  already exists) captures about 7% (17 -> 14 allocs).
+- A correct cache is possible only for a narrow, checkable class of resolutions (all participating
+  providers are completed `Single` bindings in runtime-backed handlers, in a chain made only of known
+  handler kinds). Everything else must take the existing path unchanged. That class is the common
+  enterprise case (handlers registered with `Specs`, implicit `Single` constructors), but it is a
+  restriction, not a general memo.
+- The cache must be verifiable: a shadow-compare mode that is side-effect-free for eligible entries
+  lets the entire existing suite act as a differential test.
+- Recommended order: pin current behavior with characterization tests (no runtime change), then the
+  safe trim, then the cache behind a switch with verify mode. Decisions needed from the owner are in
+  section 9.
+
+## 2. How inferred dispatch works today (verified by reading the code)
+
+Setup (`setup/builder.go` `build`): every registered spec goes into one `inferenceHandler`
+(`infer.go` `NewInferenceHandler`). Its runtime holds, per policy, bindings that mirror the
+registered types:
+
+- a `CtorBinding` is inserted as-is (it provides the handler type);
+- every `MethodBinding` (handles, provides, maps, ...) is wrapped as `methodIntercept{binding,
+  typ}` where `typ` is the receiver's type;
+- `FuncBinding` is inserted as-is.
+
+Dispatch of a callback `C` (for example `Handles`) down the chain:
+
+1. The chain reaches `inferenceHandler.DispatchPolicy` -> `HandlerRuntime.Dispatch` with an
+   `inferenceGuard` (allocated per dispatch).
+2. A matching binding is a `methodIntercept`. `methodIntercept.Invoke` (`infer.go`) builds a
+   `Resolves` callback: key `typ`, constraint `Explicit`, `parent` = `C` if `C` is a `*Provides`,
+   `trigger` = `C`, greedy = the callback's greedy flag. It dispatches it with
+   `ctx.Handle(resolves, true, nil)`. The lookup is always greedy; the flag only affects what
+   `acceptResult` does with each result.
+3. The lookup visits every handler in the composer chain, from the context where the call began
+   (child first, then `OtherwiseIf(greedy, parent)` in `Context.Handle`) down to the setup chain.
+   Providers of `typ` run through their normal binding filter pipelines (this is where lifestyles
+   live).
+4. For each instance produced, `Resolves.acceptResult` (`resolves.go`) calls
+   `DispatchCallback(instance, trigger, greedy, composer)`. This is where the actual handler method
+   runs. If not greedy and a prior instance already succeeded, later instances are produced but not
+   dispatched.
+5. `Invoke` returns `[]any{HandleResult}` so nothing else is appended to the callback's results.
+
+Provider methods of registered types go through the same mechanism one level deeper (the provider's
+own type is resolved first, then the original `Provides` callback is dispatched to that instance).
+
+Lifestyles are filters on provider bindings, not properties of the type: `Single`/`single`
+(`lifestyle.go`) and `Scoped`/`scoped` (`context/lifestyle.go`). The implicit constructor binding of
+every registered type gets `&Single{}` unless a spec says otherwise (`providesPolicy.NewCtorBinding`,
+`provides.go`). Implicit constructor bindings carry only `[*Single]` as filter providers (no
+`ConstraintProvider`); spec-declared bindings get a `ConstraintProvider` appended.
+
+### What counts as a provider for the lookup (verified by experiment)
+
+Scratch test, since deleted (scenario numbers are used throughout this document):
+
+| # | Scenario | Observed (instance ids that handled the command) |
+|---|---|---|
+| S1 | Single handler `*X`, three non-greedy calls, then greedy | `[1] [1] [1]`, greedy `[1]` |
+| S2 | root `ctx.Store(&X{id:100})` after first call | non-greedy `[1]`, greedy `[1]` (the stored value is **ignored**) |
+| S3 | `child.Store(&X{id:200})` | child and parent both `[1]` (ignored) |
+| S4 | `Handlers(x)` (explicit instance 300) plus `Specs(&X{})` | non-greedy `[300]`; greedy `[300 1]` |
+| S5 | Scoped provider of `*S`; calls from root, child1, child1, child2 | `[1] [2] [2] [3]` (instance per **context where the call began**) |
+| S6 | transient provider method + Single constructor for `*X`, non-greedy x3, then greedy x2 | `[1] [3] [4]`; greedy `[5 2] [6 2]` |
+
+Facts derived from these:
+
+- **`Store`/`NewProvider` values never take part.** `provider.Handle` (`provider.go`) only matches
+  `*Provides` after `unwrapComposition`; the nested callback is `*Resolves`, a different type. So
+  `Context.Store` cannot change what inference resolves.
+- **Explicit instance handlers do take part** (S4), via the normal handler-instance path, not the
+  nested lookup.
+- **Scoped means instance-per-context, so a cache keyed only by type is wrong** (S5).
+- **Transient providers run on every call even when their result is not used** (S6: each non-greedy
+  call still constructs a new transient instance, 3, 4, ... while the dispatched instance is the
+  first success). Skipping the lookup would change observable side effects, so transient
+  participants make a resolution ineligible.
+- Several providers can contribute to one lookup; order follows chain order.
+
+### Where the time goes (verified: allocation profile, 17 allocs/op for inferred Simple)
+
+Attribution by allocating function: `CompositionScope` for the call and `Composition` wrappers for
+nested lookups (3), `inferenceGuard` (2: once for the original callback, once for the nested
+`Resolves`), `Handles` callback (1), `Resolves` (1-2), the `Single` constructor binding's filter
+pipeline (3), `CallbackBase.AddResult` (1), `CurrentHandlerRuntimeFactory`/filter options per scope
+(2), and the reflective handler call (3: `resolveArgs`, `callFuncWithArgs`, `MethodBinding.Invoke`).
+Inference specifically accounts for about 9-10 of the 17.
+
+## 3. Measured bounds (verified; same-process A/B, minimum of 3-6 runs; the machine was loaded, so
+absolute ns are noisy, allocation counts are exact)
+
+| Variant | Simple ns / allocs | WithDependency ns / allocs |
+|---|---|---|
+| Today (`14de802`) | 1350 / 17 | 3000 / 37 |
+| `Single` peek: skip the filter pipeline when a `Single` instance exists (semantically safe) | 1257 / 14 (-7%) | 2830 / 31 (-6%) |
+| Memo of the resolved instance, **validity ignored** (upper bound, not correct) | 735 / 11 (-46%) | 1800 / 25 (-40%) |
+| Direct instance dispatch, no inference at all (floor for this architecture) | 547 / 8 | - |
+
+The upper bound tells us the ceiling, not what is achievable safely. A correct implementation adds
+validation work on every hit.
+
+## 4. Requirements: behaviors a cache must preserve
+
+Each is a testable obligation (section 8).
+
+- **R1 Lifestyles.** Single once; Scoped once per context; Transient every call, including its
+  side effects when the result is not dispatched (S6).
+- **R2 Order and greediness.** Same instance order; non-greedy dispatches only through the first
+  success; greedy dispatches to all.
+- **R3 Provider filters.** Any filter on a provider binding (authorization, validation, user
+  filters, constraints) still runs on every resolution unless it is provably a pass-through.
+- **R4 Failure behavior.** Errors, panics and asynchronous construction are never cached; a failed
+  `Single` retries on the next resolution (`singleEntry.get`).
+- **R5 Dynamic chains.** `AppendHandlers`, `InsertHandlers`, `RemoveHandlers`, `ResetHandlers`,
+  per-request child contexts, `BuildUp` decorators all change what a lookup can see. A hit must be
+  impossible whenever the set of possible providers differs from the one observed at fill time.
+- **R6 Context lifetime.** Scoped instances are disposed when their context ends
+  (`scopedEntry.get` observers); a cache must not hold or serve them past that.
+- **R7 Negative results are state.** A provider that was attempted but produced nothing (for
+  example a constructor whose dependency is unsatisfied, as in `SpecificationProvider` in
+  `test/provides_test.go`) may succeed later when the chain changes; a cache must not freeze the
+  absence.
+- **R8 Cycle protection.** `Provides.inProgress`/`CanDispatch` and `inferenceGuard` behavior for
+  first-time resolution must be unchanged.
+- **R9 Concurrency.** Reads lock-free or cheaper than today; no data races (`-race` clean);
+  publication of entries safe.
+- **R10 Observers and extensibility.** Handler runtime observers and user-supplied `Handler`
+  implementations in the chain keep working. A chain containing a handler we cannot reason about
+  must take the existing path.
+
+## 5. Why a naive memo is wrong (verified or derived)
+
+| Naive design | Breaks | Evidence |
+|---|---|---|
+| Cache the instance per type | Scoped (R1), Transient (R1), per-request contexts | S5, S6 |
+| Re-resolve once to prime the cache | Re-enters inference; stack overflow when the type is a provider (first attempt) | observed again in a spike on 2026-12-25 |
+| Cache after first success | Later-added providers (R5), negative results (R7) | `Specs`+`Handlers` combinations (S4), `SpecificationProvider` test |
+| Key by chain object identity | Never hits: each request creates a new child context | `Context.NewChild` in the HTTP server path |
+| Treat all filters as pass-through | Skips authorization/validation/user filters (R3) | filter pipeline on provider bindings |
+
+## 6. Design options
+
+### A. Status quo plus allocation trims (no cache)
+
+Trim work in the nested path without changing what it does: the `Single` peek (-3 allocs, measured
+-7%); fold the second `inferenceGuard`; avoid one of the two `Composition` wrappers. Risk: low.
+Gain: roughly 7%, perhaps 10-15% with the unmeasured trims (**hypothesis** for the latter).
+
+### B. Eligibility-checked memo of resolved instances (the cache)
+
+Idea: memoize, per `methodIntercept`, the ordered list of instances that the lookup produced, but
+only when the resolution was provably pure, and serve it only when the chain still has the same
+possible providers.
+
+Fill: while the real resolution runs, record a trace (which bindings produced results, which were
+attempted without a result, whether any error or promise occurred). The memo is populated from
+the real results as they are accepted, never by issuing a second lookup (section 5).
+
+Eligible only if, at fill time:
+
+- E1 every binding that took part is a framework constructor/provider binding whose complete filter
+  list is `{Single whose entry is done}` plus an empty `ConstraintProvider`;
+- E2 no binding was attempted without producing a result (R7);
+- E3 no error, panic or promise (R4);
+- E4 every handler node in the composer chain is a kind we know to be transparent for `Resolves`
+  (section 7), otherwise the chain is opaque and ineligible (R10).
+
+Hit: the entry applies when the current chain's provider-relevant sources (the ordered list of
+runtime-backed handlers that have `Provides` bindings, by identity) are identical to the entry's.
+Hits then run the same `acceptResult` loop over the cached instances. Entries are published
+copy-on-write; no locks on the read path.
+
+Why this key works: Context nodes whose handler list contains only `NewProvider` values are
+irrelevant to `Resolves` (verified, S2/S3), so a per-request child context with no additions has the
+same relevant sources as its parent. `child.AppendHandlers(handlerWithProvides)` changes the
+relevant sources, which makes the entry not apply (R5) and the full path run.
+
+Cost of validation (**hypothesis**, to be measured): walk the chain collecting relevant sources;
+make it allocation-free via an optional method on the known handler kinds, and memoize per
+`Context` node with a mutation counter so the walk is O(1) amortized.
+
+Not covered in v1: Scoped providers (needs per-context keying and disposal coupling, R6), anything
+with a transient or filtered provider.
+
+### C. Setup-time plans
+
+Precompute, per inferred type, the list of provider bindings in the inference runtime so lookup
+skips index matching. The filter pipelines and chain walk still happen. Estimated gain is small
+(**hypothesis**); not recommended on its own.
+
+### D. Explicit closed-world mode
+
+An opt-in builder option (for example `Sealed()`) declaring that no runtime-backed provider will be
+added to any context after setup. That makes the chain relevance check unnecessary: the sealed
+inference runtime is the only possible source (plus explicit handlers fixed at setup). Simpler and
+faster than B, but moves correctness to a contract the application must honor, and silently
+misbehaves if violated unless a context mutation under a sealed setup panics or logs. This is a
+product decision for the owner (section 9, D1).
+
+## 7. Chain taxonomy: who can affect a `Resolves` lookup (verified by grep of `Handle` methods;
+## transparency of each is a **hypothesis** until audited and tested)
+
+| Handler kind (source) | Role for `Resolves` | Treatment in B |
+|---|---|---|
+| `Context` / `MutableHandlers` (`context/context.go`, `build.go`) | container; contributes via its items | walk items; mutation changes the relevant set |
+| `withHandler` / `withHandlers` (`build.go`) | container | walk |
+| `inferenceHandler` (`infer.go`) | source (runtime-backed) | relevant source |
+| `handlerAdapter` of an instance (`handler.go`) | source via its runtime | relevant source |
+| `CurrentHandlerRuntimeFactoryProvider` (`describe.go`) | answers a different callback | irrelevant |
+| `provider` (`NewProvider`, `provider.go`) | ignores `*Resolves` (verified) | irrelevant |
+| `CompositionScope`, `axisScope`, `optionsHandler`, `batchHandler`, `noBatchHandler`, `callSemantics` | decorators/wrappers | need an audit; assume opaque until each is proven transparent |
+| `filterHandler` from `FilterFunc.BuildUp` (`build.go`) | user code can intercept any callback | opaque |
+| user `Handler` implementations (for example `security/login/callback`) | arbitrary | opaque |
+
+The default is conservative: anything not on the allow-list makes the chain opaque and the existing
+path runs. The audit of the decorators is part of the work, because the HTTP server builds chains
+with several of them.
+
+## 8. Verification plan
+
+This is what would make the change trustworthy; it is also the part that was missing last time.
+
+1. **Characterization tests first (no runtime change).** Land S1-S6 and the invalidation triggers
+   below as tests against current behavior, so any later change that alters semantics fails
+   immediately.
+2. **Shadow-compare ("verify") mode.** With verify on, every cache hit also performs a fresh
+   *lookup-only* resolution (a `Resolves` whose acceptor collects instances and dispatches
+   nothing) and requires the same ordered instance list. For eligible entries this is
+   side-effect-free (E1: only completed `Single` bindings). The entire existing suite then runs as a
+   differential test via a build tag or environment variable in CI.
+3. **Invalidation tests.** One per trigger: `AppendHandlers`/`InsertHandlers`/`RemoveHandlers`/
+   `ResetHandlers` of a provider-capable handler; child context additions; adding a transient or
+   scoped provider of the same type; a provider that fails then succeeds; an asynchronous provider;
+   a `FilterFunc` in the chain; a user `Handler` in the chain; context end.
+4. **Randomized model test.** Generate random sequences of mutations and calls over a small handler
+   set, run each sequence with the cache on and off, and require identical observable results
+   (instance ids in order, `HandleResult`).
+5. **Race tests.** Concurrent calls plus concurrent mutations under `-race`.
+6. **Allocation assertions.** `testing.AllocsPerRun` on hits so regressions in the fast path are
+   caught.
+7. **Rollout switch.** `setup.Builder` option to disable the cache (and a decision on the default).
+
+## 9. Decisions needed from the owner
+
+- **D1 Closed-world contract versus automatic detection.** B detects safety automatically and
+  falls back conservatively; D asks the application to promise a sealed handler graph. B is more
+  work and more machinery but cannot silently change behavior; D is simple and fast but trusts the
+  application. Could also ship B and add D later as an optimization. Recommendation: B first.
+- **D2 Scope of v1.** Single only (recommended), or include Scoped per context?
+- **D3 Default.** Cache on by default with a disable switch, or opt-in until it has soaked?
+- **D4 Order of work.** Characterization tests first (recommended; cheap and valuable on their own),
+  then the safe `Single` peek, then B with verify mode.
+- **D5 Opaque chains.** Is it acceptable that an application using a custom `FilterFunc` or a custom
+  `Handler` in its chain gets no caching, or should those be able to declare themselves transparent
+  (for example by implementing a small marker interface)?
+
+## 10. Risks that remain even with this design
+
+- The allow-list audit (section 7) could be incomplete; mitigated by a conservative default, verify
+  mode and the randomized model test, not eliminated.
+- Validation cost may eat much of the gain; the section 3 upper bound (735 ns) will not be reached.
+  A realistic target needs to be measured on a prototype before committing (**hypothesis**: 900-1000
+  ns for Simple, that is about -25% to -30%, versus 1350 today).
+- Two mechanisms (the nested lookup and the memo) that must agree forever; verify mode and the
+  characterization tests are the guard.
+- The interaction with typed invokers (`docs/design/typed-invokers.md`): independent, and together
+  they target the 350-450 ns range.
+
+## 11. What I would do next, if approved
+
+1. Land the characterization tests (S1-S6 and the invalidation triggers) against current behavior.
+2. Implement the `Single` peek (option A) with tests; measure.
+3. Prototype B in a worktree with verify mode and the audit of the decorators; measure real hit
+   cost; report before merging anything.
