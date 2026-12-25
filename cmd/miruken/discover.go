@@ -99,6 +99,10 @@ func Discover(opts Options) (*Result, error) {
 			d.all[p.PkgPath] = p
 		}
 	})
+	// Bootstrap is found among the loaded packages, so a module in which no
+	// package imports setup cannot be checked and such a type is not detected
+	// by this signal.  This is deliberate: a shape-based fallback was judged
+	// not worth the ambiguity.
 	d.bootstrap = d.iface(setupPath, "Bootstrap")
 	d.filter = d.iface(mirukenPath, "Filter")
 	d.callback = d.iface(mirukenPath, "Callback")
