@@ -120,7 +120,7 @@ func (s systemSubject) AddCredentials(...any) {
 	panic("system subject is immutable")
 }
 
-func (s systemSubject) removePrincipals(...Principal) {
+func (s systemSubject) RemovePrincipals(...Principal) {
 	panic("system subject is immutable")
 }
 
@@ -162,3 +162,5 @@ var (
 	// SystemSubject is a singleton Subject used to bypass security.
 	SystemSubject = systemSubject{[]Principal{System}}
 )
+
+var _ Subject = systemSubject{}

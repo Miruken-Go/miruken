@@ -436,7 +436,7 @@ func (d *discovery) callbackName(t types.Type) string {
 	if isInterface(t) {
 		return ""
 	}
-	base := t
+	var base types.Type
 	if types.Implements(t, d.callback) {
 		base = derefType(t)
 	} else if types.Implements(types.NewPointer(t), d.callback) {

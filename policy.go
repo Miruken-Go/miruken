@@ -141,7 +141,6 @@ func (b *indexedBindingList) reduce(
 					// the binding for future lookups.
 					// Uses the copy-on-write idiom since reads should be more
 					// frequent than writes.
-					needsIndex = false
 					b.dynLock.Lock()
 					dynIndex := b.dynIndex.Load()
 					if dynIndex != nil {

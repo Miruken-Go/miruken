@@ -1,6 +1,7 @@
 package validates
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -31,7 +32,7 @@ func (o *Outcome) AddError(
 	if err == nil {
 		panic("err cannot be nil")
 	}
-	if _, ok := err.(*Outcome); ok {
+	if errors.As(err, new(*Outcome)) {
 		panic("cannot add path Outcome directly")
 	}
 	if parent, key := o.parsePath(path, true); parent == o {

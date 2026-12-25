@@ -3,6 +3,7 @@ package setup
 import (
 	"container/list"
 	"errors"
+	"slices"
 
 	"github.com/miruken-go/miruken"
 	"github.com/miruken-go/miruken/context"
@@ -167,7 +168,7 @@ func (s *Builder) build() (*context.Context, error) {
 
 	var handler miruken.Handler = &miruken.CurrentHandlerRuntimeFactoryProvider{Factory: factory}
 
-	specs := append(s.specs, &bootstrapper{})
+	specs := slices.Concat(s.specs, []any{&bootstrapper{}})
 	hs := make([]miruken.HandlerSpec, 0, len(specs))
 	exclude, noInfer := s.exclude, s.noInfer
 	for _, spec := range specs {
