@@ -573,6 +573,17 @@ func (f *mutableHandlerFactory) Spec(
 func (f *mutableHandlerFactory) Get(
 	src any,
 ) *HandlerRuntime {
+	switch src.(type) {
+	case HandlerSpec, reflect.Type, nil:
+	default:
+		// Fast path: only registered (never suppressed) types are keyed
+		// by their reflect.Type, so a hit needs no Spec or suppress check.
+		if typ := reflect.TypeOf(src); typ.Kind() != reflect.Func {
+			if rt := f.handlers[typ]; rt != nil {
+				return rt
+			}
+		}
+	}
 	spec := f.Spec(src)
 	if spec == nil {
 		return nil
@@ -669,8 +680,19 @@ func CurrentHandlerRuntimeFactory(
 	if internal.IsNil(handler) {
 		panic("handler cannot be nil")
 	}
+	scope, _ := handler.(*CompositionScope)
+	if scope != nil {
+		if f := scope.factory.Load(); f != nil {
+			return f
+		}
+	}
 	request := &CurrentHandlerRuntimeFactoryProvider{}
 	handler.Handle(request, false, handler)
+	if scope != nil {
+		if f, ok := request.Factory.(*mutableHandlerFactory); ok && f != nil {
+			scope.factory.Store(f)
+		}
+	}
 	return request.Factory
 }
 

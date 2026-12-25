@@ -334,6 +334,12 @@ func orderFilters(
 		if p == nil {
 			return true, nil
 		}
+		if cp, ok := p.(*ConstraintProvider); ok && len(cp.constraints) == 0 &&
+			len(callback.Constraints()) == 0 {
+			// constraintFilter passes through when neither the binding nor
+			// the callback has constraints, so skip building a pipeline.
+			return true, nil
+		}
 		if skipFilters.Set() {
 			if skipFilters.Value() && !p.Required() {
 				return true, nil

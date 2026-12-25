@@ -16,6 +16,9 @@ type (
 		// through every nested dispatch of a call, so the lookup is
 		// done once per scope instead of once per dispatch.
 		filterOpts atomic.Pointer[FilterOptions]
+		// factory memoizes the HandlerRuntimeFactory visible to this
+		// scope for the same reason as filterOpts.
+		factory atomic.Pointer[mutableHandlerFactory]
 	}
 )
 
