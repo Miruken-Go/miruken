@@ -1,82 +1,94 @@
-linters-settings:
-  run:
-    concurrency: 8
-  errcheck:
-    check-type-assertions: true
-    check-blank: true
-  goconst:
-    min-len: 2
-    min-occurrences: 3
-  gocritic:
-    enabled-tags:
-      - diagnostic
-      - experimental
-      - opinionated
-      - performance
-      - style
-  govet:
-    check-shadowing: true
-  nolintlint:
-    require-explanation: true
-    require-specific: true
-  decorder:
-    dec-order:
-      - type
-      - const
-      - var
-      - func
-    ignore-underscore-vars: false
-    disable-dec-order-check: false
-    disable-init-func-first-check: false
-    disable-dec-num-check: false
-    disable-type-dec-num-check: true
-    disable-const-dec-num-check: false
-    disable-var-dec-num-check: false
+version: "2"
+run:
+  concurrency: 8
+  issues-exit-code: 1
 linters:
-  disable-all: true
+  default: none
   enable:
     - asasalint
-    - bodyclose
     - bidichk
+    - bodyclose
     - containedctx
     - contextcheck
     - cyclop
-#    - decorder
-    - depguard
     - dogsled
     - dupl
     - dupword
     - durationcheck
+    - errcheck
     - errchkjson
     - errname
-    - errcheck
     - errorlint
-    - exportloopref
     - exhaustive
     - goconst
     - gocritic
-    - gofmt
-    - goimports
     - gocyclo
     - gosec
-    - gosimple
     - govet
     - ineffassign
     - misspell
     - nolintlint
-#    - nakedret
     - prealloc
     - predeclared
     - revive
     - staticcheck
-    - stylecheck
     - thelper
     - tparallel
-    - typecheck
     - unconvert
     - unparam
     - usestdlibvars
     - whitespace
-#    - wsl
-run:
-  issues-exit-code: 1
+  settings:
+    decorder:
+      dec-order:
+        - type
+        - const
+        - var
+        - func
+      ignore-underscore-vars: false
+      disable-dec-num-check: false
+      disable-type-dec-num-check: true
+      disable-const-dec-num-check: false
+      disable-var-dec-num-check: false
+      disable-dec-order-check: false
+      disable-init-func-first-check: false
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    goconst:
+      min-len: 2
+      min-occurrences: 3
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - experimental
+        - opinionated
+        - performance
+        - style
+    govet:
+      enable:
+        - shadow
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

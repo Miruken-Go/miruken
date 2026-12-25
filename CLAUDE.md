@@ -79,4 +79,4 @@ Handler methods are discovered by reflection based on their first parameter embe
 
 ## Module
 
-Go 1.26+. Module path: `github.com/miruken-go/miruken`
+Go 1.27+. Module path: `github.com/miruken-go/miruken`
