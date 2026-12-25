@@ -11,9 +11,9 @@ code or reading the cited source) or **hypothesis**.
 
 ## 1. Summary
 
-- The nested "find the handler instance" lookup is about 46% of an inferred dispatch. An unsound
-  upper bound for removing it entirely is 1350 -> 735 ns (Simple) and 3000 -> 1800 ns
-  (WithDependency).
+- Removing the nested "find the handler instance" lookup entirely would, as an unsound upper bound
+  (validity ignored), cut 1350 -> 735 ns (Simple, -46%) and 3000 -> 1800 ns (WithDependency, -40%).
+  That is a ceiling for any correct design, not an achievable result.
 - A semantically safe trim that needs no cache (skip the filter pipeline when a `Single` instance
   already exists) captures about 7% (17 -> 14 allocs).
 - A correct cache is possible only for a narrow, checkable class of resolutions (all participating
@@ -93,17 +93,23 @@ Facts derived from these:
   participants make a resolution ineligible.
 - Several providers can contribute to one lookup; order follows chain order.
 
-### Where the time goes (verified: allocation profile, 17 allocs/op for inferred Simple)
+### Where the time goes (allocation profile, 17 allocs/op for inferred Simple)
+
+The profile is by allocating function, not by source line, so the attribution below is approximate:
+the totals per function are verified, the mapping of individual allocations to purposes is my
+inference.
 
 Attribution by allocating function: `CompositionScope` for the call and `Composition` wrappers for
 nested lookups (3), `inferenceGuard` (2: once for the original callback, once for the nested
 `Resolves`), `Handles` callback (1), `Resolves` (1-2), the `Single` constructor binding's filter
 pipeline (3), `CallbackBase.AddResult` (1), `CurrentHandlerRuntimeFactory`/filter options per scope
 (2), and the reflective handler call (3: `resolveArgs`, `callFuncWithArgs`, `MethodBinding.Invoke`).
-Inference specifically accounts for about 9-10 of the 17.
+Inference specifically accounts for roughly 9-10 of the 17 (approximate, see above).
 
-## 3. Measured bounds (verified; same-process A/B, minimum of 3-6 runs; the machine was loaded, so
-absolute ns are noisy, allocation counts are exact)
+## 3. Measured bounds
+
+Verified. Same-process A/B, minimum of 3-6 runs. The machine was loaded, so absolute ns are noisy;
+allocation counts are exact.
 
 | Variant | Simple ns / allocs | WithDependency ns / allocs |
 |---|---|---|
@@ -213,8 +219,10 @@ faster than B, but moves correctness to a contract the application must honor, a
 misbehaves if violated unless a context mutation under a sealed setup panics or logs. This is a
 product decision for the owner (section 9, D1).
 
-## 7. Chain taxonomy: who can affect a `Resolves` lookup (verified by grep of `Handle` methods;
-## transparency of each is a **hypothesis** until audited and tested)
+## 7. Chain taxonomy: who can affect a `Resolves` lookup
+
+The list of `Handle` implementations is verified by grep; the transparency of each kind is a
+**hypothesis** until audited and tested.
 
 | Handler kind (source) | Role for `Resolves` | Treatment in B |
 |---|---|---|
@@ -279,6 +287,20 @@ This is what would make the change trustworthy; it is also the part that was mis
   ns for Simple, that is about -25% to -30%, versus 1350 today).
 - Two mechanisms (the nested lookup and the memo) that must agree forever; verify mode and the
   characterization tests are the guard.
+- **Composer identity on a hit.** The original path dispatches to the instance with the composer
+  that reaches `Resolves.acceptResult` from the nested lookup. A hit would use `ctx.Composer`. If
+  these are not the same scope, behavior (for example nested dependency resolution) can differ.
+  Verify mode as specified compares instance lists only and would not catch this, so the prototype
+  must first establish, with a test that records the composer in both paths, that they are
+  identical, or else reproduce the nested one.
+- **What stays outside the memo.** The outer `inferenceGuard` (once-per-handler-type per dispatch)
+  and the matching of the `methodIntercept` binding happen before `methodIntercept.Invoke`; the memo
+  replaces only the nested lookup, so those guarantees are untouched. This should be asserted by the
+  existing `test/infer_guard_test.go` cases running with the cache on.
+- **Concurrent first fill.** Several goroutines can miss at once. The policy must be defined
+  (recommended: each runs the normal path and the first to finish publishes; no waiting, no
+  duplicated side effects because eligible resolutions are pure `Single` lookups) and covered by a
+  race test.
 - The interaction with typed invokers (`docs/design/typed-invokers.md`): independent, and together
   they target the 350-450 ns range.
 
