@@ -34,7 +34,7 @@ func (e Error) Error() string {
 	if internal.IsNil(e.Cause) {
 		return "login failed"
 	}
-	return fmt.Sprintf("login failed: %s", e.Cause.Error())
+	return "login failed: " + e.Cause.Error()
 }
 
 func (e Error) Unwrap() error {
@@ -151,7 +151,7 @@ func New(flow string) *Context {
 // NewFlow creates a Context from the supplied flow entries.
 func NewFlow(flow Flow) *Context {
 	if err := flow.Validate(); err != nil {
-		panic(fmt.Sprintf("login: %s", err.Error()))
+		panic("login: " + err.Error())
 	}
 	return &Context{flow: flow}
 }

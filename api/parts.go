@@ -2,6 +2,7 @@ package api
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"mime"
@@ -272,5 +273,5 @@ func randomBoundary() string {
 	if err != nil {
 		panic(err)
 	}
-	return fmt.Sprintf("%x", buf[:])
+	return hex.EncodeToString(buf[:])
 }

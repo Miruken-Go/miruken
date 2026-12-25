@@ -225,7 +225,7 @@ func (s FuncSpec) newRuntime(
 
 	if spec, err := factory.createSpec(funType, 1); err == nil {
 		if spec == nil {
-			invalid = fmt.Errorf("first argument is not a callback spec")
+			invalid = errors.New("first argument is not a callback spec")
 		} else {
 			for _, pk := range spec.policies {
 				policy := pk.policy

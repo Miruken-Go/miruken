@@ -153,7 +153,7 @@ func Unwrap[T any](
 	if promise == nil {
 		panic("promise cannot be nil")
 	}
-	return New(nil, func(resolve func(T), reject func(error), onCancel func(func())) {
+	return New(context.Background(), func(resolve func(T), reject func(error), onCancel func(func())) {
 		if pt, err := promise.Await(); err != nil {
 			reject(err)
 		} else {

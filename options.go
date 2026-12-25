@@ -284,7 +284,7 @@ func (t optionMerger) Transformer(
 			if addr {
 				dst = dst.Addr()
 			}
-			if d, ok := dst.Interface().(mergeable); ok && !internal.IsNil(d) {
+			if d, ok := reflect.TypeAssert[mergeable](dst); ok && !internal.IsNil(d) {
 				if s := src.Interface(); !internal.IsNil(s) {
 					d.MergeFrom(s)
 				}

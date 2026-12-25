@@ -1,6 +1,7 @@
 package miruken
 
 import (
+	stdcontext "context"
 	"reflect"
 	"sync/atomic"
 
@@ -67,7 +68,7 @@ func (b *batch) Complete(
 	if len(results) == 0 {
 		return promise.Resolve([]any{})
 	}
-	return promise.All(nil, results...)
+	return promise.All(stdcontext.Background(), results...)
 }
 
 func (b *noBatch) CanBatch() bool {
@@ -135,7 +136,7 @@ func (b *batchHandler) Complete(
 		return results
 	} else {
 		return promise.Then(results, func(res []any) []any {
-			if _, err := promise.All(nil, promises...).
+			if _, err := promise.All(stdcontext.Background(), promises...).
 				Await(); err != nil {
 				panic(err)
 			}

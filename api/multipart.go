@@ -38,7 +38,7 @@ func (m *MultipartMapper) Read(
 
 	for i := 0; ; i++ {
 		p, err := mr.NextPart()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
