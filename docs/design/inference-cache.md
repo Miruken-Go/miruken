@@ -278,6 +278,17 @@ This is what would make the change trustworthy; it is also the part that was mis
   `Handler` in its chain gets no caching, or should those be able to declare themselves transparent
   (for example by implementing a small marker interface)?
 
+### Decisions taken (2026-12-25, owner delegated; revisit any of them)
+
+- D1: automatic detection with conservative fallback; a `Sealed()` contract can be added later as an
+  optimization.
+- D2: `Single` only in v1.
+- D3: opt-in until it has soaked (verify mode green across the whole suite and real usage), then
+  flip the default; the disable switch stays.
+- D4: characterization tests first, then the `Single` peek, then the cache behind verify mode.
+- D5: opaque chains get no caching in v1; a transparency marker is a v2 option once the allow-list
+  audit exists.
+
 ## 10. Risks that remain even with this design
 
 - The allow-list audit (section 7) could be incomplete; mitigated by a conservative default, verify
