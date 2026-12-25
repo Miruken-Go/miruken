@@ -8,9 +8,9 @@ github.com/miruken-go/miruken v0.32.3 h1:hleOsbBT3lAEmDsIqfNc+e+1Wsoxl9kCnSAOACG
 github.com/miruken-go/miruken v0.32.3/go.mod h1:Znp4kkoNXYQwIc+XP9ZmIZPr5jFO6leLSGntgbfjK+k=
 github.com/modernice/goes v0.9.0 h1:QGy6k0H64hEkbF/GWqjNUMRG79N4FWsCurLMyF+kkuk=
 github.com/modernice/goes v0.9.0/go.mod h1:u9krsEYvxudmmmismvm46nDgc22sfgyS+AspApvg3BQ=
-golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf h1:dTySm7R4Y3xsvh1JhRB0uqNeCSfpPCUuHw6BncOPYA8=
-golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf/go.mod h1:VuBSChp6hKKsNlZeim+zdYf6WqX/LiHrHn6IRHeBvM4=
-google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb h1:Pv75o/IxG1jCEKnH/tjhqX6zHQaPnAnhiYqDpHPdrcA=
-google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb/go.mod h1:OaIUM3+LpYcK2GXM4FTmhWoIq371Owdr+Cc7/BsYHHc=
+golang.org/x/exp v0.0.0-20261221221335-b60be12c2001 h1:3lIWPYDjtq0tNi9p9znXm2uQA+O8wCwfsFJo1YX3iuo=
+golang.org/x/exp v0.0.0-20261221221335-b60be12c2001/go.mod h1:yQNWZSf4gBbOR5JnOhNe004XISHw2NlzKE9YD4krasM=
+google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5 h1:wbNU9j/YZ5EwnOb2/8FLQWE0sEjJd8gtVNXKbe4HLrg=
+google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5/go.mod h1:OaIUM3+LpYcK2GXM4FTmhWoIq371Owdr+Cc7/BsYHHc=
 google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
 google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=

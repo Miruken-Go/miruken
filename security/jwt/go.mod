@@ -1,6 +1,6 @@
 module github.com/miruken-go/miruken/security/jwt
 
-go 1.26.5
+go 1.27.0
 
 require (
 	github.com/MicahParks/keyfunc/v3 v3.9.2
@@ -10,6 +10,6 @@ require (
 
 require (
 	dario.cat/mergo v1.0.2 // indirect
-	github.com/MicahParks/jwkset v0.12.0 // indirect
+	github.com/MicahParks/jwkset v0.13.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 )
