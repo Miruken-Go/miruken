@@ -391,3 +391,74 @@ disagree.
    the exported spike hook) are unimplemented.
 6. Only shallow chains were benchmarked.
 
+## 13. Walkability of real request chains (2026-12-26)
+
+Measured with the prototype from section 12, instrumented at every inference lookup, run over each
+package's own tests (so this is the shape of the chains our tests build, including the `api` and
+`httpsrv` server paths; it is not production traffic).
+
+### Decorator audit (transparency for a `Resolves` lookup)
+
+A `Resolves` reaches decorators wrapped in a `*Composition` and has type `*Resolves`, not `*Provides`.
+
+| Handler | Verdict | Reason (from the source) |
+|---|---|---|
+| `optionsHandler` | transparent | reacts only to option callbacks, otherwise delegates |
+| `callSemantics` | transparent | passes composed callbacks through; semantics apply to the outer callback only |
+| `HandleContext` as a handler | transparent | forwards to `ctx.Composer` |
+| `axisScope` | transparent | composed callbacks go straight to the wrapped handler |
+| `filterHandler` (non-reentrant) | transparent | bypassed for composed callbacks |
+| `filterHandler` (`Reentrant`) | opaque | applies to composed callbacks too |
+| `batchHandler` | opaque (v1) | with an active batch the lookup is offered to the batch's handlers first |
+| `noBatchHandler` | opaque | re-wraps the callback in a different type |
+| user `Handler` implementations | opaque | arbitrary |
+
+### Walkable chains
+
+| Before the audit | After |
+|---|---|
+| `httpsrv`: 0 of 591 walkable (559 blocked by `optionsHandler`) | 529 of 591 (90%); rest `batchHandler` |
+| `api`: 0 walkable (opaque decorators) | 149 of 169 (88%); rest `batchHandler` |
+| `stdjson`, `maps`, `security`, `setup`, `validates`, `context` | all walkable |
+
+With the audited allow-list the full repository suite passes with the memo enabled, and `-race`
+passes on the request-path packages. The only failure was a stale spike assertion that a
+non-reentrant `FilterFunc` is opaque.
+
+### Walkable is not the same as a hit
+
+In the `httpsrv`, `api` and `stdjson` tests the prototype produced **0 hits**, while the core
+package produced 99. Every request-path lookup also attempts `*api.Stash.Provide`:
+
+- `api.Stash` (`api/stash.go`) is transient storage of data (`map[any]any`). The api feature
+  registers the type with `Specs(&Stash{})` and installs a root instance with `Handlers(NewStash(true))`;
+  `newStash` (`api/message.go`) adds a new instance to the handler for every Post, Send and Publish. It has
+  `NoConstructor` and a `Strict` provider method `Provide` that returns `s.data[key]`, so its binding
+  key is `any`. It is attempted on every lookup, twice: once as the explicit instance and once
+  as an inferred binding.
+- It is stateful, so the "an attempt that produced nothing disqualifies the lookup" rule (E2) is
+  correct to refuse it, and a fresh instance per call defeats identity-based source matching.
+
+If `Stash` were handled, the successful lookups would be eligible: in the `httpsrv` tests 170 of the
+non-failing lookups are eligible if the Stash attempts are ignored (`api`: 17, `stdjson`: 68).
+
+### A separate and larger finding: futile nested lookups
+
+In the `httpsrv` tests **311 inference lookups are for `*api.Stash` and all fail** (`NOTHANDLED`),
+against 170 productive ones. They come from the inferred `Stash.Provide` binding: every dispatch
+makes inference try to resolve a `*api.Stash` instance through the chain, which nothing in the
+registry can supply (only explicit per-call instances exist). Each is a full nested lookup that
+cannot succeed. This is wasted work independent of the cache and is not addressed by it:
+negative results must not be cached (R7).
+
+### Consequences for the plan
+
+1. The cache as designed would give **no benefit on the `api`/`httpsrv` request path** until
+   `Stash` participates in validation (state key instead of identity) or is excluded from inference.
+2. Eliminating futile inferred lookups for types that no registered binding can construct looks
+   like a high-value, separate optimization. Not yet designed or measured; it needs the same
+   correctness analysis (an explicit instance of the type in the chain, `Explicit` semantics, opaque
+   handlers).
+3. Measurements so far support the cache for the core (`test` package) shapes and for chains
+   containing only audited decorators, not yet for the server request path.
+
