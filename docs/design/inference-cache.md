@@ -197,9 +197,9 @@ irrelevant to `Resolves` (verified, S2/S3), so a per-request child context with 
 same relevant sources as its parent. `child.AppendHandlers(handlerWithProvides)` changes the
 relevant sources, which makes the entry not apply (R5) and the full path run.
 
-Cost of validation (**hypothesis**, to be measured): walk the chain collecting relevant sources;
-make it allocation-free via an optional method on the known handler kinds, and memoize per
-`Context` node with a mutation counter so the walk is O(1) amortized.
+Cost of validation: measured in the prototype (section 12): 27-41 ns and zero allocations for chains
+of up to three nested contexts with two relevant sources, using an allocation-free matcher and an
+optional walk method on the known handler kinds. No per-node memoization was needed.
 
 Not covered in v1: Scoped providers (needs per-context keying and disposal coupling, R6), anything
 with a transient or filtered provider.
@@ -293,17 +293,14 @@ This is what would make the change trustworthy; it is also the part that was mis
 
 - The allow-list audit (section 7) could be incomplete; mitigated by a conservative default, verify
   mode and the randomized model test, not eliminated.
-- Validation cost may eat much of the gain; the section 3 upper bound (735 ns) will not be reached.
-  A realistic target needs to be measured on a prototype before committing (**hypothesis**: 900-1000
-  ns for Simple, that is about -25% to -30%, versus 1350 today).
+- Validation cost may eat much of the gain. Measured (section 12): it did not; the prototype hit path
+  is within about 50 ns of the section 3 upper bound. This holds for the shallow chains measured; cost
+  grows linearly with the number of relevant sources and should be re-measured for large applications.
 - Two mechanisms (the nested lookup and the memo) that must agree forever; verify mode and the
   characterization tests are the guard.
-- **Composer identity on a hit.** The original path dispatches to the instance with the composer
-  that reaches `Resolves.acceptResult` from the nested lookup. A hit would use `ctx.Composer`. If
-  these are not the same scope, behavior (for example nested dependency resolution) can differ.
-  Verify mode as specified compares instance lists only and would not catch this, so the prototype
-  must first establish, with a test that records the composer in both paths, that they are
-  identical, or else reproduce the nested one.
+- **Composer identity on a hit.** Resolved (section 12): the two composers are identical exactly when
+  `ctx.Composer` is a `*CompositionScope`, and differ otherwise. A hit must therefore be taken only
+  when `ctx.Composer` is a `*CompositionScope`; this is a hard guard, not an optimization.
 - **What stays outside the memo.** The outer `inferenceGuard` (once-per-handler-type per dispatch)
   and the matching of the `methodIntercept` binding happen before `methodIntercept.Invoke`; the memo
   replaces only the nested lookup, so those guarantees are untouched. This should be asserted by the
@@ -321,3 +318,76 @@ This is what would make the change trustworthy; it is also the part that was mis
 2. Implement the `Single` peek (option A) with tests; measure.
 3. Prototype B in a worktree with verify mode and the audit of the decorators; measure real hit
    cost; report before merging anything.
+
+## 12. Prototype results (2026-12-25)
+
+Throwaway worktree at `5987ac3`; the patch is kept outside the repo and nothing was merged. The
+prototype fills the memo from the instances `Resolves.acceptResult` actually accepts (never from a
+second lookup), serves hits through a composer guard and an allocation-free source walk, and counts
+bindings attempted versus bindings that took the completed-`Single` peek.
+
+### Q1: composer identity (verified)
+
+- Probe in both `methodIntercept.Invoke` and `Resolves.acceptResult`, matched per trigger callback,
+  over the whole repository suite: 806 pairs, all identical `*CompositionScope`; no differences, no
+  orphans.
+- Derivation, confirmed with a direct test: `CompositionScope.Handle` sets `composer = c` when the
+  incoming composer is nil, so a lookup started from a scope keeps that scope. If `ctx.Composer` is
+  not a scope (for example `ctx.Handle(cmd, false, BuildUp(ctx, With(x)))`), the nested lookup
+  wraps it in a new scope: `invoke` sees a `*withHandler`, `accept` sees a fresh
+  `*CompositionScope`.
+- Consequence: guard hits with `ctx.Composer.(*CompositionScope)`; anything else takes the existing
+  path. The cached path then dispatches with exactly the composer the original would have used.
+
+### Q2: validation cost (measured)
+
+Allocation-free walk (`SourceMatcher`, optional `WalkSources` on `Context`, type switch over the
+known kinds in the root package), compared against a stored source list:
+
+| Chain | Sources | ns/op | allocs |
+|---|---|---|---|
+| root context | 2 | 27 | 0 |
+| child | 2 | 33 | 0 |
+| 3 nested children | 2 | 41 | 0 |
+
+Change detection verified: appending a runtime-backed handler to a child changes the walk result; a
+chain containing a `FilterFunc` decorator is reported opaque.
+
+### End to end (measured)
+
+Inferred Simple dispatch, same process: 1358 ns / 15 allocs with the memo off, **784 ns / 12 allocs**
+with it on (-42%).
+
+### The characterization tests as an oracle (verified)
+
+With the memo enabled and **no** eligibility check, the entire repository suite passes except exactly
+three of the characterization tests: `TestInferScopedIsPerContext`,
+`TestInferTransientProviderRunsEveryCall` and `TestInferSingleWithFilterStillFilters`. That is
+Scoped (R1), transient providers (R1) and a provider carrying an extra filter (R3). With the
+eligibility rule below, the whole suite passes with the memo on, and `-race` passes on the core,
+context, api, security and setup packages.
+
+### Eligibility rule that held up
+
+Fill the memo only when every binding attempted by the lookup took the completed-`Single` peek and
+produced exactly one accepted instance: `attempts == peeks == len(accepted)`. This unifies E1 (all
+participants are completed `Single` with no outer filter) and E2 (no attempt without a result) in
+one check that reuses the peek from `5987ac3`, so the memo's eligibility and the shortcut can never
+disagree.
+
+### Gaps the prototype did not close (must be addressed before any merge)
+
+1. **Fill race.** The prototype walks the chain after the lookup. If the chain mutates in between,
+   the stored sources and the stored instances could belong to different chains. Required: walk
+   before and after the lookup and store only if the two walks are identical.
+2. **Hit semantics.** The prototype's hit loop dispatches to each cached instance and returns the
+   combined `HandleResult` as the effective result. The original returns the error when the combined
+   result is an error and respects `stop`. The hit loop must reproduce `acceptResult`/`Invoke`
+   exactly, including errors; verify mode should compare the combined `HandleResult` too.
+3. **Verify mode** (shadow lookup compare) is specified but not implemented.
+4. **Not covered:** `singleCovar` (covariant `Single`, no peek), Scoped, provider-method inference
+   with a `*Provides` parent, asynchronous results; all are ineligible and take the existing path.
+5. **Opt-in switch** (D3) and the production shape of the walker (an unexported interface versus
+   the exported spike hook) are unimplemented.
+6. Only shallow chains were benchmarked.
+
