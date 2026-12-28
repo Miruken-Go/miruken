@@ -9,7 +9,7 @@ require (
 )
 
 require (
-	dario.cat/mergo v1.0.2 // indirect
+	dario.cat/mergo v1.1.0 // indirect
 	github.com/MicahParks/jwkset v0.13.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 )
