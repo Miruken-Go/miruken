@@ -149,10 +149,11 @@ func (s *scoped) ContextChanging(
 	if *newCtx != nil {
 		panic("managed instances cannot change context")
 	}
+	// Load under the lock so an entry stored concurrently is not lost.
+	s.lock.Lock()
+	defer s.lock.Unlock()
 	if cache := s.cache.Load(); cache != nil {
 		if entry := (*cache)[oldCtx]; entry != nil {
-			s.lock.Lock()
-			defer s.lock.Unlock()
 			cc := maps.Clone(*cache)
 			delete(cc, oldCtx)
 			tryDispose(contextual)
@@ -207,12 +208,10 @@ func (s *scopedCovar) Next(
 					// can satisfy the key before a new instance is provided.
 					if typ, ok := key.(reflect.Type); ok {
 						for _, v := range keys {
-							if instance := v.instance; len(instance) > 0 {
-								if o := instance[0]; o != nil && reflect.TypeOf(o).AssignableTo(typ) {
-									entry = v
-									keys[key] = v
-									break
-								}
+							if v.provides(typ) {
+								entry = v
+								keys[key] = v
+								break
 							}
 						}
 					}
@@ -248,18 +247,15 @@ func (s *scopedCovar) ContextChanging(
 	}
 	s.lock.Lock()
 	defer s.lock.Unlock()
-	if cache := s.cache; cache == nil {
-		return
-	} else if keys := cache[oldCtx]; keys == nil {
-		return
-	} else {
-		for key, entry := range keys {
-			if entry.instance[0] == contextual {
-				delete(keys, key)
-				tryDispose(contextual)
-				break
-			}
-		}
+	// The instance may be cached under more than one key.
+	found := false
+	maps.DeleteFunc(s.cache[oldCtx], func(_ any, entry *scopedEntry) bool {
+		match := entry.done.Load() && entry.instance[0] == contextual
+		found = found || match
+		return match
+	})
+	if found {
+		tryDispose(contextual)
 	}
 }
 
@@ -270,6 +266,16 @@ func (s *scopedCovar) removeContext(context *Context) {
 }
 
 // scopedEntry
+
+// provides reports whether the constructed instance satisfies typ.  An entry
+// still under construction is never read, since its instance is being written.
+func (s *scopedEntry) provides(typ reflect.Type) bool {
+	if !s.done.Load() {
+		return false
+	}
+	o := s.instance[0]
+	return o != nil && reflect.TypeOf(o).AssignableTo(typ)
+}
 
 func (s *scopedEntry) get(
 	context *Context,
@@ -296,6 +302,10 @@ func (s *scopedEntry) get(
 			context.Observe(EndedObserverFunc(func(*Context, any) {
 				removeContext(context)
 				unsubscribe.Dispose()
+				// A detached instance was already disposed.
+				if contextual.Context() != context {
+					return
+				}
 				tryDispose(out[0])
 				contextual.SetContext(nil)
 			}))

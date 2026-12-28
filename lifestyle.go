@@ -2,6 +2,7 @@ package miruken
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"sync"
 	"sync/atomic"
@@ -163,28 +164,21 @@ func (s *singleCovar) Next(
 		s.lock.Lock()
 		if keys := s.keys.Load(); keys != nil {
 			if entry = (*keys)[key]; entry == nil {
-				kc := make(singleCache, len(*keys)+1)
-				typ, assignable := key.(reflect.Type)
 				// If the key is not found, check if any existing instances
 				// can satisfy the key before a new instance is provided.
-				for k, v := range *keys {
-					kc[k] = v
-					if assignable {
-						if instance := v.instance; len(instance) > 0 {
-							if o := instance[0]; o != nil {
-								if ot := reflect.TypeOf(o); ot.AssignableTo(typ) {
-									entry = v
-									kc[key] = v
-									break
-								}
-							}
+				if typ, ok := key.(reflect.Type); ok {
+					for _, v := range *keys {
+						if v.provides(typ) {
+							entry = v
+							break
 						}
 					}
 				}
 				if entry == nil {
 					entry = &singleEntry{}
-					kc[key] = entry
 				}
+				kc := maps.Clone(*keys)
+				kc[key] = entry
 				s.keys.Store(&kc)
 			}
 		} else {
@@ -198,6 +192,16 @@ func (s *singleCovar) Next(
 }
 
 // singleEntry
+
+// provides reports whether the constructed instance satisfies typ.  An entry
+// still under construction is never read, since its instance is being written.
+func (s *singleEntry) provides(typ reflect.Type) bool {
+	if !s.done.Load() {
+		return false
+	}
+	o := s.instance[0]
+	return o != nil && reflect.TypeOf(o).AssignableTo(typ)
+}
 
 func (s *singleEntry) get(
 	next Next,
