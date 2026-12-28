@@ -450,9 +450,8 @@ func (suite *FilterTestSuite) TestFilters() {
 		})
 
 		suite.Run("PerCallScope", func() {
-			// Options are memoized per composer scope, never across
-			// calls: alternate decorated and undecorated handlers on the
-			// same context and repeat to catch any leakage.
+			// Options never leak across calls: alternate decorated and
+			// undecorated handlers on the same context and repeat.
 			handler, _ := suite.Setup()
 			disabled := miruken.BuildUp(handler, miruken.DisableFilters)
 			for range 3 {
