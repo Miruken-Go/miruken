@@ -273,10 +273,10 @@ func (suite *StdJsonTestSuite) TestJson() {
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler,
 						api.Polymorphic,
-						miruken.Options(stdjson.Options{Prefix: "  ", Indent: "\t"})),
+						miruken.Options(stdjson.Options{Prefix: "abc", Indent: "def"})),
 					data, api.ToJson)
 				suite.Nil(err)
-				suite.Equal("{\n  \t\"@type\": \"test.TeamData\",\n  \t\"Id\": 9,\n  \t\"Name\": \"Breakaway\",\n  \t\"Players\": [\n  \t\t{\n  \t\t\t\"Id\": 1,\n  \t\t\t\"Name\": \"Sean Rose\"\n  \t\t},\n  \t\t{\n  \t\t\t\"Id\": 4,\n  \t\t\t\"Name\": \"Mark Kingston\"\n  \t\t},\n  \t\t{\n  \t\t\t\"Id\": 8,\n  \t\t\t\"Name\": \"Michael Binder\"\n  \t\t}\n  \t]\n  }", string(b))
+				suite.Equal("{\nabcdef\"@type\": \"test.TeamData\",\nabcdef\"Id\": 9,\nabcdef\"Name\": \"Breakaway\",\nabcdef\"Players\": [\nabcdefdef{\nabcdefdefdef\"Id\": 1,\nabcdefdefdef\"Name\": \"Sean Rose\"\nabcdefdef},\nabcdefdef{\nabcdefdefdef\"Id\": 4,\nabcdefdefdef\"Name\": \"Mark Kingston\"\nabcdefdef},\nabcdefdef{\nabcdefdefdef\"Id\": 8,\nabcdefdefdef\"Name\": \"Michael Binder\"\nabcdefdef}\nabcdef]\nabc}", string(b))
 			})
 
 			suite.Run("ToJsonBytesTypedOverrideTypeId", func() {
@@ -333,7 +333,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 				writer, _, _, err := maps.Out[io.Writer](handler, data, api.ToJson)
 				b := writer.(*bytes.Buffer)
 				suite.Nil(err)
-				suite.Equal("{\"Name\":\"James Webb\",\"Age\":85}", b.String())
+				suite.Equal("{\"Name\":\"James Webb\",\"Age\":85}\n", b.String())
 			})
 
 			suite.Run("ToJsonIntoWriter", func() {
@@ -347,7 +347,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 				var b bytes.Buffer
 				_, _, err := maps.Into(handler, data, new(io.Writer(&b)), api.ToJson)
 				suite.Nil(err)
-				suite.Equal("{\"Name\":\"James Webb\",\"Age\":85}", b.String())
+				suite.Equal("{\"Name\":\"James Webb\",\"Age\":85}\n", b.String())
 			})
 
 			suite.Run("ToJsonIntoWriterIndent", func() {
@@ -363,7 +363,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 					miruken.BuildUp(handler, miruken.Options(stdjson.Options{Indent: "  "})),
 					data, new(io.Writer(&b)), api.ToJson)
 				suite.Nil(err)
-				suite.Equal("{\n  \"Name\": \"James Webb\",\n  \"Age\": 85\n}", b.String())
+				suite.Equal("{\n  \"Name\": \"James Webb\",\n  \"Age\": 85\n}\n", b.String())
 			})
 
 			suite.Run("ToJsonIntoWriterTransformers", func() {
@@ -381,7 +381,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 					miruken.BuildUp(handler, stdjson.CamelCase),
 					data, new(io.Writer(&b)), api.ToJson)
 				suite.Nil(err)
-				suite.Equal("{\"id\":15,\"name\":\"Breakaway\",\"players\":[{\"id\":1,\"name\":\"Sean Rose\"},{\"id\":4,\"name\":\"Mark Kingston\"},{\"id\":8,\"name\":\"Michael Binder\"}]}", b.String())
+				suite.Equal("{\"id\":15,\"name\":\"Breakaway\",\"players\":[{\"id\":1,\"name\":\"Sean Rose\"},{\"id\":4,\"name\":\"Mark Kingston\"},{\"id\":8,\"name\":\"Michael Binder\"}]}\n", b.String())
 			})
 
 			suite.Run("ToJsonIntoWriterJsonTyped", func() {
@@ -399,7 +399,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 					miruken.BuildUp(handler, api.Polymorphic),
 					data, new(io.Writer(&b)), api.ToJson)
 				suite.Nil(err)
-				suite.Equal("{\"@type\":\"test.TeamData\",\"Id\":15,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}", b.String())
+				suite.Equal("{\"@type\":\"test.TeamData\",\"Id\":15,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}\n", b.String())
 			})
 
 			suite.Run("FromJsonBytesStruct", func() {

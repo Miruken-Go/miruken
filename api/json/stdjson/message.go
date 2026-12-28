@@ -1,8 +1,7 @@
 package stdjson
 
 import (
-	"encoding/json/jsontext"
-	"encoding/json/v2"
+	"encoding/json"
 	"io"
 
 	"github.com/miruken-go/miruken"
@@ -12,7 +11,7 @@ import (
 
 // MessageSurrogate is a JSON standard surrogate for api.Message.
 type MessageSurrogate struct {
-	Payload jsontext.Value `json:"payload"`
+	Payload json.RawMessage `json:"payload"`
 }
 
 func (m *SurrogateMapper) EncodeMessage(
@@ -31,7 +30,8 @@ func (m *SurrogateMapper) EncodeMessage(
 			}
 			sur.Payload = pb
 		}
-		if err := json.MarshalWrite(*writer, sur); err == nil {
+		enc := json.NewEncoder(*writer)
+		if err := enc.Encode(sur); err == nil {
 			it.TargetForWrite()
 			return *writer, err
 		}
@@ -49,7 +49,8 @@ func (m *SurrogateMapper) DecodeMessage(
 ) (msg api.Message, err error) {
 	if mp, ok := it.Target().(*api.Message); ok {
 		var sur MessageSurrogate
-		if err = json.UnmarshalRead(reader, &sur, decodeOptions); err != nil {
+		dec := json.NewDecoder(reader)
+		if err = dec.Decode(&sur); err != nil {
 			return
 		}
 		if payload := sur.Payload; payload != nil {

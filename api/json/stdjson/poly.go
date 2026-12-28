@@ -2,11 +2,14 @@ package stdjson
 
 import (
 	"bytes"
-	"encoding/json/jsontext"
-	"encoding/json/v2"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"reflect"
+	"strings"
 
+	"github.com/Rican7/conjson/transform"
 	"github.com/miruken-go/miruken"
 	"github.com/miruken-go/miruken/api"
 	"github.com/miruken-go/miruken/creates"
@@ -20,7 +23,7 @@ type (
 	typeContainer struct {
 		v        any
 		typInfo  string
-		naming   KeyNaming
+		trans    []transform.Transformer
 		composer miruken.Handler
 	}
 )
@@ -42,211 +45,160 @@ func (c *typeContainer) typeInfo() *maps.Format {
 	return api.ToTypeInfo
 }
 
-func (c *typeContainer) child(v any) *typeContainer {
-	return &typeContainer{v, c.typInfo, c.naming, c.composer}
-}
-
 func (c *typeContainer) MarshalJSON() ([]byte, error) {
-	var (
-		byt []byte
-		err error
-	)
-	if typ := reflect.TypeOf(c.v); typ != nil && typ.Kind() == reflect.Slice {
-		byt, err = c.marshalSlice(typ)
-	} else {
-		byt, err = marshalLeaf(c.v, c.naming)
+	v := c.v
+	typ := reflect.TypeOf(v)
+	if typ != nil && typ.Kind() == reflect.Slice {
+		et := typ.Elem()
+		s := reflect.ValueOf(v)
+		arr := make([]*json.RawMessage, 0, s.Len())
+		for i := range s.Len() {
+			var b bytes.Buffer
+			writer := io.Writer(&b)
+			enc := json.NewEncoder(writer)
+			elem := s.Index(i).Interface()
+			if internal.IsAny(et) || reflect.TypeOf(elem) != et {
+				elem = &typeContainer{
+					v:        elem,
+					typInfo:  c.typInfo,
+					trans:    c.trans,
+					composer: c.composer,
+				}
+			}
+			if err := enc.Encode(elem); err != nil {
+				return nil, fmt.Errorf("can't marshal array index %d: %w", i, err)
+			}
+			arr = append(arr, new(json.RawMessage(b.Bytes())))
+		}
+		v = arr
 	}
+	vm := v
+	if trans := c.trans; len(trans) > 0 {
+		vm = &transformer{v, trans}
+	}
+	byt, err := json.Marshal(vm)
 	if err != nil || len(byt) == 0 {
 		return byt, err
 	}
-	switch byt[0] {
-	case '{':
+	if byt[0] == '{' {
+		typeInfo, _, _, err := maps.Out[api.TypeFieldInfo](c.composer, v, c.typeInfo())
+		if err != nil {
+			return nil, err
+		}
+		var comma string
+		if len(byt) > 1 && byt[1] != '}' {
+			comma = ","
+		}
+		typeProperty := fmt.Appendf(nil, "%q:%q%s", typeInfo.TypeField, typeInfo.TypeValue, comma)
+		byt = append(byt, typeProperty...)
+		copy(byt[len(typeProperty)+1:], byt[1:])
+		copy(byt[1:], typeProperty)
+	} else if byt[0] == '[' {
 		typeInfo, _, _, err := maps.Out[api.TypeFieldInfo](c.composer, c.v, c.typeInfo())
 		if err != nil {
 			return nil, err
 		}
-		out := make([]byte, 0, len(byt)+len(typeInfo.TypeField)+len(typeInfo.TypeValue)+8)
-		out = append(out, '{')
-		if out, err = appendMember(out, typeInfo.TypeField, typeInfo.TypeValue); err != nil {
-			return nil, err
-		}
-		if len(byt) > 2 { // non-empty object
-			out = append(out, ',')
-		}
-		return append(out, byt[1:]...), nil
-	case '[':
-		typeInfo, _, _, err := maps.Out[api.TypeFieldInfo](c.composer, c.v, c.typeInfo())
-		if err != nil {
-			return nil, err
-		}
-		out := make([]byte, 0, len(byt)+len(typeInfo.TypeField)+len(typeInfo.TypeValue)+len(typeInfo.ValuesField)+12)
-		out = append(out, '{')
-		if out, err = appendMember(out, typeInfo.TypeField, typeInfo.TypeValue); err != nil {
-			return nil, err
-		}
-		out = append(out, ',')
-		if out, err = jsontext.AppendQuote(out, typeInfo.ValuesField); err != nil {
-			return nil, err
-		}
-		out = append(out, ':')
-		out = append(out, byt...)
-		return append(out, '}'), nil
+		var sb strings.Builder
+		sb.WriteString("{\"")
+		sb.WriteString(typeInfo.TypeField)
+		sb.WriteString("\":\"")
+		sb.WriteString(typeInfo.TypeValue)
+		sb.WriteString("\",\"")
+		sb.WriteString(typeInfo.ValuesField)
+		sb.WriteString("\":")
+		sb.Write(byt)
+		sb.WriteString("}")
+		byt = []byte(sb.String())
 	}
 	return byt, nil
 }
 
-// marshalSlice encodes each element separately so that elements whose
-// dynamic type differs from the slice's element type carry their own type.
-func (c *typeContainer) marshalSlice(typ reflect.Type) ([]byte, error) {
-	et := typ.Elem()
-	s := reflect.ValueOf(c.v)
-	out := make([]byte, 0, 2+s.Len()*16)
-	out = append(out, '[')
-	for i := range s.Len() {
-		if i > 0 {
-			out = append(out, ',')
-		}
-		var (
-			elemJson []byte
-			err      error
-		)
-		elem := s.Index(i).Interface()
-		if internal.IsAny(et) || reflect.TypeOf(elem) != et {
-			elemJson, err = c.child(elem).MarshalJSON()
-		} else {
-			elemJson, err = marshalLeaf(elem, c.naming)
-		}
-		if err != nil {
-			return nil, fmt.Errorf("can't marshal array index %d: %w", i, err)
-		}
-		out = append(out, elemJson...)
-	}
-	return append(out, ']'), nil
-}
-
-func appendMember(dst []byte, name, value string) ([]byte, error) {
-	dst, err := jsontext.AppendQuote(dst, name)
-	if err != nil {
-		return nil, err
-	}
-	dst = append(dst, ':')
-	return jsontext.AppendQuote(dst, value)
-}
-
 func (c *typeContainer) UnmarshalJSON(data []byte) error {
-	switch jsontext.Value(data).Kind() {
-	case '[':
-		return c.unmarshalSlice(data)
-	case '{':
-		return c.unmarshalObject(data)
-	}
-	return json.Unmarshal(data, c.v, decodeOptions)
-}
-
-func (c *typeContainer) unmarshalSlice(data []byte) error {
-	var raw []jsontext.Value
-	if err := json.Unmarshal(data, &raw); err != nil {
+	var fields map[string]*json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		if me, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
+			if me.Value == "array" {
+				var raw []*json.RawMessage
+				if err = json.Unmarshal(data, &raw); err == nil {
+					var arr reflect.Value
+					typ := reflect.Indirect(reflect.ValueOf(c.v)).Type()
+					if typ.Kind() == reflect.Slice {
+						arr = reflect.MakeSlice(typ, len(raw), len(raw))
+					} else {
+						arr = reflect.ValueOf(make([]any, len(raw)))
+					}
+					for i, elem := range raw {
+						r := bytes.NewReader(*elem)
+						dec := json.NewDecoder(r)
+						tc := typeContainer{
+							v:        arr.Index(i).Addr().Interface(), // &arr[0]
+							typInfo:  c.typInfo,
+							trans:    c.trans,
+							composer: c.composer,
+						}
+						if err := dec.Decode(&tc); err != nil {
+							return fmt.Errorf("can't unmarshal array index %d: %w", i, err)
+						}
+					}
+					internal.CopyIndirect(arr.Interface(), c.v)
+				}
+			} else {
+				return json.Unmarshal(data, c.v)
+			}
+		}
 		return err
 	}
-	var arr reflect.Value
-	typ := reflect.Indirect(reflect.ValueOf(c.v)).Type()
-	if typ.Kind() == reflect.Slice {
-		arr = reflect.MakeSlice(typ, len(raw), len(raw))
-	} else {
-		arr = reflect.ValueOf(make([]any, len(raw)))
-	}
-	for i, elem := range raw {
-		tc := c.child(arr.Index(i).Addr().Interface()) // &arr[i]
-		if err := json.Unmarshal(elem, tc, decodeOptions); err != nil {
-			return fmt.Errorf("can't unmarshal array index %d: %w", i, err)
+	var (
+		field     string
+		typeIdRaw *json.RawMessage
+	)
+	for _, field = range KnownTypeFields {
+		if typeIdRaw = fields[field]; typeIdRaw != nil {
+			break
 		}
 	}
-	internal.CopyIndirect(arr.Interface(), c.v)
-	return nil
-}
-
-func (c *typeContainer) unmarshalObject(data []byte) error {
-	typeField, typeId, values, err := scanDiscriminator(data)
-	if err != nil {
-		return err
-	}
-	if typeField == "" {
+	if typeIdRaw == nil {
 		if late, ok := c.v.(*api.Late); ok {
-			return json.Unmarshal(data, &late.Value, decodeOptions)
+			if err := json.Unmarshal(data, &late.Value); err != nil {
+				return err
+			}
+			return nil
 		}
-		return json.Unmarshal(data, c.v, decodeOptions)
+		return json.Unmarshal(data, c.v)
 	}
-	if typeId == "" {
-		return fmt.Errorf("empty type id for field %q", typeField)
+	var typeId string
+	if err := json.Unmarshal(*typeIdRaw, &typeId); err != nil {
+		return err
+	} else if typeId == "" {
+		return fmt.Errorf("empty type id for field %q", field)
 	}
 	v, _, err := creates.Key[any](c.composer, typeId)
 	if err != nil {
 		return &api.UnknownTypeIdError{TypeId: typeId, Cause: err}
 	}
 	vm := v
-	if values != nil {
-		data = values
-		vm = c.child(v)
+	for _, field = range KnownValuesFields {
+		if values := fields[field]; values != nil {
+			data = *values
+			vm = &typeContainer{
+				v:        v,
+				typInfo:  c.typInfo,
+				trans:    c.trans,
+				composer: c.composer,
+			}
+		}
 	}
-	if err := json.Unmarshal(data, vm, decodeOptions); err != nil {
+	if trans := c.trans; len(trans) > 0 {
+		vm = &transformer{vm, trans}
+	}
+	if err := json.Unmarshal(data, vm); err != nil {
 		return err
 	}
+
 	if late, ok := c.v.(*api.Late); ok {
 		late.Value = v
 	} else {
 		internal.CopyIndirect(v, c.v)
 	}
 	return nil
-}
-
-// scanDiscriminator makes a single pass over the members of a JSON object
-// looking for a type discriminator and its (optional) values field.  Every
-// other member is skipped without being materialized.  typeField is empty
-// when the object carries no discriminator.
-func scanDiscriminator(data []byte) (typeField, typeId string, values []byte, err error) {
-	dec := jsontext.NewDecoder(bytes.NewReader(data))
-	if _, err = dec.ReadToken(); err != nil { // '{'
-		return
-	}
-	typePriority := len(KnownTypeFields)
-	var typeRaw jsontext.Value
-	for dec.PeekKind() == '"' {
-		var name jsontext.Token
-		if name, err = dec.ReadToken(); err != nil {
-			return
-		}
-		key := name.String()
-		if i := indexOf(KnownTypeFields, key); i >= 0 {
-			if i < typePriority {
-				var v jsontext.Value
-				if v, err = dec.ReadValue(); err != nil {
-					return
-				}
-				typePriority, typeField, typeRaw = i, key, bytes.Clone(v)
-			} else if err = dec.SkipValue(); err != nil {
-				return
-			}
-		} else if indexOf(KnownValuesFields, key) >= 0 {
-			var v jsontext.Value
-			if v, err = dec.ReadValue(); err != nil {
-				return
-			}
-			values = bytes.Clone(v)
-		} else if err = dec.SkipValue(); err != nil {
-			return
-		}
-	}
-	if typeField != "" {
-		err = json.Unmarshal(typeRaw, &typeId)
-	}
-	return
-}
-
-func indexOf(names []string, name string) int {
-	for i, n := range names {
-		if n == name {
-			return i
-		}
-	}
-	return -1
 }

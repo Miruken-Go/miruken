@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	dario.cat/mergo v1.0.2
+	github.com/Rican7/conjson v0.1.0
 	github.com/bearbin/go-age v0.0.0-20210220235509-f0fa00c278ce
 	github.com/go-logr/logr v1.4.4
 	github.com/google/uuid v1.6.0
