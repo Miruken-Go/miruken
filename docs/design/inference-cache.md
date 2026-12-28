@@ -1,6 +1,9 @@
 # Inference cache: analysis and design
 
-Status: analysis complete, **no runtime code changed**. Draft for owner decisions (section 9).
+Status: **the cache is shelved** (2026-12-28). Do not implement it from this document without
+revisiting that. The `Single` shortcut in the filter pipeline shipped separately (`5987ac3`).
+The futile lookups in section 13 are addressed in `inference-opt-out.md`; removing them may change
+the hit rate reported there, which has not been re-measured.
 Date: 2026-12-25. Baseline: `14de802` (branch `feature/es`).
 
 The first attempt at this (2026-12-23) measured a promising number with a cache that ignored

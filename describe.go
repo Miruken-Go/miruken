@@ -109,6 +109,9 @@ func (s TypeSpec) newRuntime(
 		ctorType := ctor.Type
 		if spec, err := factory.createSpec(ctorType, 2); err == nil {
 			if spec != nil {
+				if rejected := spec.rejectNoInfer("constructor"); rejected != nil {
+					invalid = errors.Join(invalid, rejected)
+				}
 				ctorSpec = spec
 				ctorPolicies = spec.policies
 			}
@@ -227,6 +230,9 @@ func (s FuncSpec) newRuntime(
 		if spec == nil {
 			invalid = errors.New("first argument is not a callback spec")
 		} else {
+			if rejected := spec.rejectNoInfer("function"); rejected != nil {
+				invalid = errors.Join(invalid, rejected)
+			}
 			for _, pk := range spec.policies {
 				policy := pk.policy
 				if binder, ok := policy.(FuncBinder); ok {

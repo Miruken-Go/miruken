@@ -11,6 +11,7 @@ type (
 	Single  = miruken.Single
 	Strict  = miruken.Strict
 	Init    = miruken.Init
+	NoInfer = miruken.NoInfer
 )
 
 var (

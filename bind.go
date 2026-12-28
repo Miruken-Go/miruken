@@ -67,6 +67,14 @@ type (
 	// SkipFilters skips all non-required filters.
 	SkipFilters struct{}
 
+	// NoInfer marks a method binding that does not, by itself,
+	// cause its handler to be inferred.  If another binding
+	// of the handler creates the inference link for the same
+	// key, the handler is inferred and every matching binding
+	// takes part.  Instances already in the handler chain are
+	// unaffected.  It is rejected on constructors and functions.
+	NoInfer struct{}
+
 	// BindingGroup marks bindings that aggregate
 	// one or more binding metadata.
 	BindingGroup struct{}
@@ -95,6 +103,10 @@ func (b *BindingBase) Strict() bool {
 
 func (b *BindingBase) SkipFilters() bool {
 	return b.flags&bindingSkipFilters == bindingSkipFilters
+}
+
+func (b *BindingBase) NoInfer() bool {
+	return b.flags&bindingNoInfer == bindingNoInfer
 }
 
 func (b *BindingBase) Async() bool {
@@ -137,6 +149,7 @@ const (
 	bindingOptional
 	bindingSkipFilters
 	bindingAsync
+	bindingNoInfer
 	bindingNone = bindingFlags(0)
 )
 
@@ -203,6 +216,19 @@ func (b *bindingSpec) setSkipFilters(
 	strict bool,
 ) error {
 	b.flags |= bindingSkipFilters
+	return nil
+}
+
+func (b *bindingSpec) setNoInfer() {
+	b.flags |= bindingNoInfer
+}
+
+// rejectNoInfer fails bindings that cannot honor NoInfer,
+// since ignoring it would hide a mistake.
+func (b *bindingSpec) rejectNoInfer(kind string) error {
+	if b.flags&bindingNoInfer == bindingNoInfer {
+		return fmt.Errorf("NoInfer applies only to method bindings, not a %s", kind)
+	}
 	return nil
 }
 
@@ -500,6 +526,11 @@ func parseOptions(
 					field.Name, index, inv))
 			}
 		}
+	case noInferType:
+		bound = true
+		if b, ok := binding.(interface{ setNoInfer() }); ok {
+			b.setNoInfer()
+		}
 	case skipFiltersType:
 		bound = true
 		if b, ok := binding.(interface {
@@ -541,6 +572,7 @@ var (
 	strictType          = reflect.TypeFor[Strict]()
 	optionalType        = reflect.TypeFor[Optional]()
 	skipFiltersType     = reflect.TypeFor[SkipFilters]()
+	noInferType         = reflect.TypeFor[NoInfer]()
 	bindingGroupType    = reflect.TypeFor[BindingGroup]()
 	definesBindingGroup = reflect.TypeFor[interface{ DefinesBindingGroup() }]()
 	filterType          = reflect.TypeFor[Filter]()

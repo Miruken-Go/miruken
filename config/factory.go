@@ -72,6 +72,7 @@ func (f *Factory) NoConstructor() {}
 func (f *Factory) NewConfiguration(
 	_ *struct {
 		args.Strict
+		miruken.NoInfer
 		Load
 	}, p *provides.It,
 ) (any, error) {

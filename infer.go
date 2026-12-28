@@ -1,9 +1,10 @@
 package miruken
 
 import (
+	"container/list"
 	"reflect"
+	"slices"
 
-	"github.com/miruken-go/miruken/internal"
 	"github.com/miruken-go/miruken/promise"
 )
 
@@ -170,21 +171,16 @@ func NewInferenceHandler(
 				// Us bs.index vs bs.variant since inference ONLY needs a
 				// single binding to infer the handler type for a
 				// specific key.
-				for _, elem := range bs.index {
-					linkBinding(policy, elem.Value.(Binding), pb, ht, true)
+				for key, elem := range bs.index {
+					if binding := firstInferable(elem, key); binding != nil {
+						linkBinding(policy, binding, pb, ht)
+					}
 				}
 				// Only need the first of each invariant since it is
 				// just to link the actual handler runtime.
 				for _, bs := range bs.invariant {
-					if len(bs) > 0 {
-						linkBinding(policy, bs[0], pb, ht, true)
-					}
-				}
-				// Only need one unknown binding to create link.
-				if last := bs.variant.Back(); last != nil {
-					binding := last.Value.(Binding)
-					if bt, ok := binding.Key().(reflect.Type); ok && internal.IsAny(bt) {
-						linkBinding(policy, binding, pb, ht, false)
+					if i := slices.IndexFunc(bs, inferable); i >= 0 {
+						linkBinding(policy, bs[i], pb, ht)
 					}
 				}
 			}
@@ -198,18 +194,32 @@ func NewInferenceHandler(
 	}
 }
 
+// firstInferable returns the first Binding for key, starting at
+// elem, that can create an inference link, or nil if none can.
+func firstInferable(elem *list.Element, key any) Binding {
+	for ; elem != nil; elem = elem.Next() {
+		if b, ok := elem.Value.(Binding); ok && b.Key() == key && inferable(b) {
+			return b
+		}
+	}
+	return nil
+}
+
+// inferable reports whether binding was not marked NoInfer.
+func inferable(binding Binding) bool {
+	b, ok := binding.(interface{ NoInfer() bool })
+	return !ok || !b.NoInfer()
+}
+
 func linkBinding(
 	policy   Policy,
 	binding  Binding,
 	bindings *indexedBindingList,
 	typ      reflect.Type,
-	addCtor  bool,
 ) {
 	switch b := binding.(type) {
 	case *CtorBinding:
-		if addCtor {
-			bindings.insert(policy, b)
-		}
+		bindings.insert(policy, b)
 	case *MethodBinding:
 		bindings.insert(policy, &methodIntercept{b, typ})
 	case *FuncBinding:
