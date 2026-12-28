@@ -253,7 +253,7 @@ func TestInferSingleInitializerRunsOnce(t *testing.T) {
 // Regression guard for the completed-Single shortcut.  It cannot be observed
 // behaviorally (it is exact by construction), so it is observed through
 // allocations: with the shortcut a steady-state dispatch of a Single handler
-// with a constructor and initializer costs 20 allocations, without it 22.
+// with a constructor and initializer costs 23 allocations, without it 25.
 // If a Go release changes allocation counts, adjust the bound after
 // confirming with the benchmarks that the shortcut still applies.
 func TestInferSingleShortcutAvoidsPipeline(t *testing.T) {
@@ -262,5 +262,5 @@ func TestInferSingleShortcutAvoidsPipeline(t *testing.T) {
 	allocs := testing.AllocsPerRun(50, func() {
 		h.Handle(new(infCmd), false, nil)
 	})
-	require.LessOrEqual(t, allocs, 21.0)
+	require.LessOrEqual(t, allocs, 24.0)
 }

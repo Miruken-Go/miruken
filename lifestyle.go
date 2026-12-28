@@ -44,8 +44,6 @@ func (l *LifestyleProvider) AppliesTo(
 	return ok
 }
 
-func (l *LifestyleProvider) staticFilters() {}
-
 func (l *LifestyleProvider) Filters(
 	binding  Binding,
 	callback any,

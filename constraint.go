@@ -48,8 +48,6 @@ func (c *ConstraintProvider) Required() bool {
 	return true
 }
 
-func (c *ConstraintProvider) staticFilters() {}
-
 func (c *ConstraintProvider) Filters(
 	binding Binding,
 	callback any,

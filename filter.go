@@ -199,8 +199,6 @@ func (f *filterSpecProvider) Filters(
 
 // FilterInstanceProvider
 
-func (f *FilterInstanceProvider) staticFilters() {}
-
 func (f *FilterInstanceProvider) Required() bool {
 	return f.required
 }
@@ -299,14 +297,6 @@ type (
 // noFilters is the shared, non-nil, empty result of orderFilters.
 var noFilters = []providedFilter{}
 
-// staticFilterProvider marks a FilterProvider whose Filters never depend on
-// the binding, callback or composer.  Static providers never need the
-// filter-disabled composer that protects dependency resolution, so
-// orderFilters can skip building it.
-type staticFilterProvider interface {
-	staticFilters()
-}
-
 func orderFilters(
 	options FilterOptions,
 	binding Binding,
@@ -314,81 +304,75 @@ func orderFilters(
 	composer Handler,
 	providers ...[]FilterProvider,
 ) ([]providedFilter, error) {
-	capacity := len(options.Providers)
+	skipFilters := options.SkipFilters
+	bindingSkip := binding.SkipFilters()
+	capacity := 0
 	for _, ps := range providers {
 		capacity += len(ps)
 	}
-	if capacity == 0 {
-		// Nothing can contribute a filter.
+	if capacity == 0 && options.Providers == nil {
+		// Nothing can contribute a filter, so skip the provider
+		// bookkeeping and the DisableFilters composer decoration.
 		return noFilters, nil
 	}
-	skipFilters := options.SkipFilters
-	bindingSkip := binding.SkipFilters()
-	var (
-		allFilters []providedFilter
-		disabled   Handler // composer with filters disabled, built on demand
-	)
-	// add collects the filters of one provider.  It reports false when the
-	// provider invalidates the whole pipeline (no filters or an error).
-	add := func(p FilterProvider) (bool, error) {
+	allProviders := make([]FilterProvider, 0, capacity+len(options.Providers))
+	var addProvider = func(p FilterProvider) {
 		if p == nil {
-			return true, nil
+			return
 		}
 		if skipFilters.Set() {
 			if skipFilters.Value() && !p.Required() {
-				return true, nil
+				return
 			}
 		} else if bindingSkip && !p.Required() {
-			return true, nil
+			return
 		}
 		if ap, ok := p.(interface {
 			AppliesTo(Callback) bool
 		}); ok {
 			if !ap.AppliesTo(callback) {
-				return true, nil
+				return
 			}
 		}
-		comp := composer
-		if _, static := p.(staticFilterProvider); !static && skipFilters != Set(true) {
-			if disabled == nil {
-				disabled = BuildUp(composer, DisableFilters)
-			}
-			comp = disabled
+		allProviders = append(allProviders, p)
+	}
+	for _, ps := range providers {
+		if ps == nil {
+			continue
 		}
-		filters, err := p.Filters(binding, callback, comp)
+		for _, p := range ps {
+			addProvider(p)
+		}
+	}
+	if ps := options.Providers; ps != nil {
+		for _, p := range ps {
+			addProvider(p)
+		}
+	}
+	if skipFilters != Set(true) {
+		composer = BuildUp(composer, DisableFilters)
+	}
+	allFilters := make([]providedFilter, 0, len(allProviders))
+	for _, provider := range allProviders {
+		found := false
+		filters, err := provider.Filters(binding, callback, composer)
 		if filters == nil || err != nil {
-			return false, err
-		}
-		if len(filters) == 0 {
-			return false, nil
-		}
-		if allFilters == nil {
-			allFilters = make([]providedFilter, 0, capacity)
+			return nil, err
 		}
 		for _, filter := range filters {
 			if filter == nil {
-				return false, nil
+				return nil, nil
 			}
-			allFilters = append(allFilters, providedFilter{filter, p})
+			found = true
+			allFilters = append(allFilters, providedFilter{
+				filter, provider,
+			})
 		}
-		return true, nil
-	}
-	for _, ps := range providers {
-		for _, p := range ps {
-			if ok, err := add(p); !ok {
-				return nil, err
-			}
+		if !found {
+			return nil, nil
 		}
 	}
-	for _, p := range options.Providers {
-		if ok, err := add(p); !ok {
-			return nil, err
-		}
-	}
-	if allFilters == nil {
-		return noFilters, nil
-	}
-	if len(allFilters) < 2 {
+	if len(allFilters) == 0 {
 		return allFilters, nil
 	}
 	slices.SortFunc(allFilters, func(a, b providedFilter) int {
