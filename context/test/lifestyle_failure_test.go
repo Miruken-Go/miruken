@@ -30,13 +30,47 @@ func (*FlakyScoped) Constructor(
 	return nil
 }
 
-func TestScopedFailureIsReportedThenRetried(t *testing.T) {
+// FallbackService has a Scoped provider that always fails and a second
+// provider that succeeds.
+type (
+	FallbackService  struct{ from string }
+	FailingScoped    struct{}
+	FallbackProvider struct{}
+)
+
+func (*FailingScoped) Provide(
+	_ *struct {
+		provides.It
+		context.Scoped
+	},
+) (*FallbackService, error) {
+	return nil, errors.New("scoped boom")
+}
+
+func (*FallbackProvider) Provide(_ *provides.It) *FallbackService {
+	return &FallbackService{"fallback"}
+}
+
+func TestScopedFailureLetsAnotherProviderAnswer(t *testing.T) {
+	ctx, err := setup.New().Specs(&FailingScoped{}, &FallbackProvider{}).Context()
+	require.NoError(t, err)
+
+	got, _, ok, err := miruken.Resolve[*FallbackService](ctx)
+
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, "fallback", got.from)
+}
+
+// A failed Scoped construction means "not provided", not an error.
+func TestScopedFailureIsNotProvidedThenRetried(t *testing.T) {
 	flakyScopedCalls.Store(0)
 	ctx, err := setup.New().Specs(&FlakyScoped{}).Context()
 	require.NoError(t, err)
 
-	_, _, _, err = miruken.Resolve[*FlakyScoped](ctx)
-	require.ErrorContains(t, err, "scoped boom")
+	_, _, ok, err := miruken.Resolve[*FlakyScoped](ctx)
+	require.NoError(t, err)
+	require.False(t, ok)
 
 	first, _, ok, err := miruken.Resolve[*FlakyScoped](ctx)
 	require.NoError(t, err)

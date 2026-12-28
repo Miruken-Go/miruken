@@ -278,8 +278,9 @@ func (s *scopedEntry) get(
 	next miruken.Next,
 ) (out []any, po *promise.Promise[[]any], err error) {
 	// The mutex serializes creation, so concurrent callers wait for the
-	// first constructor.  A failed construction is reported to its caller
-	// and leaves the entry unset so the next resolution retries.
+	// first constructor.  A failed construction is treated as not provided,
+	// so another provider may answer, and leaves the entry unset so the
+	// next resolution retries.
 	if s.done.Load() { // lock-free once created
 		return s.instance, nil, nil
 	}
@@ -306,7 +307,7 @@ func (s *scopedEntry) get(
 		}
 	})
 	if err != nil || len(out) == 0 {
-		return nil, nil, err
+		return nil, nil, nil
 	}
 	s.instance = out
 	s.done.Store(true)
