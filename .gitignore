@@ -24,3 +24,6 @@
 #cicd
 node_modules
 dist
+
+# per-developer Claude Code settings
+**/.claude/settings.local.json
