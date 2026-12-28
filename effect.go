@@ -186,27 +186,55 @@ func (i *effectAdapter) Apply(
 }
 
 // getEffectMethod discovers a suitable dynamic Effect method.
+// The answer for a type, including that it has none, is found once.
 // Uses the copy-on-write idiom since reads should be more frequent than writes.
 func getEffectMethod(
 	typ     reflect.Type,
 	require bool,
 ) (*effectBinding, error) {
+	binding, found := lookupEffectMethod(typ)
+	if !found {
+		effectBindingLock.Lock()
+		defer effectBindingLock.Unlock()
+		if binding, found = lookupEffectMethod(typ); !found {
+			var err error
+			if binding, err = newEffectBinding(typ); err != nil {
+				return nil, err
+			}
+			storeEffectMethod(typ, binding)
+		}
+	}
+	if binding == nil && require {
+		return nil, fmt.Errorf(`effect: %v has no compatible "Apply" method`, typ)
+	}
+	return binding, nil
+}
+
+// lookupEffectMethod returns the known answer for typ, if any.
+// A found nil binding means typ is not an effect.
+func lookupEffectMethod(typ reflect.Type) (*effectBinding, bool) {
 	if bindings := effectBindingMap.Load(); bindings != nil {
-		if binding, ok := (*bindings)[typ]; ok {
-			return &binding, nil
-		}
+		binding, found := (*bindings)[typ]
+		return binding, found
 	}
-	effectBindingLock.Lock()
-	defer effectBindingLock.Unlock()
-	bindings := effectBindingMap.Load()
-	if bindings != nil {
-		if binding, ok := (*bindings)[typ]; ok {
-			return &binding, nil
-		}
-		bindings = new(maps.Clone(*bindings))
+	return nil, false
+}
+
+// storeEffectMethod must be called while holding effectBindingLock.
+func storeEffectMethod(typ reflect.Type, binding *effectBinding) {
+	var bindings map[reflect.Type]*effectBinding
+	if current := effectBindingMap.Load(); current != nil {
+		bindings = maps.Clone(*current)
 	} else {
-		bindings = &map[reflect.Type]effectBinding{}
+		bindings = make(map[reflect.Type]*effectBinding, 1)
 	}
+	bindings[typ] = binding
+	effectBindingMap.Store(&bindings)
+}
+
+// newEffectBinding binds the Apply method of typ, returning
+// nil if typ has no compatible one.
+func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 	for method := range typ.Methods() {
 		if method.Name != "Apply" {
 			continue
@@ -253,13 +281,8 @@ func getEffectMethod(
 				return nil, &MethodBindingError{&method, err}
 			}
 			binding.funcCall = newFuncCall(method.Func, args)
-			(*bindings)[typ] = binding
-			effectBindingMap.Store(bindings)
 			return &binding, nil
 		}
-	}
-	if require {
-		return nil, fmt.Errorf(`effect: %v has no compatible "Apply" method`, typ)
 	}
 	return nil, nil
 }
@@ -310,7 +333,7 @@ func (b effectBinding) invoke(
 
 var (
 	effectBindingLock sync.Mutex
-	effectBindingMap   = atomic.Pointer[map[reflect.Type]effectBinding]{}
+	effectBindingMap   = atomic.Pointer[map[reflect.Type]*effectBinding]{}
 	effectType         = reflect.TypeFor[Effect]()
 	promiseReflectType = reflect.TypeFor[promise.Reflect]()
 )
