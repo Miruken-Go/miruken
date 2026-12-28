@@ -128,27 +128,25 @@ func (b *methodIntercept) Invoke(
 func (g *inferenceGuard) CanDispatch(
 	handler any,
 	binding Binding,
-) (state GuardState, approved bool) {
+) (reset func(), approved bool) {
 	if methodBinding, ok := binding.(*methodIntercept); ok {
 		typ := methodBinding.typ
 		switch {
 		case g.first == nil:
 			g.first = typ
 		case g.first == typ:
-			return GuardState{}, false
+			return nil, false
 		case g.more == nil:
 			g.more = map[reflect.Type]struct{}{typ: {}}
 		default:
 			if _, found := g.more[typ]; found {
-				return GuardState{}, false
+				return nil, false
 			}
 			g.more[typ] = struct{}{}
 		}
 	}
-	return GuardState{}, true
+	return nil, true
 }
-
-func (g *inferenceGuard) RestoreDispatch(GuardState) {}
 
 func NewInferenceHandler(
 	factory HandlerRuntimeFactory,

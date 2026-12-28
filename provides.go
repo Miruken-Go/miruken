@@ -75,19 +75,16 @@ func (p *Provides) Trigger() Callback {
 func (p *Provides) CanDispatch(
 	handler any,
 	binding Binding,
-) (state GuardState, approved bool) {
+) (reset func(), approved bool) {
 	if p.inProgress(handler, binding) {
-		return GuardState{}, false
+		return nil, false
 	}
-	state = GuardState{p.handler, p.binding, true}
-	p.handler, p.binding = handler, binding
-	return state, true
-}
-
-func (p *Provides) RestoreDispatch(state GuardState) {
-	if state.Active {
-		p.handler, p.binding = state.Handler, state.Binding
-	}
+	return func(h any, b Binding) func() {
+		p.handler, p.binding = handler, binding
+		return func() {
+			p.handler, p.binding = h, b
+		}
+	}(p.handler, p.binding), true
 }
 
 func (p *Provides) inProgress(
