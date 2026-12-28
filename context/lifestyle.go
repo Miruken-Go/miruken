@@ -42,6 +42,11 @@ type (
 	instanceObserver struct {
 		detach   func(Contextual, *Context) bool
 		released atomic.Bool
+
+		// Set by a ContextualBase, which disposes a detached instance once
+		// its lock is released.  Both are guarded by that lock.
+		deferred bool
+		pending  bool
 	}
 
 	// scopedCache maintains a cache of scopedEntry's.
@@ -272,7 +277,11 @@ func (o *instanceObserver) ContextChanging(
 	}
 	// Dispose outside the cache lock, so Dispose may detach other instances.
 	if o.detach(contextual, oldCtx) {
-		o.release(contextual)
+		if o.deferred {
+			o.pending = true
+		} else {
+			o.release(contextual)
+		}
 	}
 }
 

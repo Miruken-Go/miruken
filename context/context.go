@@ -45,6 +45,7 @@ type (
 		ctx       *Context
 		observers map[contextualObserverType][]Observer
 		lock      sync.RWMutex
+		scoped    bool // observed by a Scoped lifestyle
 	}
 )
 
@@ -366,8 +367,36 @@ func (c *ContextualBase) ChangeContext(
 	if contextual == nil {
 		panic("contextual cannot be nil")
 	}
+	// Checked under the lock, since a Scoped lifestyle may have just
+	// started observing.
 	c.lock.Lock()
+	if c.scoped {
+		c.changeScoped(contextual, ctx)
+		return
+	}
 	defer c.lock.Unlock()
+	c.changeLocked(contextual, ctx)
+}
+
+// changeScoped makes the change and then, once unlocked, disposes any
+// instance it detached.  The lock must be held and is released.
+func (c *ContextualBase) changeScoped(
+	contextual Contextual,
+	ctx *Context,
+) {
+	// These run in reverse order: collect, unlock, dispose.
+	var detached []*instanceObserver
+	defer releaseDetached(contextual, &detached)
+	defer c.lock.Unlock()
+	defer c.takeDetached(&detached)
+	c.changeLocked(contextual, ctx)
+}
+
+// changeLocked makes the change.  The lock must be held.
+func (c *ContextualBase) changeLocked(
+	contextual Contextual,
+	ctx *Context,
+) {
 	oldCtx := c.ctx
 	if ctx == oldCtx {
 		return
@@ -418,6 +447,10 @@ func (c *ContextualBase) addObserver(
 	}
 	c.lock.Lock()
 	defer c.lock.Unlock()
+	if o, ok := observer.(*instanceObserver); ok {
+		o.deferred = true
+		c.scoped = true
+	}
 	if c.observers == nil {
 		c.observers = make(map[contextualObserverType][]Observer)
 	}
@@ -425,6 +458,26 @@ func (c *ContextualBase) addObserver(
 		if obsType&typ == typ {
 			c.observers[typ] = append(c.observers[typ], observer)
 		}
+	}
+}
+
+// takeDetached collects the observers whose instance awaits disposal.
+// The lock must be held.
+func (c *ContextualBase) takeDetached(detached *[]*instanceObserver) {
+	for _, obs := range c.observers[contextualChangingObserver] {
+		if o, ok := obs.(*instanceObserver); ok && o.pending {
+			o.pending = false
+			*detached = append(*detached, o)
+		}
+	}
+}
+
+func releaseDetached(
+	contextual Contextual,
+	detached *[]*instanceObserver,
+) {
+	for _, o := range *detached {
+		o.release(contextual)
 	}
 }
 
