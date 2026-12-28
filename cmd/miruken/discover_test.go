@@ -154,6 +154,18 @@ func TestDiscoverSuffix(t *testing.T) {
 	require.Equal(t, "suffix", reasons(f, "Orphan"))
 }
 
+// "+Name" meant "the default suffixes and Name" and must still register Name.
+func TestDiscoverAdditionalSuffix(t *testing.T) {
+	res := discoverFixture(t, Options{Suffixes: []string{"+Orphan"}})
+	f := find(t, res, "fixture", false)
+	require.Equal(t, "suffix", reasons(f, "Orphan"))
+}
+
+func TestSuffixPlusAloneAddsNothing(t *testing.T) {
+	d := &discovery{opts: Options{Suffixes: []string{"+"}}}
+	require.False(t, d.matchesSuffix("Orphan"))
+}
+
 func TestRender(t *testing.T) {
 	data := render(Feature{Pkg: "p", Test: true, Types: []Registration{
 		{Name: "A"}, {Name: "B"}, {Name: "Handle", Func: true},

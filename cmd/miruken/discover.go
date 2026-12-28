@@ -293,7 +293,9 @@ func (d *discovery) analyze() {
 
 func (d *discovery) matchesSuffix(name string) bool {
 	for _, s := range d.opts.Suffixes {
-		if s == "*" || strings.HasSuffix(name, s) {
+		// "+Name" once meant "the defaults and Name".
+		s = strings.TrimPrefix(s, "+")
+		if s == "*" || (s != "" && strings.HasSuffix(name, s)) {
 			return true
 		}
 	}
