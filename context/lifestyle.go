@@ -37,6 +37,13 @@ type (
 		instance []any
 	}
 
+	// instanceObserver releases one scoped instance, whether it is detached
+	// or its context ends, whichever happens first.
+	instanceObserver struct {
+		detach   func(Contextual, *Context) bool
+		released atomic.Bool
+	}
+
 	// scopedCache maintains a cache of scopedEntry's.
 	scopedCache map[any]*scopedEntry
 
@@ -135,31 +142,25 @@ func (s *scoped) Next(
 		s.lock.Unlock()
 	}
 
-	return entry.get(context, s, s.removeContext, next)
+	return entry.get(context, s.detach, s.removeContext, next)
 }
 
-func (s *scoped) ContextChanging(
+func (s *scoped) detach(
 	contextual Contextual,
-	oldCtx *Context,
-	newCtx **Context,
-) {
-	if oldCtx == *newCtx {
-		return
-	}
-	if *newCtx != nil {
-		panic("managed instances cannot change context")
-	}
+	ctx *Context,
+) bool {
 	// Load under the lock so an entry stored concurrently is not lost.
 	s.lock.Lock()
 	defer s.lock.Unlock()
 	if cache := s.cache.Load(); cache != nil {
-		if entry := (*cache)[oldCtx]; entry != nil {
+		if _, ok := (*cache)[ctx]; ok {
 			cc := maps.Clone(*cache)
-			delete(cc, oldCtx)
-			tryDispose(contextual)
+			delete(cc, ctx)
 			s.cache.Store(&cc)
+			return true
 		}
 	}
+	return false
 }
 
 func (s *scoped) removeContext(context *Context) {
@@ -231,10 +232,34 @@ func (s *scopedCovar) Next(
 		s.lock.Unlock()
 	}
 
-	return entry.get(context, s, s.removeContext, next)
+	return entry.get(context, s.detach, s.removeContext, next)
 }
 
-func (s *scopedCovar) ContextChanging(
+func (s *scopedCovar) detach(
+	contextual Contextual,
+	ctx *Context,
+) bool {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	// The instance may be cached under more than one key.
+	found := false
+	maps.DeleteFunc(s.cache[ctx], func(_ any, entry *scopedEntry) bool {
+		match := entry.done.Load() && entry.instance[0] == contextual
+		found = found || match
+		return match
+	})
+	return found
+}
+
+func (s *scopedCovar) removeContext(context *Context) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	delete(s.cache, context)
+}
+
+// instanceObserver
+
+func (o *instanceObserver) ContextChanging(
 	contextual Contextual,
 	oldCtx *Context,
 	newCtx **Context,
@@ -245,24 +270,16 @@ func (s *scopedCovar) ContextChanging(
 	if *newCtx != nil {
 		panic("managed instances cannot change context")
 	}
-	s.lock.Lock()
-	defer s.lock.Unlock()
-	// The instance may be cached under more than one key.
-	found := false
-	maps.DeleteFunc(s.cache[oldCtx], func(_ any, entry *scopedEntry) bool {
-		match := entry.done.Load() && entry.instance[0] == contextual
-		found = found || match
-		return match
-	})
-	if found {
-		tryDispose(contextual)
+	// Dispose outside the cache lock, so Dispose may detach other instances.
+	if o.detach(contextual, oldCtx) {
+		o.release(contextual)
 	}
 }
 
-func (s *scopedCovar) removeContext(context *Context) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-	delete(s.cache, context)
+func (o *instanceObserver) release(instance any) {
+	if o.released.CompareAndSwap(false, true) {
+		tryDispose(instance)
+	}
 }
 
 // scopedEntry
@@ -279,7 +296,7 @@ func (s *scopedEntry) provides(typ reflect.Type) bool {
 
 func (s *scopedEntry) get(
 	context *Context,
-	observer Observer,
+	detach func(Contextual, *Context) bool,
 	removeContext func(*Context),
 	next miruken.Next,
 ) (out []any, po *promise.Promise[[]any], err error) {
@@ -298,15 +315,12 @@ func (s *scopedEntry) get(
 	out, err = createInstance(next, func(out []any) {
 		if contextual, ok := out[0].(Contextual); ok {
 			contextual.SetContext(context)
+			observer := &instanceObserver{detach: detach}
 			unsubscribe := contextual.Observe(observer)
 			context.Observe(EndedObserverFunc(func(*Context, any) {
 				removeContext(context)
 				unsubscribe.Dispose()
-				// A detached instance was already disposed.
-				if contextual.Context() != context {
-					return
-				}
-				tryDispose(out[0])
+				observer.release(out[0])
 				contextual.SetContext(nil)
 			}))
 		} else {
