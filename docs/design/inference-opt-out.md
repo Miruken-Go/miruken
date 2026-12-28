@@ -74,9 +74,13 @@ Step 4 has a trap. `NewInferenceHandler` links **one binding per key**, so skipp
 | `bs.invariant` | `bs[0]` | the first unmarked entry |
 | `bs.variant` (`any` only) | the last element | **removed** |
 
-The third branch was redundant: `indexedBindingList.insert` always puts the `any` key in
-`bs.index`, so it only linked such a binding a second time, and `inferenceGuard` then ignored the
-duplicate. Its `addCtor` parameter went with it.
+The third branch was redundant for linking: `indexedBindingList.insert` always puts the `any` key
+in `bs.index`, so it only linked such a binding a second time. Its `addCtor` parameter went with
+it.
+
+Removing it changes one behavior (**verified**, found in review). `inferenceGuard` ignores a
+duplicate **method** binding, but not a **function** binding, so a function handler keyed on `any`
+ran twice through inference and now runs once. This belongs in the release notes.
 
 ## 4. Measurements
 
