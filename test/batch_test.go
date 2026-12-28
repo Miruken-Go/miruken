@@ -168,11 +168,12 @@ func (suite *BatchTestSuite) TestBatch() {
 		r, err = pr.Await()
 		suite.Nil(err)
 		suite.Equal("hello", r)
+		var confirmed *promise.Promise[any]
 		results, err := miruken.Batch(handler, func(batch miruken.Handler) {
 			_, pr, err := api.Send[string](batch, ConfirmSend("hello"))
 			suite.Nil(err)
 			suite.NotNil(pr)
-			promise.Then(pr, func(res string) any {
+			confirmed = promise.Then(pr, func(res string) any {
 				suite.Equal("hello batch", res)
 				return nil
 			})
@@ -180,16 +181,19 @@ func (suite *BatchTestSuite) TestBatch() {
 		suite.Nil(err)
 		suite.Len(results, 1)
 		suite.Equal([]string{"hello"}, results[0])
+		_, err = confirmed.Await()
+		suite.Nil(err)
 	})
 
 	suite.Run("Batch Fail Async", func() {
 		handler, _ := suite.Setup()
 		count := 0
+		var failed *promise.Promise[string]
 		results, err := miruken.Batch(handler, func(batch miruken.Handler) {
 			_, pr, err := api.Send[string](batch, FailConfirm("hello"))
 			suite.Nil(err)
 			suite.NotNil(pr)
-			promise.Catch(pr, func(err error) error {
+			failed = promise.Catch(pr, func(err error) error {
 				suite.Equal("can't send message", err.Error())
 				count++
 				return nil
@@ -197,15 +201,19 @@ func (suite *BatchTestSuite) TestBatch() {
 		}).Await()
 		suite.NotNil(err)
 		suite.Nil(results)
+		_, err = failed.Await()
+		suite.Nil(err)
+		suite.Equal(1, count)
 	})
 
 	suite.Run("No Batch After Await", func() {
 		handler, _ := suite.Setup()
+		var confirmed *promise.Promise[any]
 		results, err := miruken.Batch(handler, func(batch miruken.Handler) {
 			_, pr, err := api.Send[string](batch, ConfirmSend("hello"))
 			suite.Nil(err)
 			suite.NotNil(pr)
-			promise.Then(pr, func(res string) any {
+			confirmed = promise.Then(pr, func(res string) any {
 				suite.Equal("hello batch", res)
 				return nil
 			})
@@ -213,6 +221,8 @@ func (suite *BatchTestSuite) TestBatch() {
 		suite.Nil(err)
 		suite.Len(results, 1)
 		suite.Equal([]string{"hello"}, results[0])
+		_, err = confirmed.Await()
+		suite.Nil(err)
 
 		r, pr, err := api.Send[string](handler, ConfirmSend("hello"))
 		suite.Nil(err)
