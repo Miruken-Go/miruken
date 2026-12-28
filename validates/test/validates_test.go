@@ -2,6 +2,7 @@ package test
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/miruken-go/miruken/handles"
 	"github.com/miruken-go/miruken/setup"
 	"github.com/miruken-go/miruken/validates"
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -391,4 +393,23 @@ func (suite *ValidatesTestSuite) TestValidation() {
 
 func TestValidatesTestSuite(t *testing.T) {
 	suite.Run(t, new(ValidatesTestSuite))
+}
+
+// An error that only wraps an Outcome is an ordinary error for a path.
+func TestAddErrorAcceptsWrappedOutcome(t *testing.T) {
+	inner := &validates.Outcome{}
+	inner.AddError("City", errors.New("required"))
+
+	for name, wrapped := range map[string]error{
+		"wrapped": fmt.Errorf("address: %w", inner),
+		"joined":  errors.Join(errors.New("first"), inner),
+	} {
+		t.Run(name, func(t *testing.T) {
+			outcome := &validates.Outcome{}
+
+			require.NotPanics(t, func() { outcome.AddError("Address", wrapped) })
+			require.Equal(t, []error{wrapped}, outcome.FieldErrors("Address"))
+		})
+	}
+	require.Panics(t, func() { (&validates.Outcome{}).AddError("Address", inner) })
 }
