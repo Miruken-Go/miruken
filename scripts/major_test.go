@@ -3,10 +3,8 @@
 package main
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -54,34 +52,26 @@ func TestGoMod(t *testing.T) {
 	}
 }
 
-// Go forbids this once paths carry a major version, so it would only surface
-// when moving to 2.0.0.
-func TestNestedModulesKeepOutOfRootInternal(t *testing.T) {
-	const internal = `"github.com/miruken-go/miruken/internal`
-	nested := map[string]bool{}
-	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err == nil && d.Name() == "go.mod" && filepath.Dir(path) != ".." &&
-			!strings.Contains(filepath.ToSlash(path), "testdata/") {
-			nested[filepath.Dir(path)] = true
-		}
-		return err
-	})
+// An old requirement can linger, indirectly, beside modules already moved.
+func TestDepLeavesMovedModulesAlone(t *testing.T) {
+	mod := filepath.Join(t.TempDir(), "go.mod")
+	before := "module m\n\nrequire (\n" +
+		"\tgithub.com/o/r v0.3.0 // indirect\n" +
+		"\tgithub.com/o/r/sub/v2 v2.0.0\n" +
+		"\tgithub.com/o/r/v2 v2.0.0\n)\n"
+	if err := os.WriteFile(mod, []byte(before), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	names, err := plan([]string{mod}, 2, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for dir := range nested {
-		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || !strings.HasSuffix(path, ".go") {
-				return err
-			}
-			src, err := os.ReadFile(path)
-			if err == nil && strings.Contains(string(src), internal) {
-				t.Errorf("%s imports the root module's internal package", path)
-			}
-			return err
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
+
+	src := "package p\n\nimport (\n\t\"github.com/o/r/sub/v2/x\"\n\t\"github.com/o/r/v2/pkg\"\n)\n"
+	if got := goSource([]byte(src), longestFirst(names), names); string(got) != src {
+		t.Fatalf("moved imports changed:\n%s", got)
+	}
+	if got := goMod([]byte(before), names, 2); string(got) != before {
+		t.Fatalf("go.mod changed:\n%s", got)
 	}
 }

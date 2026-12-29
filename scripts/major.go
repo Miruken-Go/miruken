@@ -16,6 +16,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -75,12 +76,7 @@ func run(to int, dep string) error {
 		fmt.Println("major: nothing to rename")
 		return nil
 	}
-	old := make([]string, 0, len(renames))
-	for path := range renames {
-		old = append(old, path)
-	}
-	// Longest first, so a nested module wins over the one containing it.
-	slices.SortFunc(old, func(a, b string) int { return len(b) - len(a) })
+	old := longestFirst(renames)
 
 	changed := 0
 	for _, path := range slices.Concat(mods, sources) {
@@ -107,7 +103,9 @@ func run(to int, dep string) error {
 		}
 	}
 	for _, path := range old {
-		fmt.Printf("major: %s -> %s\n", path, renames[path])
+		if renames[path] != path {
+			fmt.Printf("major: %s -> %s\n", path, renames[path])
+		}
 	}
 	fmt.Printf("major: changed %d files\n", changed)
 	return nil
@@ -138,7 +136,7 @@ func workspace(mods []string, renames map[string]string, to int) error {
 	}
 	var args []string
 	for old, renamed := range renames {
-		if s := majorSuffix.FindStringSubmatch(old); s != nil {
+		if s := majorSuffix.FindStringSubmatch(old); s != nil && old != renamed {
 			args = append(args, "-dropreplace="+old+"@v"+s[1]+".0.0")
 		}
 		if dir := dirs[renamed]; dir != "" && required[renamed] {
@@ -157,14 +155,20 @@ func workspace(mods []string, renames map[string]string, to int) error {
 	return nil
 }
 
+// longestFirst orders paths so a nested module wins over the one containing it.
+func longestFirst(renames map[string]string) []string {
+	paths := slices.Collect(maps.Keys(renames))
+	slices.SortFunc(paths, func(a, b string) int { return len(b) - len(a) })
+	return paths
+}
+
 // plan maps each module path to be renamed to its new path.
 func plan(mods []string, to int, dep string) (map[string]string, error) {
 	renames := map[string]string{}
 	add := func(path string) {
-		renamed := majorSuffix.ReplaceAllString(path, "") + "/v" + strconv.Itoa(to)
-		if renamed != path {
-			renames[path] = renamed
-		}
+		// A path already moved maps to itself, so that the shorter path of
+		// the module containing it can't claim its imports.
+		renames[path] = majorSuffix.ReplaceAllString(path, "") + "/v" + strconv.Itoa(to)
 	}
 	for _, mod := range mods {
 		content, err := os.ReadFile(mod)
@@ -194,8 +198,16 @@ func plan(mods []string, to int, dep string) (map[string]string, error) {
 
 func goMod(content []byte, renames map[string]string, to int) []byte {
 	lines := strings.Split(string(content), "\n")
+	required := map[string]bool{}
+	for _, line := range lines {
+		if m := requireLine.FindStringSubmatch(line); m != nil {
+			required[m[2]] = true
+		}
+	}
 	for i, line := range lines {
-		if m := requireLine.FindStringSubmatch(line); m != nil && renames[m[2]] != "" {
+		// An old requirement beside its replacement is left for go mod tidy.
+		if m := requireLine.FindStringSubmatch(line); m != nil &&
+			renames[m[2]] != "" && !required[renames[m[2]]] {
 			// A placeholder until the release requires the real version.
 			lines[i] = m[1] + renames[m[2]] + m[3] + "v" + strconv.Itoa(to) + ".0.0" + m[5]
 			continue
