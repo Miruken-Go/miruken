@@ -33,7 +33,7 @@ type AddressNoTags struct {
 
 // User contains user information.
 type User struct {
-	Id             int       `validate:"eq=0"`
+	ID             int       `validate:"eq=0"`
 	FirstName      string    `validate:"required"`
 	LastName       string    `validate:"required"`
 	Age            uint8     `validate:"gte=0,lte=130"`
@@ -44,7 +44,7 @@ type User struct {
 
 // UserNoTags contains user information without tags.
 type UserNoTags struct {
-	Id             int
+	ID             int
 	FirstName      string
 	LastName       string
 	Age            uint8
@@ -70,7 +70,7 @@ type CreateUserIntegrity struct {
 
 // UserHandler handles User commands.
 type UserHandler struct {
-	userId int
+	userID int
 }
 
 // CreateUserIntegrity
@@ -87,7 +87,7 @@ func (v *CreateUserIntegrity) Constructor(
 				"Phone":  "required",
 			}),
 			play.Type[UserNoTags](play.Constraints{
-				"Id":             "eq=0",
+				"ID":             "eq=0",
 				"FirstName":      "required",
 				"LastName":       "required",
 				"Age":            "gte=0,lte=130",
@@ -104,8 +104,8 @@ func (u *UserHandler) CreateUser(
 	_ *handles.It, create *CreateUser,
 ) User {
 	user := create.User
-	u.userId++
-	user.Id = u.userId
+	u.userID++
+	user.ID = u.userID
 	return user
 }
 
@@ -113,8 +113,8 @@ func (u *UserHandler) CreateUserNoTags(
 	_ *handles.It, create *CreateUserNoTags,
 ) UserNoTags {
 	user := create.User
-	u.userId++
-	user.Id = u.userId
+	u.userID++
+	user.ID = u.userID
 	return user
 }
 
@@ -151,7 +151,7 @@ func (suite *ValidatorTestSuite) TestValidator() {
 				},
 			}
 			if user, _, err := handles.Request[User](suite.handler, &create); err == nil {
-				suite.Greater(user.Id, 0)
+				suite.Greater(user.ID, 0)
 			} else {
 				suite.Fail("unexpected error", err.Error())
 			}
@@ -200,7 +200,7 @@ func (suite *ValidatorTestSuite) TestValidator() {
 				},
 			}
 			if user, _, err := handles.Request[UserNoTags](suite.handler, &create); err == nil {
-				suite.Greater(user.Id, 0)
+				suite.Greater(user.ID, 0)
 			} else {
 				suite.Fail("unexpected error", err.Error())
 			}

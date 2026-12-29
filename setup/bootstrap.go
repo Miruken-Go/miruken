@@ -25,7 +25,7 @@ type (
 	Bootstrap interface {
 		Startup(
 			ctx context.Context,
-			h   miruken.Handler,
+			h miruken.Handler,
 		) *promise.Promise[struct{}]
 
 		Shutdown(
@@ -39,19 +39,18 @@ type (
 	}
 )
 
-
 func (b *bootstrapper) Constructor(
 	_ *struct {
 		provides.It
 		context2.Scoped
-	  },
+	},
 	_ *struct {
 		args.Optional
 		args.FromOptions
-	  }, options Options,
+	}, options Options,
 	bootstraps []Bootstrap,
 ) {
-	b.options    = options
+	b.options = options
 	b.bootstraps = bootstraps
 }
 
@@ -72,7 +71,6 @@ func (b *bootstrapper) bootstrap(
 	}
 	return promise.Empty()
 }
-
 
 func (b *bootstrapper) Dispose() {
 	if bootstraps := b.bootstraps; len(bootstraps) > 0 {

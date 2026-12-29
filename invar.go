@@ -17,14 +17,14 @@ type InvariantPolicy struct {
 var ErrInvMissingCallback = errors.New("invariant: missing callback argument")
 
 func (p *InvariantPolicy) VariantKey(
-	key any,
+	_ any,
 ) (variant, unknown bool) {
 	return false, false
 }
 
 func (p *InvariantPolicy) MatchesKey(
 	key, otherKey any,
-	invariant     bool,
+	_ bool,
 ) (matches, exact bool) {
 	if key == otherKey {
 		return true, true
@@ -56,8 +56,8 @@ func (p *InvariantPolicy) AcceptResults(
 
 func (p *InvariantPolicy) NewMethodBinding(
 	method *reflect.Method,
-	spec   *bindingSpec,
-	key    any,
+	spec *bindingSpec,
+	key any,
 ) (Binding, error) {
 	if args, k, err := validateInvariantFunc(method.Type, spec, key, 1); err != nil {
 		return nil, &MethodBindingError{method, err}
@@ -70,9 +70,9 @@ func (p *InvariantPolicy) NewMethodBinding(
 }
 
 func (p *InvariantPolicy) NewFuncBinding(
-	fun  reflect.Value,
+	fun reflect.Value,
 	spec *bindingSpec,
-	key  any,
+	key any,
 ) (Binding, error) {
 	if args, k, err := validateInvariantFunc(fun.Type(), spec, key, 0); err != nil {
 		return nil, &FuncBindingError{fun, err}
@@ -86,9 +86,9 @@ func (p *InvariantPolicy) NewFuncBinding(
 
 func validateInvariantFunc(
 	funType reflect.Type,
-	spec    *bindingSpec,
-	key     any,
-	skip    int,
+	spec *bindingSpec,
+	key any,
+	skip int,
 ) (args []arg, ck any, err error) {
 	ck = key
 	numArgs := funType.NumIn()
@@ -140,7 +140,7 @@ func validateInvariantFunc(
 		} else if err2 != nil {
 			err = errors.Join(err, fmt.Errorf(
 				"invariant: invalid effect at index %v: %w", i, err2))
-		} else if resIdx == -1 {  // response assumed be first
+		} else if resIdx == -1 { // response assumed be first
 			resIdx = i
 			if lt, ok := promise.Inspect(out); ok {
 				spec.flags |= bindingAsync

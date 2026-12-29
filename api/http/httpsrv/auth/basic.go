@@ -26,8 +26,8 @@ func (b Basic) Accept(
 }
 
 func (b Basic) Challenge(
-	w   http.ResponseWriter,
-	r   *http.Request,
+	w http.ResponseWriter,
+	_ *http.Request,
 	err error,
 ) int {
 	WriteWWWAuthenticateHeader(w, "Basic", b.Realm, nil, err)

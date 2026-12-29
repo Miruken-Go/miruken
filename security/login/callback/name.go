@@ -36,8 +36,8 @@ func (n *Name) SetName(name string) {
 
 func (h NameHandler) Handle(
 	c any,
-	greedy bool,
-	composer miruken.Handler,
+	_ bool,
+	_ miruken.Handler,
 ) miruken.HandleResult {
 	if n, ok := c.(*Name); ok {
 		n.SetName(h.Name)

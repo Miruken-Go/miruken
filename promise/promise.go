@@ -53,7 +53,7 @@ func New[T any](
 }
 
 func Then[A, B any](p *Promise[A], resolve func(A) B) *Promise[B] {
-	executor := func(internalResolve func(B), reject func(error), onCancel func(func())) {
+	executor := func(internalResolve func(B), reject func(error), _ func(func())) {
 		result, err := p.Await()
 		if err != nil {
 			reject(err)
@@ -68,7 +68,7 @@ func Then[A, B any](p *Promise[A], resolve func(A) B) *Promise[B] {
 }
 
 func Catch[T any](p *Promise[T], reject func(err error) error) *Promise[T] {
-	executor := func(resolve func(T), internalReject func(error), onCancel func(func())) {
+	executor := func(resolve func(T), internalReject func(error), _ func(func())) {
 		result, err := p.Await()
 		if err != nil {
 			internalReject(reject(err))
@@ -212,7 +212,7 @@ func All[T any](
 		panic("at lease one promise required")
 	}
 
-	return New(ctx, func(resolve func([]T), reject func(error), onCancel func(func())) {
+	return New(ctx, func(resolve func([]T), reject func(error), _ func(func())) {
 		resultsChan := make(chan tuple[T, int], len(promises))
 		errsChan := make(chan error, len(promises))
 
@@ -250,7 +250,7 @@ func Race[T any](
 		panic("missing promises")
 	}
 
-	return New(ctx, func(resolve func(T), reject func(error), onCancel func(func())) {
+	return New(ctx, func(resolve func(T), reject func(error), _ func(func())) {
 		valsChan := make(chan T, len(promises))
 		errsChan := make(chan error, len(promises))
 

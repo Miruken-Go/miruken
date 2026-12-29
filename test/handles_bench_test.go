@@ -24,7 +24,7 @@ type BenchDepHandler struct{}
 
 func (h *BenchDepHandler) HandleFoo(
 	_ *handles.It, foo *Foo,
-	bar *Bar,
+	_ *Bar,
 ) {
 	foo.Inc()
 }

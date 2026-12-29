@@ -44,8 +44,8 @@ func (p *Password) ClearPassword() {
 
 func (h PasswordHandler) Handle(
 	c any,
-	greedy bool,
-	composer miruken.Handler,
+	_ bool,
+	_ miruken.Handler,
 ) miruken.HandleResult {
 	if n, ok := c.(*Password); ok {
 		n.SetPassword(h.Password)

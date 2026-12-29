@@ -47,7 +47,7 @@ func (b *CtorBinding) LogicalOutputType() reflect.Type {
 
 func (b *CtorBinding) Invoke(
 	ctx HandleContext,
-	initArgs ...any,
+	_ ...any,
 ) ([]any, *promise.Promise[[]any], error) {
 	// CtorBinding's will be called on existing
 	// handlers if present.  This would result in an

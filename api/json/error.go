@@ -28,7 +28,7 @@ func (m *SurrogateMapper) ReplaceOutcome(
 	ctx miruken.HandleContext,
 ) ([]byte, error) {
 	sur := outcomeToSurrogate(outcome)
-	js, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJson)
+	js, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJSON)
 	return js, err
 }
 
@@ -38,7 +38,7 @@ func outcomeToSurrogate(outcome *validates.Outcome) Outcome {
 		var messages []string
 		var children Outcome
 		for _, err := range outcome.FieldErrors(field) {
-			if child, ok := err.(*validates.Outcome); ok {
+			if child, ok := err.(*validates.Outcome); ok { //nolint:errorlint // a wrapped Outcome stays an ordinary error to keep its message
 				children = append(children, outcomeToSurrogate(child)...)
 			} else {
 				messages = append(messages, err.Error())
@@ -90,6 +90,6 @@ func (m *SurrogateMapper) ReplaceError(
 	ctx miruken.HandleContext,
 ) ([]byte, error) {
 	sur := Error{err.Error()}
-	js, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJson)
+	js, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJSON)
 	return js, err
 }

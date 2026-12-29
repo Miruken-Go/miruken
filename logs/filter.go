@@ -46,9 +46,9 @@ func (e *Emit) AppliesTo(
 }
 
 func (e *Emit) Filters(
-	binding  miruken.Binding,
-	callback any,
-	composer miruken.Handler,
+	_ miruken.Binding,
+	_ any,
+	_ miruken.Handler,
 ) ([]miruken.Filter, error) {
 	return filters, nil
 }
@@ -60,14 +60,14 @@ func (f filter) Order() int {
 }
 
 func (f filter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
-	ctx  miruken.HandleContext,
+	ctx miruken.HandleContext,
 	provider miruken.FilterProvider,
 ) (out []any, pout *promise.Promise[[]any], err error) {
 	if emit, ok := provider.(*Emit); ok {
 		logger, _, ok, re := provides.Type[logr.Logger](ctx)
-		if !(ok && re == nil) {
+		if !ok || re != nil {
 			return next.Pipe()
 		}
 		if logger = logger.V(emit.verbosity); !logger.Enabled() {
@@ -101,7 +101,7 @@ func (f filter) Next(
 }
 
 func (f filter) logSuccess(
-	start  time.Time,
+	start time.Time,
 	logger logr.Logger,
 ) {
 	elapsed := miruken.Timespan(time.Since(start))
@@ -109,8 +109,8 @@ func (f filter) logSuccess(
 }
 
 func (f filter) logError(
-	err    error,
-	start  time.Time,
+	err error,
+	start time.Time,
 	logger logr.Logger,
 ) {
 	elapsed := miruken.Timespan(time.Since(start))

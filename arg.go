@@ -29,7 +29,7 @@ func (z zeroArg) flags() bindingFlags {
 
 func (z zeroArg) resolve(
 	typ reflect.Type,
-	ctx HandleContext,
+	_ HandleContext,
 ) (reflect.Value, *promise.Promise[reflect.Value], error) {
 	return reflect.Zero(typ), nil, nil
 }
@@ -87,18 +87,18 @@ type dependencySpec struct {
 }
 
 func (s *dependencySpec) setStrict(
-	index int,
-	field *reflect.StructField,
-	strict bool,
+	_ int,
+	_ *reflect.StructField,
+	_ bool,
 ) error {
 	s.flags |= bindingStrict
 	return nil
 }
 
 func (s *dependencySpec) setOptional(
-	index int,
-	field *reflect.StructField,
-	strict bool,
+	_ int,
+	_ *reflect.StructField,
+	_ bool,
 ) error {
 	s.flags |= bindingOptional
 	return nil

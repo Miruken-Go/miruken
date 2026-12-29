@@ -11,6 +11,7 @@ import (
 // Benchmark fixtures
 
 // BenchProvider provides Foo and Bar instances.
+//
 //miruken:ignore
 type BenchProvider struct{}
 
@@ -23,6 +24,7 @@ func (p *BenchProvider) ProvideBar(*provides.It) *Bar {
 }
 
 // BenchSingletonProvider provides singleton Foo and Bar.
+//
 //miruken:ignore
 type BenchSingletonProvider struct{}
 

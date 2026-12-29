@@ -16,7 +16,7 @@ import (
 
 type (
 	Account struct {
-		Id    int
+		ID    int
 		Name  string ``
 		Email string
 	}
@@ -34,7 +34,7 @@ type (
 	}
 
 	NewEntity struct {
-		Id    int
+		ID    int
 		Name  string
 		Email string
 	}
@@ -53,7 +53,7 @@ type (
 	}
 
 	PostMsg struct {
-		To  string
+		To   string
 		Data []byte
 	}
 
@@ -72,7 +72,7 @@ type (
 	}
 
 	AccountHandler struct {
-		nextId int
+		nextID int
 	}
 )
 
@@ -81,8 +81,8 @@ func (d *DatabaseStub) Constructor() {
 }
 
 func (d *DatabaseStub) NewAccount(
-	id    int,
-	name  string,
+	id int,
+	name string,
 	email string,
 ) (*promise.Promise[*Account], error) {
 	switch name {
@@ -99,7 +99,7 @@ func (d *DatabaseStub) NewAccount(
 func (e NewEntity) Apply(
 	database Database,
 ) (promise.Reflect, error) {
-	return database.NewAccount(e.Id, e.Name, e.Email)
+	return database.NewAccount(e.ID, e.Name, e.Email)
 }
 
 func (m *MailerStub) Constructor() {
@@ -120,10 +120,9 @@ func (s SendMail) Apply(
 	return mailer.SendMail(s.To, s.Msg)
 }
 
-func (p PostMsg) Apply(
-) (promise.Reflect, error) {
+func (p PostMsg) Apply() (promise.Reflect, error) {
 	return promise.New(nil, func(
-		resolve func(struct{}), reject func(error), onCancel func(func())) {
+		resolve func(struct{}), _ func(error), _ func(func())) {
 		println(string(p.Data))
 		resolve(struct{}{})
 	}), nil
@@ -132,13 +131,13 @@ func (p PostMsg) Apply(
 func (a *AccountHandler) CreateAccount(
 	_ *handles.It, create CreateAccount,
 ) (int, NewEntity, SendMail, PostMsg, RecordTransaction, error) {
-	a.nextId++
+	a.nextID++
 	msg := fmt.Sprintf("Welcome %s", create.Name)
-	return a.nextId,
-		NewEntity{Id: a.nextId, Name: create.Name, Email: create.Email},
+	return a.nextID,
+		NewEntity{ID: a.nextID, Name: create.Name, Email: create.Email},
 		SendMail{To: create.Email, Msg: msg},
 		PostMsg{To: "http://localhost:8080", Data: []byte("Account Created")},
-		RecordTransaction{fmt.Sprintf("Account '%s' Created", create.Email) },
+		RecordTransaction{fmt.Sprintf("Account '%s' Created", create.Email)},
 		nil
 }
 
@@ -149,7 +148,7 @@ func (a *AccountHandler) ConfirmAccount(
 	return promise.Resolve(confirm.Email),
 		SendMail{To: confirm.Email, Msg: msg},
 		PostMsg{To: "http://localhost:8080", Data: []byte("Hello World!")},
-		RecordTransaction{fmt.Sprintf("Account '%s' Confirmed", confirm.Email) },
+		RecordTransaction{fmt.Sprintf("Account '%s' Confirmed", confirm.Email)},
 		miruken.Handled
 }
 
@@ -158,7 +157,6 @@ func (a *AccountHandler) RecordTransaction(
 ) {
 	println(record.Activity)
 }
-
 
 type EffectTestSuite struct {
 	suite.Suite

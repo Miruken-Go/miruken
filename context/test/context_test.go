@@ -48,7 +48,7 @@ type ContextObserver struct {
 }
 
 func (o *ContextObserver) ContextEnding(
-	ctx *context.Context,
+	_ *context.Context,
 	reason any,
 ) {
 	o.contextEnding = true
@@ -56,7 +56,7 @@ func (o *ContextObserver) ContextEnding(
 }
 
 func (o *ContextObserver) ContextEnded(
-	ctx *context.Context,
+	_ *context.Context,
 	reason any,
 ) {
 	o.contextEnded = true
@@ -691,7 +691,7 @@ func (l *LifestyleMismatch) Constructor(
 		provides.It
 		provides.Single
 	},
-	service *ScopedService,
+	_ *ScopedService,
 ) {
 }
 

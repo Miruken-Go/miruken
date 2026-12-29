@@ -19,7 +19,6 @@ type (
 	}
 )
 
-
 // Messages
 
 func (m *Messages) WithHandler(
@@ -30,7 +29,7 @@ func (m *Messages) WithHandler(
 }
 
 func (m *Messages) Apply(
-	ctx  miruken.HandleContext,
+	ctx miruken.HandleContext,
 ) (promise.Reflect, error) {
 	messages := m.messages
 	if len(messages) == 0 {

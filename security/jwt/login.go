@@ -3,6 +3,7 @@ package jwt
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 
@@ -20,8 +21,8 @@ type (
 	LoginModule struct {
 		issuer     string
 		audience   string
-		jwksUri    string
-		jwksJson   json.RawMessage
+		jwksURI    string
+		jwksJSON   json.RawMessage
 		token      *jwt.Token
 		principals []security.Principal
 		jwks       KeySet
@@ -42,8 +43,8 @@ var (
 	ErrScopeNameRequired     = errors.New("scope name is required")
 	ErrInvalidAudOption      = errors.New("invalid audience option")
 	ErrInvalidJwksOption     = errors.New("invalid jwks option")
-	ErrInvalidJwksUrl        = errors.New("invalid jwks.uri option")
-	ErrJwksUrlOrKeysRequired = errors.New("option jwks.uri or jwks.keys is required")
+	ErrInvalidJwksURL        = errors.New("invalid jwks.uri option")
+	ErrJwksURLOrKeysRequired = errors.New("option jwks.uri or jwks.keys is required")
 	ErrMissingToken          = errors.New("missing security token")
 	ErrEmptyToken            = errors.New("empty security token")
 	ErrInvalidToken          = errors.New("invalid security token")
@@ -97,24 +98,24 @@ func (l *LoginModule) Init(opts map[string]any) error {
 					switch strings.ToLower(jk) {
 					case "uri":
 						if uri, ok := jv.(string); !ok {
-							return ErrInvalidJwksUrl
+							return ErrInvalidJwksURL
 						} else {
-							l.jwksUri = uri
+							l.jwksURI = uri
 						}
 					case "keys":
 						keys := map[string]any{"keys": jv}
 						if js, err := json.Marshal(keys); err != nil {
 							return err
 						} else {
-							l.jwksJson = js
+							l.jwksJSON = js
 						}
 					}
 				}
 			}
 		}
 	}
-	if (l.jwksUri == "") == (len(l.jwksJson) == 0) {
-		return ErrJwksUrlOrKeysRequired
+	if (l.jwksURI == "") == (len(l.jwksJSON) == 0) {
+		return ErrJwksURLOrKeysRequired
 	}
 	return nil
 }
@@ -145,26 +146,27 @@ func (l *LoginModule) Login(
 		return ErrInvalidToken
 	}
 
-	if claims, ok := token.Claims.(jwt.MapClaims); ok {
-		l.token = token
-		if sub, err := claims.GetSubject(); err != nil && sub != "" {
-			id := principal.Id(sub)
-			subject.AddPrincipals(id)
-			l.principals = append(l.principals, id)
-		}
-		subject.AddCredentials(l.token)
-		l.addScopes(subject, claims)
-		l.addKnownPrincipals(subject, claims)
-	} else {
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
 		return ErrInvalidClaims
 	}
+	// Every claim is read before the subject changes, so a malformed
+	// token leaves it untouched.
+	principals, err := claimPrincipals(claims)
+	if err != nil {
+		return err
+	}
 
+	l.token = token
+	l.principals = append(l.principals, principals...)
+	subject.AddPrincipals(principals...)
+	subject.AddCredentials(token)
 	return nil
 }
 
 func (l *LoginModule) Logout(
 	subject security.Subject,
-	handler miruken.Handler,
+	_ miruken.Handler,
 ) error {
 	subject.RemovePrincipals(l.principals...)
 	subject.RemoveCredentials(l.token)
@@ -173,45 +175,76 @@ func (l *LoginModule) Logout(
 }
 
 func (l *LoginModule) keys() (k jwt.Keyfunc, err error) {
-	if ks := l.jwksJson; len(ks) > 0 {
+	if ks := l.jwksJSON; len(ks) > 0 {
 		k, err = l.jwks.From(ks)
 	} else {
-		k, err = l.jwks.At(l.jwksUri).Await()
+		k, err = l.jwks.At(l.jwksURI).Await()
 	}
 	return
 }
 
-func (l *LoginModule) addScopes(
-	subject security.Subject,
-	claims jwt.MapClaims,
-) {
-	if scp, ok := claims["scp"]; ok {
-		scopes := strings.SplitSeq(scp.(string), " ")
-		for scope := range scopes {
-			scp := Scope(scope)
-			subject.AddPrincipals(scp)
-			l.principals = append(l.principals, scp)
-		}
+// claimPrincipals returns the principals the claims name.
+func claimPrincipals(claims jwt.MapClaims) ([]security.Principal, error) {
+	var principals []security.Principal
+
+	sub, err := claims.GetSubject()
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidClaims, err)
 	}
+	if sub != "" {
+		principals = append(principals, principal.ID(sub))
+	}
+
+	for key, val := range claims {
+		var found []security.Principal
+		ok := true
+		switch strings.ToLower(key) {
+		case "scp":
+			found, ok = scopes(val)
+		case "email":
+			var email string
+			if email, ok = val.(string); ok {
+				found = []security.Principal{principal.Email(email)}
+			}
+		case "role", "roles":
+			found, ok = named[principal.Role](val)
+		case "group", "groups":
+			found, ok = named[principal.Group](val)
+		case "entitlement", "entitlements":
+			found, ok = named[principal.Entitlement](val)
+		}
+		if !ok {
+			return nil, fmt.Errorf("%w: unrecognized %q claim", ErrInvalidClaims, key)
+		}
+		principals = append(principals, found...)
+	}
+	return principals, nil
 }
 
-func (l *LoginModule) addKnownPrincipals(
-	subject security.Subject,
-	claims jwt.MapClaims,
-) {
-	for key, val := range claims {
-		switch strings.ToLower(key) {
-		case "email":
-			subject.AddPrincipals(principal.Email(val.(string)))
-		case "role", "roles":
-			roles := principal.Parse[principal.Role](val)
-			subject.AddPrincipals(roles...)
-		case "group", "groups":
-			groups := principal.Parse[principal.Group](val)
-			subject.AddPrincipals(groups...)
-		case "entitlement", "entitlements":
-			entitlements := principal.Parse[principal.Entitlement](val)
-			subject.AddPrincipals(entitlements...)
+// scopes reads a space separated string of scopes, or a list of them.
+func scopes(val any) ([]security.Principal, bool) {
+	if text, ok := val.(string); ok {
+		var found []security.Principal
+		for _, scope := range strings.Fields(text) {
+			found = append(found, Scope(scope))
 		}
+		return found, true
 	}
+	return named[Scope](val)
+}
+
+// named reads a name, or a list of names, as principals of type T.
+func named[T principal.StringPrincipal](val any) ([]security.Principal, bool) {
+	switch names := val.(type) {
+	case string:
+	case []any:
+		for _, name := range names {
+			if _, ok := name.(string); !ok {
+				return nil, false
+			}
+		}
+	default:
+		return nil, false
+	}
+	return principal.Parse[T](val), true
 }

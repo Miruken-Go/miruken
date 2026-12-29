@@ -45,8 +45,8 @@ type (
 
 func (h *MyCallbackHandler) Handle(
 	c any,
-	greedy bool,
-	composer miruken.Handler,
+	_ bool,
+	_ miruken.Handler,
 ) miruken.HandleResult {
 	switch cb := c.(type) {
 	case *callback.Name:
@@ -116,7 +116,7 @@ func (l *MyLoginModule) Login(
 
 func (l *MyLoginModule) Logout(
 	subject security.Subject,
-	handler miruken.Handler,
+	_ miruken.Handler,
 ) error {
 	subject.RemovePrincipals(l.user)
 	return nil
@@ -132,15 +132,15 @@ func (l *FailLoginModule) Constructor(
 }
 
 func (l *FailLoginModule) Login(
-	subject security.Subject,
-	handler miruken.Handler,
+	_ security.Subject,
+	_ miruken.Handler,
 ) error {
 	return errors.New("idp not responding")
 }
 
 func (l *FailLoginModule) Logout(
-	subject security.Subject,
-	handler miruken.Handler,
+	_ security.Subject,
+	_ miruken.Handler,
 ) error {
 	return nil
 }

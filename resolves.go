@@ -12,7 +12,7 @@ type (
 	// ResolvesBuilder builds Resolves callbacks.
 	ResolvesBuilder struct {
 		ProvidesBuilder
-		greedy   bool
+		greedy bool
 	}
 )
 
@@ -23,7 +23,7 @@ func (r *Resolves) Succeeded() bool {
 }
 
 func (r *Resolves) acceptResult(
-	result   any,
+	result any,
 	composer Handler,
 ) HandleResult {
 	if greedy := r.greedy; !greedy && r.succeeded {

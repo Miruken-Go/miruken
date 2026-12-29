@@ -171,7 +171,7 @@ func (c *CallbackBase) setAcceptor(acceptor resultAcceptor) {
 }
 
 func (f acceptResultFunc) acceptResult(
-	result   any,
+	result any,
 	composer Handler,
 ) HandleResult {
 	return f(result, composer)
@@ -184,7 +184,7 @@ func (c *CallbackBase) SetAcceptPromiseResult(
 }
 
 func (c *CallbackBase) AddResult(
-	result   any,
+	result any,
 	composer Handler,
 ) HandleResult {
 	if internal.IsNil(result) {
@@ -232,8 +232,8 @@ func (c *CallbackBase) AddResult(
 }
 
 func (c *CallbackBase) ReceiveResult(
-	result   any,
-	strict   bool,
+	result any,
+	strict bool,
 	composer Handler,
 ) HandleResult {
 	if internal.IsNil(result) {
@@ -318,8 +318,8 @@ func (c *CallbackBase) ensureResult(many, expand bool) any {
 }
 
 func (c *CallbackBase) includeResult(
-	result   any,
-	strict   bool,
+	result any,
+	strict bool,
 	composer Handler,
 ) HandleResult {
 	if internal.IsNil(result) {
@@ -355,8 +355,8 @@ func (c *CallbackBase) includeResult(
 // expandResults type that is expanded when results are requested.
 // This is used to allow in-place replacement to avoid locking the results.
 func (c *CallbackBase) processResults(
-	squash   bool,
-	results  any,
+	squash bool,
+	results any,
 	composer Handler,
 ) (expandResults, HandleResult) {
 	res := NotHandled
@@ -445,6 +445,7 @@ func (b *CallbackBuilder) CallbackBase() CallbackBase {
 // to an asynchronous operation, so it must be unwrapped.
 //
 //	e.g.  async filter, async args
+//
 // isSliceOrArray checks if val is a slice or array type,
 // using fast-path type switches before falling back to reflection.
 func isSliceOrArray(val any) bool {

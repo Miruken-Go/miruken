@@ -70,6 +70,6 @@ func (f *For[T]) matches(p *It, graph bool) bool {
 // ForGraph
 
 func (f *ForGraph[T]) Init() error {
-	f.For.graph = true
+	f.graph = true
 	return f.For.Init()
 }

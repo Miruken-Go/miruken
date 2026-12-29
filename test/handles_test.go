@@ -55,7 +55,7 @@ type FooHandler struct{}
 
 func (h *FooHandler) Handle(
 	callback any,
-	greedy bool,
+	_ bool,
 	composer miruken.Handler,
 ) miruken.HandleResult {
 	switch foo := callback.(type) {
@@ -260,7 +260,7 @@ type (
 	DateFormat string
 
 	Config struct {
-		baseUrl string
+		baseURL string
 		timeout int
 		created string
 	}
@@ -294,13 +294,13 @@ func (c *Configuration) Validate(
 }
 
 func (c *Configuration) Resolve(
-	typ reflect.Type,
+	_ reflect.Type,
 	dep miruken.DependencyArg,
-	ctx miruken.HandleContext,
+	_ miruken.HandleContext,
 ) (reflect.Value, *promise.Promise[reflect.Value], error) {
 	if c.config == nil {
 		c.config = &Config{
-			baseUrl: "https://server/api",
+			baseURL: "https://server/api",
 			timeout: 30000,
 		}
 		var layout string
@@ -464,7 +464,7 @@ func (h *InvalidHandler) SecondReturnMustBeErrorOrHandleResult(
 
 func (h *InvalidHandler) UntypedInterfaceDependency(
 	_ *handles.It, _ *Bar,
-	any any,
+	_ any,
 ) miruken.HandleResult {
 	return miruken.Handled
 }
@@ -865,7 +865,7 @@ func (suite *HandlesTestSuite) TestHandles() {
 				Context()
 			if config, _, err := miruken.Execute[*Config](handler, new(Foo)); err == nil {
 				suite.NotNil(*config)
-				suite.Equal("https://server/api", config.baseUrl)
+				suite.Equal("https://server/api", config.baseURL)
 				suite.Equal(30000, config.timeout)
 				_, err := time.Parse(time.RFC822, config.created)
 				suite.Nil(err)
@@ -960,7 +960,7 @@ func (suite *HandlesTestSuite) TestHandles() {
 				ctx,
 				miruken.FilterFunc(func(
 					callback any,
-					greedy bool,
+					_ bool,
 					composer miruken.Handler,
 					proceed miruken.ProceedFunc,
 				) miruken.HandleResult {
@@ -993,7 +993,7 @@ func (suite *HandlesTestSuite) TestHandles() {
 				ctx,
 				miruken.Reentrant(func(
 					callback any,
-					greedy bool,
+					_ bool,
 					composer miruken.Handler,
 					proceed miruken.ProceedFunc,
 				) miruken.HandleResult {

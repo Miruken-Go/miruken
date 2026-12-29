@@ -7,7 +7,6 @@ import (
 	"github.com/miruken-go/miruken/v2/promise"
 )
 
-
 type (
 	asyncEffect struct {
 		effect miruken.Effect
@@ -15,12 +14,11 @@ type (
 	}
 )
 
-
 func (a *asyncEffect) Apply(
 	ctx miruken.HandleContext,
 ) (promise.Reflect, error) {
 	return promise.New(a.ctx, func(
-		resolve func(struct{}), reject func(error), onCancel func(func())) {
+		resolve func(struct{}), reject func(error), _ func(func())) {
 		if pi, err := a.effect.Apply(ctx); err != nil {
 			reject(err)
 		} else if pi != nil {
@@ -35,10 +33,9 @@ func (a *asyncEffect) Apply(
 	}), nil
 }
 
-
 // Async wraps an effect to be executed asynchronously.
 func Async(
-	ctx    context.Context,
+	ctx context.Context,
 	effect any,
 ) (miruken.Effect, error) {
 	if i, err := Ensure(effect); err != nil {

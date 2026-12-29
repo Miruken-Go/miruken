@@ -18,11 +18,11 @@ type Content interface {
 }
 
 var (
-	// ToJson encodes a model into json format
-	ToJson = maps.To("application/json", nil)
+	// ToJSON encodes a model into json format
+	ToJSON = maps.To("application/json", nil)
 
-	// FromJson decodes json into a corresponding model
-	FromJson = maps.From("application/json", nil)
+	// FromJSON decodes json into a corresponding model
+	FromJSON = maps.From("application/json", nil)
 )
 
 // ParseMediaType parses the mediaType into a maps.Format suitable
@@ -67,7 +67,7 @@ func NewHeader(
 
 // MergeHeader merges the supplied key values into the existing mime header.
 func MergeHeader(
-	header   textproto.MIMEHeader,
+	header textproto.MIMEHeader,
 	metadata map[string]any,
 ) {
 	if header == nil {

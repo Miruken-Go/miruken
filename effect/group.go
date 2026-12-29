@@ -7,7 +7,6 @@ import (
 	"github.com/miruken-go/miruken/v2/promise"
 )
 
-
 type (
 	effectGroup struct {
 		effects []miruken.Effect
@@ -15,9 +14,8 @@ type (
 	}
 )
 
-
 func (g *effectGroup) Apply(
-	ctx  miruken.HandleContext,
+	ctx miruken.HandleContext,
 ) (promise.Reflect, error) {
 	var ps []*promise.Promise[any]
 	for _, effect := range g.effects {
@@ -37,10 +35,9 @@ func (g *effectGroup) Apply(
 	}
 }
 
-
 // Group represents a group of effects.
 func Group(
-	ctx     context.Context,
+	ctx context.Context,
 	effects ...miruken.Effect,
 ) miruken.Effect {
 	return &effectGroup{effects, ctx}

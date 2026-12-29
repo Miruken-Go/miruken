@@ -49,9 +49,9 @@ func (c *ConstraintProvider) Required() bool {
 }
 
 func (c *ConstraintProvider) Filters(
-	binding Binding,
-	callback any,
-	composer Handler,
+	_ Binding,
+	_ any,
+	_ Handler,
 ) ([]Filter, error) {
 	return checkConstraints, nil
 }

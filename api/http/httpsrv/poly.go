@@ -127,9 +127,9 @@ func (a *PolyHandler) acceptRequest(
 }
 
 func (a *PolyHandler) encodeResult(
-	result  any,
-	r       *http.Request,
-	w       http.ResponseWriter,
+	result any,
+	r *http.Request,
+	w http.ResponseWriter,
 	handler miruken.Handler,
 ) {
 	header := w.Header()
@@ -153,7 +153,7 @@ func (a *PolyHandler) encodeResult(
 		}
 	}
 	if len(formats) == 0 {
-		formats = []*maps.Format{api.ToJson}
+		formats = []*maps.Format{api.ToJSON}
 	}
 	msg := api.Message{Payload: result}
 	if len(formats) == 1 && formats[0].Rule() == maps.FormatRuleEquals {
@@ -189,10 +189,10 @@ func (a *PolyHandler) encodeResult(
 }
 
 func (a *PolyHandler) encodeError(
-	err                  error,
+	err error,
 	notHandledStatusCode int,
-	w                    http.ResponseWriter,
-	handler              miruken.Handler,
+	w http.ResponseWriter,
+	handler miruken.Handler,
 ) {
 	if notHandledStatusCode > 0 {
 		if _, ok := errors.AsType[*miruken.NotHandledError](err); ok {
@@ -200,7 +200,7 @@ func (a *PolyHandler) encodeError(
 			return
 		}
 	}
-	w.Header().Set("Content-Type", api.ToJson.Name())
+	w.Header().Set("Content-Type", api.ToJSON.Name())
 	statusCode := http.StatusInternalServerError
 	handler = miruken.BuildUp(handler, miruken.BestEffort)
 	if sc, _, _, e := maps.Out[int](handler, err, toStatusCode); sc != 0 && e == nil {
@@ -208,7 +208,7 @@ func (a *PolyHandler) encodeError(
 	}
 	w.WriteHeader(statusCode)
 	msg := api.Message{Payload: err}
-	if _, _, err := maps.Into(handler, msg, new(io.Writer(w)), api.ToJson); err != nil {
+	if _, _, err := maps.Into(handler, msg, new(io.Writer(w)), api.ToJSON); err != nil {
 		a.logger.Error(err, "unable to write error response")
 	}
 }

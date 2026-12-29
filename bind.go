@@ -202,18 +202,18 @@ func (b *bindingSpec) addConstraint(
 }
 
 func (b *bindingSpec) setStrict(
-	index int,
-	field *reflect.StructField,
-	strict bool,
+	_ int,
+	_ *reflect.StructField,
+	_ bool,
 ) error {
 	b.flags |= bindingStrict
 	return nil
 }
 
 func (b *bindingSpec) setSkipFilters(
-	index int,
-	field *reflect.StructField,
-	strict bool,
+	_ int,
+	_ *reflect.StructField,
+	_ bool,
 ) error {
 	b.flags |= bindingSkipFilters
 	return nil
@@ -338,7 +338,7 @@ func (p *bindingSpecFactory) parse(
 	index int,
 	field *reflect.StructField,
 	binding any,
-	tags ...reflect.StructTag,
+	_ ...reflect.StructTag,
 ) (bound bool, err error) {
 	typ := field.Type
 	if cb := internal.CoerceToPtr(typ, callbackType); cb != nil {
@@ -501,7 +501,7 @@ func parseOptions(
 	index int,
 	field *reflect.StructField,
 	binding any,
-	tags ...reflect.StructTag,
+	_ ...reflect.StructTag,
 ) (bound bool, err error) {
 	switch field.Type {
 	case strictType:

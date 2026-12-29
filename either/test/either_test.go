@@ -51,8 +51,8 @@ func Test_Map(t *testing.T) {
 	t.Run("Left", func(t *testing.T) {
 		dt := tryParseDate("ABC", "2006-01-02")
 		result := either.Fold(dt,
-			func(c string) time.Time { return time.Time{} },
-			func(t time.Time) time.Time { panic("unexpected") })
+			func(_ string) time.Time { return time.Time{} },
+			func(_ time.Time) time.Time { panic("unexpected") })
 		assert.True(t, result.IsZero())
 	})
 
@@ -71,7 +71,7 @@ func Test_Map(t *testing.T) {
 			})
 
 		result := either.Fold(flattened,
-			func(c string) time.Time { panic("unexpected") },
+			func(_ string) time.Time { panic("unexpected") },
 			func(t time.Time) time.Time { return t })
 
 		assert.Equal(t, time.Date(2022, 7, 19, 2, 0, 0, 0, time.UTC), result)
@@ -86,7 +86,7 @@ func Test_FlatMap(t *testing.T) {
 			return either.Map[string, time.Duration, time.Time](ts, t.Add)
 		})
 		result := either.Fold(flattened,
-			func(c string) time.Time { panic("unexpected") },
+			func(_ string) time.Time { panic("unexpected") },
 			func(t time.Time) time.Time { return t })
 
 		assert.Equal(t, time.Date(2022, 7, 19, 2, 0, 0, 0, time.UTC), result)

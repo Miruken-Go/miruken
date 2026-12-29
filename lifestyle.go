@@ -29,7 +29,7 @@ type (
 // Lifestyle
 
 func (l *Lifestyle) Order() int {
-	return FilterStageCreation-10000
+	return FilterStageCreation - 10000
 }
 
 // LifestyleProvider
@@ -46,9 +46,9 @@ func (l *LifestyleProvider) AppliesTo(
 }
 
 func (l *LifestyleProvider) Filters(
-	binding  Binding,
-	callback any,
-	composer Handler,
+	_ Binding,
+	_ any,
+	_ Handler,
 ) ([]Filter, error) {
 	return l.filters, nil
 }
@@ -124,10 +124,10 @@ func (s *Single) InitLifestyle(binding Binding) error {
 // single
 
 func (s *single) Next(
-	self Filter,
+	_ Filter,
 	next Next,
-	ctx  HandleContext,
-	provider FilterProvider,
+	_ HandleContext,
+	_ FilterProvider,
 ) (out []any, po *promise.Promise[[]any], err error) {
 	return s.entry.get(next)
 }
@@ -145,10 +145,10 @@ func (s *single) peek() ([]any, bool) {
 // singleCovar
 
 func (s *singleCovar) Next(
-	self Filter,
+	_ Filter,
 	next Next,
-	ctx  HandleContext,
-	provider FilterProvider,
+	ctx HandleContext,
+	_ FilterProvider,
 ) (out []any, po *promise.Promise[[]any], err error) {
 	key := ctx.Callback.(*Provides).Key()
 

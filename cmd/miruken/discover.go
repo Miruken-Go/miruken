@@ -179,7 +179,7 @@ func (d *discovery) collect(roots []*packages.Package) {
 		variant := strings.Contains(p.ID, "[")
 		scope := p.Types.Scope()
 		for _, name := range scope.Names() {
-			if !(d.opts.Unexported || ast.IsExported(name)) {
+			if !d.opts.Unexported && !ast.IsExported(name) {
 				continue
 			}
 			var c *candidate

@@ -30,7 +30,7 @@ func (suite *MiddlewareTestSuite) Setup(specs ...any) *context.Context {
 func (suite *MiddlewareTestSuite) TestHandler() {
 	suite.Run("Authorize", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, sub security.Subject) {
+			func(w http.ResponseWriter, _ *http.Request, sub security.Subject) {
 				user, _ := principal.First[principal.User](sub)
 				_, _ = fmt.Fprintf(w, "Hello %s", user)
 			}, auth.WithFlow([]login.ModuleEntry{
@@ -40,7 +40,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 					},
 				},
 				}}).Basic())
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		req.SetBasicAuth("user", "password")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
@@ -53,7 +53,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 
 	suite.Run("Anonymous", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, sub security.Subject) {
+			func(w http.ResponseWriter, _ *http.Request, sub security.Subject) {
 				_, ok := principal.First[principal.User](sub)
 				suite.False(ok)
 				_, _ = fmt.Fprint(w, "Hello World")
@@ -64,7 +64,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 					},
 				},
 				}}).Basic())
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		req.SetBasicAuth("user", "password")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
@@ -77,7 +77,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 
 	suite.Run("Deny", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, sub security.Subject) {
+			func(w http.ResponseWriter, _ *http.Request, _ security.Subject) {
 				_, _ = fmt.Fprint(w, "Hello World")
 			}, auth.WithFlow([]login.ModuleEntry{
 				{Module: "login.pwd", Options: map[string]any{
@@ -86,7 +86,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 					},
 				},
 				}}).Basic().Required())
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		req.SetBasicAuth("user", "foo")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)

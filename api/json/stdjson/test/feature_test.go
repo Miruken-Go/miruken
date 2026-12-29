@@ -9,7 +9,7 @@ import (
 var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) error {
 	setup.Specs(
 		&PlayerMapper{},
-		&TypeIdMapper{},
+		&TypeIDMapper{},
 	)
 	return nil
 })

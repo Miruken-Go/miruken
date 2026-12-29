@@ -31,7 +31,7 @@ func (v *validator) Validate(
 
 func (v *validator) addErrors(
 	outcome *validates.Outcome,
-	errs    govalidator.Errors,
+	errs govalidator.Errors,
 ) {
 	for _, err := range errs {
 		var e govalidator.Error
@@ -49,7 +49,7 @@ func (v *validator) addErrors(
 
 func pathOutcome(
 	outcome *validates.Outcome,
-	err     govalidator.Error,
+	err govalidator.Error,
 ) *validates.Outcome {
 	if path := err.Path; len(path) > 0 {
 		for _, field := range path {

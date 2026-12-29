@@ -40,7 +40,7 @@ type (
 	NoConstraintProvider struct{}
 
 	AppSettings interface {
-		ServerUrl() string
+		ServerURL() string
 	}
 
 	LocalSettings struct{}
@@ -129,7 +129,7 @@ func (l *LocalSettings) Constructor(
 ) {
 }
 
-func (l *LocalSettings) ServerUrl() string {
+func (l *LocalSettings) ServerURL() string {
 	return "http://localhost/Server"
 }
 
@@ -144,7 +144,7 @@ func (r *RemoteSettings) Constructor(
 ) {
 }
 
-func (r *RemoteSettings) ServerUrl() string {
+func (r *RemoteSettings) ServerURL() string {
 	return "https://remote/Server"
 }
 

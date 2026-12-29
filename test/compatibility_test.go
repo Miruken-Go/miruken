@@ -74,7 +74,7 @@ func (f *compatFilter) Order() int { return miruken.FilterStage }
 func (f *compatFilter) Next(
 	_ miruken.Filter,
 	next miruken.Next,
-	_ miruken.HandleContext, //nolint:gocritic // signature of miruken.Filter
+	_ miruken.HandleContext,
 	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	f.calls++

@@ -26,7 +26,7 @@ func TestDeferred_Resolve(t *testing.T) {
 
 func TestDeferred_Catch(t *testing.T) {
 	d := promise.Defer[string]()
-	p := promise.Then(d.Promise(), func(data string) any {
+	p := promise.Then(d.Promise(), func(_ string) any {
 		t.Fatal("should not execute Then")
 		return nil
 	})

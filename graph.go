@@ -76,14 +76,14 @@ func TraverseAxis(
 }
 
 func traverseSelf(
-	node  Traversing,
+	node Traversing,
 	yield func(Traversing) bool,
 ) {
 	yield(node)
 }
 
 func traverseRoot(
-	node  Traversing,
+	node Traversing,
 	yield func(Traversing) bool,
 ) {
 	root := node
@@ -96,8 +96,8 @@ func traverseRoot(
 }
 
 func traverseChildren(
-	node     Traversing,
-	yield    func(Traversing) bool,
+	node Traversing,
+	yield func(Traversing) bool,
 	withSelf bool,
 ) {
 	if withSelf && !yield(node) {
@@ -111,8 +111,8 @@ func traverseChildren(
 }
 
 func traverseAncestors(
-	node     Traversing,
-	yield    func(Traversing) bool,
+	node Traversing,
+	yield func(Traversing) bool,
 	withSelf bool,
 ) {
 	if withSelf && !yield(node) {
@@ -130,8 +130,8 @@ func traverseAncestors(
 }
 
 func traverseDescendants(
-	node     Traversing,
-	yield    func(Traversing) bool,
+	node Traversing,
+	yield func(Traversing) bool,
 	withSelf bool,
 ) {
 	for child := range TraverseLevelOrder(node) {
@@ -144,8 +144,8 @@ func traverseDescendants(
 }
 
 func traverseDescendantsReverse(
-	node     Traversing,
-	yield    func(Traversing) bool,
+	node Traversing,
+	yield func(Traversing) bool,
 	withSelf bool,
 ) {
 	for child := range TraverseReverseLevelOrder(node) {
@@ -158,9 +158,9 @@ func traverseDescendantsReverse(
 }
 
 func traverseSelfSiblingOrAncestor(
-	node          Traversing,
-	yield         func(Traversing) bool,
-	withSelf      bool,
+	node Traversing,
+	yield func(Traversing) bool,
+	withSelf bool,
 	withAncestors bool,
 ) {
 	if withSelf && !yield(node) {
@@ -207,8 +207,8 @@ func TraversePreOrder(node Traversing) iter.Seq[Traversing] {
 }
 
 func traversePreOrder(
-	node    Traversing,
-	yield   func(Traversing) bool,
+	node Traversing,
+	yield func(Traversing) bool,
 	visited traversalHistory,
 ) bool {
 	if node == nil {
@@ -235,8 +235,8 @@ func TraversePostOrder(node Traversing) iter.Seq[Traversing] {
 }
 
 func traversePostOrder(
-	node    Traversing,
-	yield   func(Traversing) bool,
+	node Traversing,
+	yield func(Traversing) bool,
 	history traversalHistory,
 ) bool {
 	if node == nil {
@@ -317,7 +317,7 @@ func TraverseReverseLevelOrder(node Traversing) iter.Seq[Traversing] {
 }
 
 func checkTraversalCircularity(
-	node    Traversing,
+	node Traversing,
 	history traversalHistory,
 ) {
 	if _, ok := history[node]; ok {

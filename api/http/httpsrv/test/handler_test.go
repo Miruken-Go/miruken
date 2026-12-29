@@ -75,7 +75,7 @@ func (h *GetWeather) Constructor(
 func (h *GetWeather) ServeHTTP(
 	w http.ResponseWriter,
 	r *http.Request,
-	c miruken.Handler,
+	_ miruken.Handler,
 ) {
 	opt := h.opts
 	zip := r.URL.Query().Get("zip")
@@ -130,10 +130,10 @@ func (suite *HandlerTestSuite) Setup(specs ...any) *context.Context {
 func (suite *HandlerTestSuite) TestHandler() {
 	suite.Run("Function", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request) {
+			func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = fmt.Fprint(w, "Hello World")
 			})
-		req := httptest.NewRequest("GET", "http://hello.com", http.NoBody)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -144,10 +144,10 @@ func (suite *HandlerTestSuite) TestHandler() {
 
 	suite.Run("Context", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = fmt.Fprint(w, "Hello Goodbye")
 			}))
-		req := httptest.NewRequest("GET", "http://hello.com", http.NoBody)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -158,11 +158,11 @@ func (suite *HandlerTestSuite) TestHandler() {
 
 	suite.Run("Extended Function", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, c miruken.Handler) {
+			func(w http.ResponseWriter, _ *http.Request, c miruken.Handler) {
 				suite.NotNil(c)
 				_, _ = fmt.Fprint(w, "Hello World")
 			})
-		req := httptest.NewRequest("GET", "http://hello.com", http.NoBody)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -173,11 +173,11 @@ func (suite *HandlerTestSuite) TestHandler() {
 
 	suite.Run("Extended Context", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			httpsrv.HandlerFunc(func(w http.ResponseWriter, r *http.Request, c miruken.Handler) {
+			httpsrv.HandlerFunc(func(w http.ResponseWriter, _ *http.Request, c miruken.Handler) {
 				suite.NotNil(c)
 				_, _ = fmt.Fprint(w, "Hello Goodbye")
 			}))
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -188,12 +188,12 @@ func (suite *HandlerTestSuite) TestHandler() {
 
 	suite.Run("Function Dependencies", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, logs logr.Logger, h miruken.Handler) {
+			func(w http.ResponseWriter, _ *http.Request, logs logr.Logger, h miruken.Handler) {
 				suite.NotNil(h)
 				logs.Info("Hello World")
 				_, _ = fmt.Fprint(w, "Hello World")
 			})
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -205,7 +205,7 @@ func (suite *HandlerTestSuite) TestHandler() {
 	suite.Run("Resolve", func() {
 		suite.Run("Context", func() {
 			handler := httpsrv.Use(suite.Setup(SayHello{}), httpsrv.H[SayHello]())
-			req := httptest.NewRequest("GET", "http://hello.com?name=Craig", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://hello.com?name=Craig", nil)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -216,7 +216,7 @@ func (suite *HandlerTestSuite) TestHandler() {
 
 		suite.Run("Extended Context", func() {
 			handler := httpsrv.Use(suite.Setup(&GetWeather{}), httpsrv.H[*GetWeather]())
-			req := httptest.NewRequest("GET", "http://weather.com?zip=11580", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://weather.com?zip=11580", nil)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -228,7 +228,7 @@ func (suite *HandlerTestSuite) TestHandler() {
 		suite.Run("Extended Context with Options", func() {
 			handler := httpsrv.Use(suite.Setup(&GetWeather{}),
 				httpsrv.H[*GetWeather](WeatherOptions{Unit: WeatherUnitCelsius}))
-			req := httptest.NewRequest("GET", "http://weather.com?zip=11580", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://weather.com?zip=11580", nil)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -239,7 +239,7 @@ func (suite *HandlerTestSuite) TestHandler() {
 
 		suite.Run("Dynamic Context", func() {
 			handler := httpsrv.Use(suite.Setup(Fibonacci{}), httpsrv.H[Fibonacci]())
-			req := httptest.NewRequest("GET", "http://fibonacci.com?n=5", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://fibonacci.com?n=5", nil)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()

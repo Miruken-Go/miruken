@@ -45,7 +45,7 @@ func (c *Counted) Inc() int {
 }
 
 type Entity struct {
-	Id int
+	ID int
 }
 
 type PlayerEntity struct {
@@ -54,7 +54,7 @@ type PlayerEntity struct {
 }
 
 type PlayerData struct {
-	Id   int
+	ID   int
 	Name string
 }
 
@@ -66,12 +66,12 @@ func (m *EntityMapper) MapPlayerData(
 	entity *PlayerEntity,
 ) *PlayerData {
 	if data, ok := maps.Target().(**PlayerData); ok && *data != nil {
-		(*data).Id = entity.Id
+		(*data).ID = entity.ID
 		(*data).Name = entity.Name
 		return *data
 	}
 	return &PlayerData{
-		Id:   entity.Id,
+		ID:   entity.ID,
 		Name: entity.Name,
 	}
 }
@@ -80,12 +80,12 @@ func (m *EntityMapper) MapIntoPlayerData(
 	maps *maps.It, entity *PlayerEntity,
 ) PlayerData {
 	if data, ok := maps.Target().(*PlayerData); ok && data != nil {
-		data.Id = entity.Id
+		data.ID = entity.ID
 		data.Name = entity.Name
 		return *data
 	}
 	return PlayerData{
-		Id:   entity.Id,
+		ID:   entity.ID,
 		Name: entity.Name,
 	}
 }
@@ -94,7 +94,7 @@ func (m *EntityMapper) ToPlayerMap(
 	_ *maps.It, entity *PlayerEntity,
 ) map[string]any {
 	return map[string]any{
-		"Id":   entity.Id,
+		"Id":   entity.ID,
 		"Name": entity.Name,
 	}
 }
@@ -103,7 +103,7 @@ func (m *EntityMapper) FromPlayerMap(
 	_ *maps.It, data map[string]any,
 ) *PlayerEntity {
 	return &PlayerEntity{
-		Entity{Id: data["Id"].(int)},
+		Entity{ID: data["Id"].(int)},
 		data["Name"].(string),
 	}
 }
@@ -116,12 +116,12 @@ func (m *OpenMapper) Map(
 ) any {
 	if entity, ok := maps.Source().(*PlayerEntity); ok {
 		if data, ok := maps.Target().(**PlayerData); ok && *data != nil {
-			(*data).Id = entity.Id
+			(*data).ID = entity.ID
 			(*data).Name = entity.Name
 			return *data
 		}
 		return &PlayerData{
-			Id:   entity.Id,
+			ID:   entity.ID,
 			Name: entity.Name,
 		}
 	}
@@ -133,16 +133,16 @@ type (
 	FormatMapper struct{}
 )
 
-func (m *FormatMapper) ToPlayerJson(
+func (m *FormatMapper) ToPlayerJSON(
 	_ *struct {
 		maps.It
 		maps.Format `to:"application/json"`
 	}, data *PlayerData,
 ) string {
-	return fmt.Sprintf("{\"id\":%v,\"name\":%q}", data.Id, data.Name)
+	return fmt.Sprintf("{\"id\":%v,\"name\":%q}", data.ID, data.Name)
 }
 
-func (m *FormatMapper) FromPlayerJson(
+func (m *FormatMapper) FromPlayerJSON(
 	_ *struct {
 		maps.It
 		maps.Format `from:"application/json"`
@@ -204,11 +204,12 @@ func (m *InvalidMapper) SecondReturnMustBeErrorOrHandleResult(
 ) (Foo, string) {
 	return Foo{}, "bad"
 }
+
 /**/
 
 func (m *InvalidMapper) UntypedInterfaceDependency(
 	_ *handles.It, _ *Bar,
-	any any,
+	_ any,
 ) miruken.HandleResult {
 	return miruken.Handled
 }
@@ -239,57 +240,57 @@ func (suite *MapsTestSuite) TestMap() {
 		suite.Run("Out", func() {
 			handler, _ := suite.Setup()
 			entity := PlayerEntity{
-				Entity{Id: 1},
+				Entity{ID: 1},
 				"Tim Howard",
 			}
 			data, _, _, err := maps.Out[*PlayerData](handler, &entity)
 			suite.Nil(err)
-			suite.Equal(1, data.Id)
+			suite.Equal(1, data.ID)
 			suite.Equal("Tim Howard", data.Name)
 		})
 
 		suite.Run("Into", func() {
 			handler, _ := suite.Setup()
 			entity := PlayerEntity{
-				Entity{Id: 2},
+				Entity{ID: 2},
 				"David Silva",
 			}
 			var data PlayerData
 			_, _, err := maps.Into(handler, &entity, &data)
 			suite.Nil(err)
-			suite.Equal(2, data.Id)
+			suite.Equal(2, data.ID)
 			suite.Equal("David Silva", data.Name)
 		})
 
 		suite.Run("IntoPtr", func() {
 			handler, _ := suite.Setup()
 			entity := PlayerEntity{
-				Entity{Id: 3},
+				Entity{ID: 3},
 				"Franz Beckenbauer",
 			}
 			data := new(PlayerData)
 			_, _, err := maps.Into(handler, &entity, data)
 			suite.Nil(err)
-			suite.Equal(3, data.Id)
+			suite.Equal(3, data.ID)
 			suite.Equal("Franz Beckenbauer", data.Name)
 		})
 
 		suite.Run("Open", func() {
 			handler, _ := setup.New().Specs(&OpenMapper{}).Context()
 			entity := PlayerEntity{
-				Entity{Id: 1},
+				Entity{ID: 1},
 				"Tim Howard",
 			}
 			data, _, _, err := maps.Out[*PlayerData](handler, &entity)
 			suite.Nil(err)
-			suite.Equal(1, data.Id)
+			suite.Equal(1, data.ID)
 			suite.Equal("Tim Howard", data.Name)
 		})
 
 		suite.Run("ToMap", func() {
 			handler, _ := suite.Setup()
 			entity := PlayerEntity{
-				Entity{Id: 1},
+				Entity{ID: 1},
 				"Marco Royce",
 			}
 			data, _, _, err := maps.Out[map[string]any](handler, &entity)
@@ -306,7 +307,7 @@ func (suite *MapsTestSuite) TestMap() {
 			}
 			entity, _, _, err := maps.Out[*PlayerEntity](handler, data)
 			suite.Nil(err)
-			suite.Equal(2, entity.Id)
+			suite.Equal(2, entity.ID)
 			suite.Equal("George Best", entity.Name)
 		})
 
@@ -314,10 +315,10 @@ func (suite *MapsTestSuite) TestMap() {
 			handler, _ := setup.New().Specs(&FormatMapper{}).Context()
 
 			data := PlayerData{
-				Id:   1,
+				ID:   1,
 				Name: "Tim Howard",
 			}
-			jsonString, _, _, err := maps.Out[string](handler, &data, api.ToJson)
+			jsonString, _, _, err := maps.Out[string](handler, &data, api.ToJSON)
 			suite.Nil(err)
 			suite.Equal("{\"id\":1,\"name\":\"Tim Howard\"}", jsonString)
 
@@ -325,9 +326,9 @@ func (suite *MapsTestSuite) TestMap() {
 			suite.IsType(err, &miruken.NotHandledError{})
 
 			var data2 PlayerData
-			_, _, err = maps.Into(handler, jsonString, &data2, api.FromJson)
+			_, _, err = maps.Into(handler, jsonString, &data2, api.FromJSON)
 			suite.Nil(err)
-			suite.Equal(1, data.Id)
+			suite.Equal(1, data.ID)
 			suite.Equal("Tim Howard", data.Name)
 		})
 
@@ -335,15 +336,15 @@ func (suite *MapsTestSuite) TestMap() {
 			handler, _ := suite.Setup()
 			entities := []*PlayerEntity{
 				{
-					Entity{Id: 1},
+					Entity{ID: 1},
 					"Christian Pulisic",
 				},
 				{
-					Entity{Id: 2},
+					Entity{ID: 2},
 					"Weston Mckennie",
 				},
 				{
-					Entity{Id: 3},
+					Entity{ID: 3},
 					"Josh Sargent",
 				},
 			}
@@ -353,15 +354,15 @@ func (suite *MapsTestSuite) TestMap() {
 			suite.Len(data, len(entities))
 			suite.True(reflect.DeepEqual(data, []*PlayerData{
 				{
-					Id:   1,
+					ID:   1,
 					Name: "Christian Pulisic",
 				},
 				{
-					Id:   2,
+					ID:   2,
 					Name: "Weston Mckennie",
 				},
 				{
-					Id:   3,
+					ID:   3,
 					Name: "Josh Sargent",
 				},
 			}))

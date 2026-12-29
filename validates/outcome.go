@@ -26,13 +26,14 @@ func (o *Outcome) Fields() []string {
 
 func (o *Outcome) AddError(
 	path string,
-	err  error,
+	err error,
 ) {
 	if err == nil {
 		panic("err cannot be nil")
 	}
-	// Only an Outcome itself is refused; an error wrapping one is allowed.
-	if _, ok := err.(*Outcome); ok { //nolint:errorlint // wrapped Outcomes are intended
+	// Only an Outcome itself is refused.  An error wrapping one is kept whole
+	// so its own message survives, at the cost of Path not seeing inside it.
+	if _, ok := err.(*Outcome); ok { //nolint:errorlint // a wrapped Outcome stays an ordinary error to keep its message
 		panic("cannot add path Outcome directly")
 	}
 	if parent, key := o.parsePath(path, true); parent == o {
@@ -102,7 +103,7 @@ func (o *Outcome) Error() string {
 			if ii > 0 {
 				s.WriteString(", ")
 			}
-			if vr, ok := err.(*Outcome); ok {
+			if vr, ok := err.(*Outcome); ok { //nolint:errorlint // a wrapped Outcome stays an ordinary error to keep its message
 				_, _ = fmt.Fprintf(&s, "(%v)", vr.Error())
 			} else {
 				s.WriteString(err.Error())
@@ -113,7 +114,7 @@ func (o *Outcome) Error() string {
 }
 
 func (o *Outcome) childPath(
-	key     string,
+	key string,
 	require bool,
 ) *Outcome {
 	if o.errors == nil {
@@ -127,7 +128,7 @@ func (o *Outcome) childPath(
 	keyErrors, found := o.errors[key]
 	if found {
 		for _, err := range keyErrors {
-			if vr, ok := err.(*Outcome); ok {
+			if vr, ok := err.(*Outcome); ok { //nolint:errorlint // a wrapped Outcome stays an ordinary error to keep its message
 				return vr
 			}
 		}
@@ -141,7 +142,7 @@ func (o *Outcome) childPath(
 }
 
 func (o *Outcome) parsePath(
-	path    string,
+	path string,
 	require bool,
 ) (parent *Outcome, key string) {
 	parent = o

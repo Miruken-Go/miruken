@@ -2,14 +2,14 @@ package openapi
 
 // Config defines the configuration for openapi/swagger support.
 type Config struct {
-	AuthorizationUrl string
-	TokenUrl         string
-	ClientId         string
+	AuthorizationURL string
+	TokenURL         string
+	ClientID         string
 	Scopes           []struct {
 		Name        string
 		Description string
 	}
-	OpenIdConnectUrl string
+	OpenIDConnectURL string
 }
 
 func (c *Config) ScopeNames() []string {

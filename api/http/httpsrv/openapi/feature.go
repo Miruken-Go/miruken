@@ -11,8 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/miruken-go/miruken/v2/context"
 
@@ -87,7 +85,7 @@ func (i *Installer) AfterInstall(
 	ctx *context.Context,
 ) error {
 	for _, ap := range i.apiProfiles {
-		i.generateExampleJson(ap, miruken.BuildUp(ctx, api.Polymorphic))
+		i.generateExampleJSON(ap, miruken.BuildUp(ctx, api.Polymorphic))
 	}
 	base := i.base
 	base.OpenAPI = "3.0.0"
@@ -366,13 +364,13 @@ func (i *Installer) apiProfile(
 	return ap
 }
 
-func (i *Installer) generateExampleJson(
+func (i *Installer) generateExampleJSON(
 	ap *apiProfile,
 	handler miruken.Handler,
 ) {
 	for _, schema := range ap.components {
 		if example := schema.Value.Example; !isNil(example) {
-			if b, _, _, err := maps.Out[[]byte](handler, example, api.ToJson); err == nil {
+			if b, _, _, err := maps.Out[[]byte](handler, example, api.ToJSON); err == nil {
 				var js map[string]any
 				if err := json.Unmarshal(b, &js); err == nil {
 					if typ, ok := js["@type"]; ok {
@@ -488,9 +486,9 @@ func (i *Installer) uniqueName(
 }
 
 func (ap *apiProfile) customize(
-	name string,
-	typ reflect.Type,
-	tag reflect.StructTag,
+	_ string,
+	_ reflect.Type,
+	_ reflect.StructTag,
 	schema *openapi3.Schema,
 ) error {
 	if props := schema.Properties; props != nil {
@@ -504,7 +502,7 @@ func (ap *apiProfile) customize(
 				sc.Items.Ref = schemas + sn
 				ap.schemas[sn] = &openapi3.SchemaRef{Value: schema}
 			}
-			camel := camelcase(key)
+			camel := stdjson.CamelCaseName(key)
 			if camel != key {
 				if _, ok := props[camel]; !ok {
 					props[camel] = scr
@@ -514,11 +512,6 @@ func (ap *apiProfile) customize(
 		}
 	}
 	return nil
-}
-
-func camelcase(name string) string {
-	r, n := utf8.DecodeRuneInString(name)
-	return string(unicode.ToLower(r)) + name[n:]
 }
 
 // ExtraComponents provides additional components to include schemas for.

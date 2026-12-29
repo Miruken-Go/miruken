@@ -36,7 +36,7 @@ func TestJsonWireFormat(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			b, _, _, err := maps.Out[[]byte](handler, test.value, api.ToJson)
+			b, _, _, err := maps.Out[[]byte](handler, test.value, api.ToJSON)
 
 			require.NoError(t, err)
 			require.Equal(t, test.json, string(b))

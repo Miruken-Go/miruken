@@ -236,6 +236,7 @@ func (p *ComplexAsyncProvider) ProvideBar(
 }
 
 // AsyncArgProvider
+//
 //miruken:ignore
 type AsyncArgProvider struct {
 	cp  *ComplexAsyncProvider
@@ -249,7 +250,7 @@ func (p *AsyncArgProvider) Constructor(
 ) *promise.Promise[any] {
 	p.cp = cp
 	p.foo = foo
-	return promise.Delay[any](nil, 1 * time.Millisecond)
+	return promise.Delay[any](nil, 1*time.Millisecond)
 }
 
 func (p *AsyncArgProvider) Init() {
@@ -258,14 +259,14 @@ func (p *AsyncArgProvider) Init() {
 
 func (p *AsyncArgProvider) InitAsync() *promise.Promise[any] {
 	p.foo.Inc()
-	return promise.Delay[any](nil, 1 * time.Millisecond)
+	return promise.Delay[any](nil, 1*time.Millisecond)
 }
 
 func (p *AsyncArgProvider) ExplicitInit(
 	_ provides.Init,
 ) *promise.Promise[any] {
 	p.foo.Inc()
-	return promise.Delay[any](nil, 1 * time.Millisecond)
+	return promise.Delay[any](nil, 1*time.Millisecond)
 }
 
 func (p *AsyncArgProvider) ProvideBar(
@@ -307,7 +308,7 @@ func (p *InvalidProvider) SecondReturnMustBeErrorOrHandleResult(
 
 func (p *InvalidProvider) UntypedInterfaceDependency(
 	_ *provides.It,
-	any any,
+	_ any,
 ) *Foo {
 	return &Foo{}
 }

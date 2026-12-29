@@ -33,12 +33,12 @@ var (
 		Transformers: []transform.Transformer{
 			transform.OnlyForDirection(
 				transform.Marshal,
-				transform.CamelCaseKeys(false)),
+				camelCaseKeys()),
 		},
 	})
 )
 
-func (m *Mapper) ToJson(
+func (m *Mapper) ToJSON(
 	_ *struct {
 		maps.Format `to:"application/json"`
 	}, it *maps.It,

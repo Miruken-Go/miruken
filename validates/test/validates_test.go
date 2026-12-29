@@ -43,7 +43,7 @@ type Coach struct {
 }
 
 type Team struct {
-	Id         int
+	ID         int
 	Active     bool
 	Name       string
 	Division   string
@@ -146,7 +146,7 @@ func (v *TeamValidator) CreateTeam(
 func (v *TeamValidator) RemoveTeam(
 	it *validates.It, remove *RemoveTeam,
 ) {
-	if remove.Team.Id <= 0 {
+	if remove.Team.ID <= 0 {
 		outcome := it.Outcome()
 		outcome.AddError("Id", errors.New(`"Id" must be greater than 0`))
 	}
@@ -166,15 +166,15 @@ func (v *OpenValidator) Validate(
 }
 
 type TeamHandler struct {
-	teamId int
+	teamID int
 }
 
 func (h *TeamHandler) CreateTeam(
 	_ *handles.It, create *CreateTeam,
 ) Team {
 	team := create.Team
-	h.teamId++
-	team.Id = h.teamId
+	h.teamID++
+	team.ID = h.teamID
 	team.Active = true
 	return team
 }
@@ -282,6 +282,15 @@ func (suite *ValidatesTestSuite) TestValidation() {
 			outcome.AddError("Foo", &validates.Outcome{})
 			suite.Fail("Expected panic")
 		})
+
+		suite.Run("Wrapped outcome is an ordinary error", func() {
+			child := &validates.Outcome{}
+			child.AddError("Bar", errors.New("is required"))
+			outcome := &validates.Outcome{}
+			outcome.AddError("Foo", fmt.Errorf("address: %w", child))
+			suite.Equal("Foo: address: Bar: is required", outcome.Error())
+			suite.Nil(outcome.Path("Foo.Bar"))
+		})
 	})
 
 	suite.Run("Validate", func() {
@@ -331,7 +340,7 @@ func (suite *ValidatesTestSuite) TestValidation() {
 				},
 			}}}
 			if team, _, err := handles.Request[Team](handler, &create); err == nil {
-				suite.Equal(1, team.Id)
+				suite.Equal(1, team.ID)
 				suite.True(team.Active)
 				outcome := create.ValidationOutcome()
 				suite.NotNil(outcome)
@@ -345,7 +354,7 @@ func (suite *ValidatesTestSuite) TestValidation() {
 			var create CreateTeam
 			if team, _, err := handles.Request[Team](handler, &create); err != nil {
 				suite.IsType(&validates.Outcome{}, err)
-				suite.Equal(0, team.Id)
+				suite.Equal(0, team.ID)
 				outcome := create.ValidationOutcome()
 				suite.NotNil(outcome)
 				suite.False(outcome.Valid())

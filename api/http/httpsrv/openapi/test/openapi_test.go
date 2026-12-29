@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/miruken-go/miruken/api/http/httpsrv/openapi/v2"
 	"github.com/miruken-go/miruken/v2/api"
 	"github.com/miruken-go/miruken/v2/api/http"
 	"github.com/miruken-go/miruken/v2/api/http/httpsrv"
-	"github.com/miruken-go/miruken/api/http/httpsrv/openapi/v2"
 	"github.com/miruken-go/miruken/v2/api/json/stdjson"
 	"github.com/miruken-go/miruken/v2/context"
 	"github.com/miruken-go/miruken/v2/handles"
@@ -31,7 +31,7 @@ type (
 	}
 
 	PlayerData struct {
-		Id        int32
+		ID        int32
 		Name      string
 		BirthDate time.Time
 		Address   Address
@@ -45,19 +45,19 @@ type (
 	}
 
 	UpdatePlayer struct {
-		Id        int32
+		ID        int32
 		Name      string
 		BirthDate time.Time
 		Address   Address
 	}
 
 	PlayerResult struct {
-		Id      int32
+		ID      int32
 		Version int32
 	}
 
 	PlayerHandler struct {
-		nextId int32
+		nextID int32
 		store  map[int32]*PlayerData
 	}
 )
@@ -69,9 +69,9 @@ func (p *PlayerHandler) Constructor() {
 func (p *PlayerHandler) CreatePlayer(
 	_ *handles.It, create CreatePlayer,
 ) *promise.Promise[PlayerResult] {
-	id := atomic.AddInt32(&p.nextId, 1)
+	id := atomic.AddInt32(&p.nextID, 1)
 	player := PlayerData{
-		Id:        id,
+		ID:        id,
 		Name:      create.Name,
 		BirthDate: create.BirthDate,
 		Address:   create.Address,
@@ -84,23 +84,23 @@ func (p *PlayerHandler) CreatePlayer(
 func (p *PlayerHandler) UpdatePlayer(
 	_ *handles.It, update UpdatePlayer,
 ) *promise.Promise[PlayerResult] {
-	if player, ok := p.store[update.Id]; !ok {
-		nf := fmt.Errorf("player with id %v not found", update.Id)
+	if player, ok := p.store[update.ID]; !ok {
+		nf := fmt.Errorf("player with id %v not found", update.ID)
 		return promise.Reject[PlayerResult](nf)
 	} else {
 		player.Version++
-		return promise.Resolve(PlayerResult{player.Id, player.Version})
+		return promise.Resolve(PlayerResult{player.ID, player.Version})
 	}
 }
 
-type OpenApiTestSuite struct {
+type OpenAPITestSuite struct {
 	suite.Suite
 	openapi *openapi.Installer
 	ctx     *context.Context
 	srv     *httptest.Server
 }
 
-func (suite *OpenApiTestSuite) Setup(specs ...any) *context.Context {
+func (suite *OpenAPITestSuite) Setup(specs ...any) *context.Context {
 	ctx, _ := setup.New(
 		TestFeature, http.Feature(), stdjson.Feature()).
 		Specs(&api.GoPolymorphism{}).
@@ -109,7 +109,7 @@ func (suite *OpenApiTestSuite) Setup(specs ...any) *context.Context {
 	return ctx
 }
 
-func (suite *OpenApiTestSuite) SetupTest() {
+func (suite *OpenAPITestSuite) SetupTest() {
 	suite.openapi = openapi.Feature(&openapi3.T{
 		Info: &openapi3.Info{
 			Title:       "Team Api",
@@ -134,16 +134,16 @@ func (suite *OpenApiTestSuite) SetupTest() {
 		Specs(&api.GoPolymorphism{}).
 		Context()
 	suite.ctx = ctx
-	suite.srv = httptest.NewServer(httpsrv.Api(suite.ctx))
+	suite.srv = httptest.NewServer(httpsrv.API(suite.ctx))
 }
 
-func (suite *OpenApiTestSuite) TearDownTest() {
+func (suite *OpenAPITestSuite) TearDownTest() {
 	suite.srv.CloseClientConnections()
 	suite.srv.Close()
 	suite.ctx.End(nil)
 }
 
-func (suite *OpenApiTestSuite) TestOpenApi() {
+func (suite *OpenAPITestSuite) TestOpenApi() {
 	suite.Run("Generates OpenApi", func() {
 		docs := suite.openapi.Docs()
 		// The framework's types, and those of this test as the application.
@@ -154,5 +154,5 @@ func (suite *OpenApiTestSuite) TestOpenApi() {
 }
 
 func TestOpenApiTestSuite(t *testing.T) {
-	suite.Run(t, new(OpenApiTestSuite))
+	suite.Run(t, new(OpenAPITestSuite))
 }

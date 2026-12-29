@@ -70,9 +70,9 @@ func Use(
 	}
 }
 
-// Api builds an http.Handler for processing polymorphic api calls
+// API builds an http.Handler for processing polymorphic api calls
 // through a Middleware pipeline.
-func Api(
+func API(
 	ctx *context.Context,
 	middleware ...any,
 ) http.Handler {
@@ -278,7 +278,7 @@ func (a *resHandler[H]) serve(
 		c = miruken.BuildUp(c, provides.With(opts...))
 	}
 	handler, ph, ok, err := miruken.ResolveKey[H](c, a.typ)
-	if !(ok && err == nil) {
+	if !ok || err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	} else if ph != nil {

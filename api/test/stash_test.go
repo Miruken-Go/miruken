@@ -30,7 +30,7 @@ type (
 	}
 
 	CancelOrder struct {
-		orderId int
+		orderID int
 	}
 
 	CancelOrderFilter struct{}
@@ -43,13 +43,13 @@ func (c *CancelOrderFilter) Order() int {
 }
 
 func (c *CancelOrderFilter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
-	provider miruken.FilterProvider,
+	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	cancel := ctx.Callback.Source().(*CancelOrder)
-	order := &Order{cancel.orderId, OrderCreated}
+	order := &Order{cancel.orderID, OrderCreated}
 	if err := api.StashPut(ctx, order); err != nil {
 		return next.Fail(err)
 	}
@@ -60,7 +60,7 @@ func (o *OrderHandler) Cancel(
 	_ *struct {
 		handles.It
 		CancelOrderFilter
-	}, cancel *CancelOrder,
+	}, _ *CancelOrder,
 	order *Order,
 ) (*Order, error) {
 	order.status = OrderCanceled

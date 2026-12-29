@@ -27,7 +27,7 @@ type (
 func AddHeader(key, value string) httpsrv.Middleware {
 	return httpsrv.MiddlewareFunc(func(
 		w http.ResponseWriter,
-		r *http.Request,
+		_ *http.Request,
 		h miruken.Handler,
 		n func(miruken.Handler),
 	) {
@@ -43,7 +43,7 @@ func (l *Logger) Constructor(
 }
 
 func (l *Logger) ServeHTTP(
-	w http.ResponseWriter,
+	_ http.ResponseWriter,
 	r *http.Request,
 	h miruken.Handler,
 	n func(miruken.Handler),
@@ -53,7 +53,7 @@ func (l *Logger) ServeHTTP(
 }
 
 func (l LoggerDyn) Log(
-	w http.ResponseWriter,
+	_ http.ResponseWriter,
 	r *http.Request,
 	h miruken.Handler,
 	n func(miruken.Handler),
@@ -87,11 +87,11 @@ func (suite *PipelineTestSuite) Setup(specs ...any) *context.Context {
 func (suite *PipelineTestSuite) TestPipeline() {
 	suite.Run("Empty", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, composer miruken.Handler) {
+			func(w http.ResponseWriter, _ *http.Request, _ miruken.Handler) {
 				_, _ = fmt.Fprint(w, "Hello")
 			},
 		)
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -102,11 +102,11 @@ func (suite *PipelineTestSuite) TestPipeline() {
 
 	suite.Run("Middleware", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, composer miruken.Handler) {
+			func(w http.ResponseWriter, _ *http.Request, _ miruken.Handler) {
 				_, _ = fmt.Fprint(w, "Hello")
 			}, &Logger{logr.Discard()},
 		)
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -117,11 +117,11 @@ func (suite *PipelineTestSuite) TestPipeline() {
 
 	suite.Run("Function", func() {
 		handler := httpsrv.Use(suite.Setup(),
-			func(w http.ResponseWriter, r *http.Request, composer miruken.Handler) {
+			func(w http.ResponseWriter, _ *http.Request, _ miruken.Handler) {
 				_, _ = fmt.Fprint(w, "Hello")
 			}, AddHeader("X-Test", "World"),
 		)
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -134,11 +134,11 @@ func (suite *PipelineTestSuite) TestPipeline() {
 	suite.Run("Resolve", func() {
 		suite.Run("Middleware", func() {
 			handler := httpsrv.Use(suite.Setup(&Logger{}),
-				func(w http.ResponseWriter, r *http.Request, composer miruken.Handler) {
+				func(w http.ResponseWriter, _ *http.Request, _ miruken.Handler) {
 					_, _ = fmt.Fprint(w, "Hello")
 				}, httpsrv.M[*Logger](),
 			)
-			req := httptest.NewRequest("GET", "http://hello.com", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -149,11 +149,11 @@ func (suite *PipelineTestSuite) TestPipeline() {
 
 		suite.Run("Dynamic", func() {
 			handler := httpsrv.Use(suite.Setup(LoggerDyn{}),
-				func(w http.ResponseWriter, r *http.Request, composer miruken.Handler) {
+				func(w http.ResponseWriter, _ *http.Request, _ miruken.Handler) {
 					_, _ = fmt.Fprint(w, "Hello")
 				}, httpsrv.M[LoggerDyn](),
 			)
-			req := httptest.NewRequest("GET", "http://hello.com", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -165,12 +165,12 @@ func (suite *PipelineTestSuite) TestPipeline() {
 
 	suite.Run("Pipe", func() {
 		handler := httpsrv.Use(suite.Setup(LoggerDyn{}),
-			func(w http.ResponseWriter, r *http.Request, composer miruken.Handler) {
+			func(w http.ResponseWriter, _ *http.Request, _ miruken.Handler) {
 				_, _ = fmt.Fprint(w, "Hello")
 			}, httpsrv.M[LoggerDyn](),
 			AddHeader("X-Test", "Goodbye"),
 		)
-		req := httptest.NewRequest("GET", "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()

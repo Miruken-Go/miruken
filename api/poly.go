@@ -27,9 +27,9 @@ type (
 	// GoPolymorphism provides type information using GO types names.
 	GoPolymorphism struct{}
 
-	// UnknownTypeIdError reports an invalid type discriminator.
-	UnknownTypeIdError struct {
-		TypeId string
+	// UnknownTypeIDError reports an invalid type discriminator.
+	UnknownTypeIDError struct {
+		TypeID string
 		Cause  error
 	}
 
@@ -65,7 +65,7 @@ var (
 func (m *GoPolymorphism) TypeInfo(
 	_ *struct {
 		maps.Format `to:"type:info"`
-	  }, it *maps.It,
+	}, it *maps.It,
 ) (TypeFieldInfo, error) {
 	val := reflect.TypeOf(it.Source()).String()
 	val = strings.TrimPrefix(val, "*")
@@ -112,7 +112,7 @@ func (m *GoPolymorphism) Static(
 		_ creates.It `key:"[]float64"`
 		_ creates.It `key:"[]string"`
 		_ creates.It `key:"[]interface {}"`
-	  }, create *creates.It,
+	}, create *creates.It,
 ) any {
 	if key, ok := create.Key().(string); ok {
 		if proto, ok := staticTypeMap[key]; ok {
@@ -162,11 +162,11 @@ func (m *GoPolymorphism) Dynamic(
 	return nil
 }
 
-func (e *UnknownTypeIdError) Error() string {
-	return fmt.Sprintf("unknown type id %q: %s", e.TypeId, e.Cause.Error())
+func (e *UnknownTypeIDError) Error() string {
+	return fmt.Sprintf("unknown type id %q: %s", e.TypeID, e.Cause.Error())
 }
 
-func (e *UnknownTypeIdError) Unwrap() error {
+func (e *UnknownTypeIDError) Unwrap() error {
 	return e.Cause
 }
 

@@ -29,7 +29,7 @@ type (
 
 	// RouteReply holds the responses for a route.
 	RouteReply struct {
-		Uri       string
+		URI       string
 		Responses []any
 	}
 
@@ -79,9 +79,9 @@ func (r *Routes) AppliesTo(
 }
 
 func (r *Routes) Filters(
-	binding  miruken.Binding,
-	callback any,
-	composer miruken.Handler,
+	_ miruken.Binding,
+	_ any,
+	_ miruken.Handler,
 ) ([]miruken.Filter, error) {
 	return routesFilterSlice, nil
 }
@@ -108,7 +108,7 @@ func (p *PassThroughRouter) Pass(
 		handles.It
 		miruken.SkipFilters
 		Routes `scheme:"pass-through"`
-	  }, routed Routed,
+	}, routed Routed,
 	composer miruken.Handler,
 ) (any, miruken.HandleResult) {
 	if r, pr, err := Send[any](composer, routed.Message); err != nil {
@@ -127,9 +127,9 @@ func (r routesFilter) Order() int {
 }
 
 func (r routesFilter) Next(
-	self     miruken.Filter,
-	next     miruken.Next,
-	ctx      miruken.HandleContext,
+	_ miruken.Filter,
+	next miruken.Next,
+	ctx miruken.HandleContext,
 	provider miruken.FilterProvider,
 ) (out []any, po *promise.Promise[[]any], err error) {
 	if routes, ok := provider.(*Routes); ok {
@@ -210,7 +210,7 @@ func (b *batchRouter) CompleteBatch(
 }
 
 func (b *batchRouter) batch(
-	routed  Routed,
+	routed Routed,
 	publish bool,
 ) *promise.Promise[any] {
 	route := routed.Route

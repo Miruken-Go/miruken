@@ -21,8 +21,8 @@ type (
 // Composition
 
 func (c *Composition) Dispatch(
-	handler  any,
-	greedy   bool,
+	handler any,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	if cb := c.callback; cb != nil {
@@ -58,7 +58,7 @@ func isComposition(callback any) bool {
 
 func (c *CompositionScope) Handle(
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	if composer == nil {

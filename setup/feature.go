@@ -16,7 +16,6 @@ func (f FeatureFunc) Install(b *Builder) error {
 	return f(b)
 }
 
-
 // featureSet
 
 func (f *featureSet) DependsOn() []Feature {
@@ -26,7 +25,6 @@ func (f *featureSet) DependsOn() []Feature {
 func (f *featureSet) Install(*Builder) error {
 	return nil
 }
-
 
 // FeatureSet combines one or more Feature's into a single logical Feature.
 func FeatureSet(features ...Feature) Feature {

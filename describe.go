@@ -719,8 +719,8 @@ type CurrentHandlerRuntimeFactoryProvider struct {
 
 func (f *CurrentHandlerRuntimeFactoryProvider) Handle(
 	callback any,
-	greedy bool,
-	composer Handler,
+	_ bool,
+	_ Handler,
 ) HandleResult {
 	callback, _ = unwrapComposition(callback)
 	if get, ok := callback.(*CurrentHandlerRuntimeFactoryProvider); ok {

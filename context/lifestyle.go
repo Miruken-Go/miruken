@@ -108,7 +108,7 @@ func (s *Scoped) InitLifestyle(binding miruken.Binding) error {
 // scoped
 
 func (s *scoped) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
 	provider miruken.FilterProvider,
@@ -151,7 +151,7 @@ func (s *scoped) Next(
 }
 
 func (s *scoped) detach(
-	contextual Contextual,
+	_ Contextual,
 	ctx *Context,
 ) bool {
 	// Load under the lock so an entry stored concurrently is not lost.
@@ -181,7 +181,7 @@ func (s *scoped) removeContext(context *Context) {
 // scopedCovar
 
 func (s *scopedCovar) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
 	provider miruken.FilterProvider,

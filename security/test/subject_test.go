@@ -10,11 +10,11 @@ import (
 )
 
 type (
-	UserId   int
+	UserID   int
 	Password string
 )
 
-func (u UserId) Name() string {
+func (u UserID) Name() string {
 	return strconv.Itoa(int(u))
 }
 
@@ -29,7 +29,7 @@ func (suite *SubjectTestSuite) TestSubject() {
 	})
 
 	suite.Run("NewWithPrincipals", func() {
-		ps := []security.Principal{UserId(2), principal.Group("Users"),
+		ps := []security.Principal{UserID(2), principal.Group("Users"),
 			principal.Role("Billing")}
 		sub := security.NewSubject(security.WithPrincipals(ps...))
 		suite.NotNil(sub)
@@ -37,7 +37,7 @@ func (suite *SubjectTestSuite) TestSubject() {
 	})
 
 	suite.Run("AddPrincipals", func() {
-		ps := []security.Principal{UserId(2), principal.Group("Users"),
+		ps := []security.Principal{UserID(2), principal.Group("Users"),
 			principal.Role("Billing")}
 		sub := security.NewSubject()
 		sub.AddPrincipals(ps...)
@@ -45,7 +45,7 @@ func (suite *SubjectTestSuite) TestSubject() {
 	})
 
 	suite.Run("DistinctPrincipals", func() {
-		ps := []security.Principal{UserId(2), principal.Group("Users"),
+		ps := []security.Principal{UserID(2), principal.Group("Users"),
 			principal.Role("Billing")}
 		sub := security.NewSubject(security.WithPrincipals(ps...))
 		suite.Len(sub.Principals(), 3)
@@ -56,12 +56,12 @@ func (suite *SubjectTestSuite) TestSubject() {
 	})
 
 	suite.Run("RemovePrincipals", func() {
-		ps := []security.Principal{UserId(2), principal.Group("Users"),
+		ps := []security.Principal{UserID(2), principal.Group("Users"),
 			principal.Role("Billing")}
 		sub := security.NewSubject(security.WithPrincipals(ps...))
 		sub.RemovePrincipals(principal.Role("Billing"))
 		suite.Len(sub.Principals(), 2)
-		suite.ElementsMatch([]any{UserId(2), principal.Group("Users")}, sub.Principals())
+		suite.ElementsMatch([]any{UserID(2), principal.Group("Users")}, sub.Principals())
 	})
 
 	suite.Run("NewWithCredentials", func() {

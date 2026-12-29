@@ -26,14 +26,14 @@ type (
 // initializer
 
 func (i *initializer) Order() int {
-	return FilterStageCreation-1100
+	return FilterStageCreation - 1100
 }
 
 func (i *initializer) Next(
-	self     Filter,
-	next     Next,
-	ctx      HandleContext,
-	provider FilterProvider,
+	_ Filter,
+	next Next,
+	ctx HandleContext,
+	_ FilterProvider,
 ) (out []any, pout *promise.Promise[[]any], err error) {
 	// Receiver is always created synchronously
 	if out, _, err = next.Pipe(); err == nil && len(out) > 0 {
@@ -47,7 +47,7 @@ func (i *initializer) Next(
 }
 
 func (i *initializer) construct(
-	ctx  HandleContext,
+	ctx HandleContext,
 	recv any,
 ) (*promise.Promise[[]any], error) {
 	ctx.Handler = recv

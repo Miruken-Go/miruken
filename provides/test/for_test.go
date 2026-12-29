@@ -17,95 +17,95 @@ type (
 		Work() string
 	}
 
-	ApiClient struct {
+	APIClient struct {
 		Name string
 	}
 
-	ApiClientRetry struct {
-		*ApiClient
+	APIClientRetry struct {
+		*APIClient
 	}
 
-	ApiService struct {
-		client *ApiClient
+	APIService struct {
+		client *APIClient
 	}
 
-	ApiService1 struct {
-		client *ApiClient
+	APIService1 struct {
+		client *APIClient
 	}
 
-	ApiService2 struct {
-		client *ApiClient
+	APIService2 struct {
+		client *APIClient
 	}
 
-	ApiService3 struct {
-		client *ApiClientRetry
+	APIService3 struct {
+		client *APIClientRetry
 	}
 
-	ApiCluster struct {
+	APICluster struct {
 		workers []Worker
 	}
 
-	ApiProvider struct {
-		def     ApiClient
-		client1 ApiClient
-		client2 ApiClient
-		client3 ApiClient
+	APIProvider struct {
+		def     APIClient
+		client1 APIClient
+		client2 APIClient
+		client3 APIClient
 	}
 )
 
 // ApiClientRetry
 
-func (s *ApiClientRetry) Constructor(
-	client *ApiClient,
+func (s *APIClientRetry) Constructor(
+	client *APIClient,
 ) {
-	s.ApiClient = client
+	s.APIClient = client
 }
 
 // ApiService
 
-func (s *ApiService) Constructor(
-	client *ApiClient,
+func (s *APIService) Constructor(
+	client *APIClient,
 ) {
 	s.client = client
 }
 
-func (s *ApiService) Work() string {
+func (s *APIService) Work() string {
 	return s.client.Name + " for ApiService"
 }
 
 // ApiService1
 
-func (s *ApiService1) Constructor(client *ApiClient) {
+func (s *APIService1) Constructor(client *APIClient) {
 	s.client = client
 }
 
-func (s *ApiService1) Work() string {
+func (s *APIService1) Work() string {
 	return s.client.Name + " for ApiService1"
 }
 
 // ApiService2
 
-func (s *ApiService2) Constructor(client *ApiClient) {
+func (s *APIService2) Constructor(client *APIClient) {
 	s.client = client
 }
 
-func (s *ApiService2) Work() string {
+func (s *APIService2) Work() string {
 	return s.client.Name + " for ApiService2"
 }
 
 // ApiService3
 
-func (s *ApiService3) Work() string {
+func (s *APIService3) Work() string {
 	return s.client.Name + " for ApiService3"
 }
 
 // ApiCluster
 
-func (c *ApiCluster) Constructor(workers []Worker) {
+func (c *APICluster) Constructor(workers []Worker) {
 	c.workers = workers
 }
 
-func (c *ApiCluster) Work() string {
+func (c *APICluster) Work() string {
 	if len(c.workers) == 0 {
 		return ""
 	}
@@ -115,52 +115,52 @@ func (c *ApiCluster) Work() string {
 
 // ApiProvider
 
-func (p *ApiProvider) Constructor() {
-	p.def = ApiClient{"default"}
-	p.client1 = ApiClient{"Client1"}
-	p.client2 = ApiClient{"Client2"}
-	p.client3 = ApiClient{"Client3"}
+func (p *APIProvider) Constructor() {
+	p.def = APIClient{"default"}
+	p.client1 = APIClient{"Client1"}
+	p.client2 = APIClient{"Client2"}
+	p.client3 = APIClient{"Client3"}
 }
 
-func (p *ApiProvider) ClientForService1(
+func (p *APIProvider) ClientForService1(
 	_ *struct {
 		provides.It
-		provides.For[ApiService1]
+		provides.For[APIService1]
 	},
-) *ApiClient {
+) *APIClient {
 	return &p.client1
 }
 
-func (p *ApiProvider) ClientForService2(
+func (p *APIProvider) ClientForService2(
 	_ *struct {
 		provides.It
-		provides.For[ApiService2]
+		provides.For[APIService2]
 	},
-) *ApiClient {
+) *APIClient {
 	return &p.client2
 }
 
-func (p *ApiProvider) ClientForService3(
+func (p *APIProvider) ClientForService3(
 	_ *struct {
 		provides.It
-		provides.ForGraph[ApiService3]
+		provides.ForGraph[APIService3]
 	},
-) *ApiClient {
+) *APIClient {
 	return &p.client3
 }
 
 // Methods in GO are sorted in lexicographic order and registered
 // in that order, so we prefix with Z to ensure it is last.
-func (p *ApiProvider) ZDefaultClient(
+func (p *APIProvider) ZDefaultClient(
 	_ *provides.It,
-) *ApiClient {
+) *APIClient {
 	return &p.def
 }
 
-func (p *ApiProvider) ApiService3(
-	_ *provides.It, client *ApiClientRetry,
-) *ApiService3 {
-	return &ApiService3{client: client}
+func (p *APIProvider) APIService3(
+	_ *provides.It, client *APIClientRetry,
+) *APIService3 {
+	return &APIService3{client: client}
 }
 
 type ForTestSuite struct {
@@ -170,12 +170,12 @@ type ForTestSuite struct {
 
 func (suite *ForTestSuite) SetupTest() {
 	suite.specs = []any{
-		&ApiClientRetry{},
-		&ApiService{},
-		&ApiService1{},
-		&ApiService2{},
-		&ApiCluster{},
-		&ApiProvider{},
+		&APIClientRetry{},
+		&APIService{},
+		&APIService1{},
+		&APIService2{},
+		&APICluster{},
+		&APIProvider{},
 	}
 }
 
@@ -189,7 +189,7 @@ func (suite *ForTestSuite) Setup(specs ...any) (*context.Context, error) {
 func (suite *ForTestSuite) TestFor() {
 	suite.Run("Default", func() {
 		handler, _ := suite.Setup()
-		svc1, _, ok, err := miruken.Resolve[*ApiService](handler)
+		svc1, _, ok, err := miruken.Resolve[*APIService](handler)
 		suite.True(ok)
 		suite.Nil(err)
 		suite.NotNil(svc1)
@@ -198,13 +198,13 @@ func (suite *ForTestSuite) TestFor() {
 
 	suite.Run("Constructor", func() {
 		handler, _ := suite.Setup()
-		svc1, _, ok, err := miruken.Resolve[*ApiService1](handler)
+		svc1, _, ok, err := miruken.Resolve[*APIService1](handler)
 		suite.True(ok)
 		suite.Nil(err)
 		suite.NotNil(svc1)
 		suite.Equal("Client1 for ApiService1", svc1.Work())
 
-		svc2, _, ok, err := miruken.Resolve[*ApiService2](handler)
+		svc2, _, ok, err := miruken.Resolve[*APIService2](handler)
 		suite.True(ok)
 		suite.Nil(err)
 		suite.NotNil(svc2)
@@ -213,7 +213,7 @@ func (suite *ForTestSuite) TestFor() {
 
 	suite.Run("Method", func() {
 		handler, _ := suite.Setup()
-		svc3, _, ok, err := miruken.Resolve[*ApiService3](handler)
+		svc3, _, ok, err := miruken.Resolve[*APIService3](handler)
 		suite.True(ok)
 		suite.Nil(err)
 		suite.NotNil(svc3)
@@ -221,7 +221,7 @@ func (suite *ForTestSuite) TestFor() {
 	})
 
 	suite.Run("Interface", func() {
-		handler, _ := suite.Setup(&ApiService2{}, &ApiProvider{})
+		handler, _ := suite.Setup(&APIService2{}, &APIProvider{})
 		wkr, _, ok, err := miruken.Resolve[Worker](handler)
 		suite.True(ok)
 		suite.Nil(err)
@@ -231,7 +231,7 @@ func (suite *ForTestSuite) TestFor() {
 
 	suite.Run("Hierarchy", func() {
 		handler, _ := suite.Setup()
-		cluster, _, ok, err := miruken.Resolve[*ApiCluster](handler)
+		cluster, _, ok, err := miruken.Resolve[*APICluster](handler)
 		suite.True(ok)
 		suite.Nil(err)
 		suite.NotNil(cluster)

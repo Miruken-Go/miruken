@@ -17,14 +17,14 @@ import (
 
 type (
 	Reservation struct {
-		Id       uuid.UUID
+		ID       uuid.UUID
 		FlightNo string
 	}
 
 	SeatReservation struct {
-		ReservationId uuid.UUID
+		ReservationID uuid.UUID
 		FlightNo      string
-		SeatId        uuid.UUID
+		SeatID        uuid.UUID
 	}
 
 	ReserveSeats struct {
@@ -33,21 +33,21 @@ type (
 	}
 
 	SeatReserved struct {
-		ReservationId uuid.UUID
+		ReservationID uuid.UUID
 		FlightNo      string
-		SeatId        uuid.UUID
+		SeatID        uuid.UUID
 	}
 
 	ChangeReservedSeat struct {
-		ReservationId uuid.UUID
-		OldSeatId     uuid.UUID
-		NewSeatId     uuid.UUID
+		ReservationID uuid.UUID
+		OldSeatID     uuid.UUID
+		NewSeatID     uuid.UUID
 	}
 
 	ReservedSeatChanged struct {
-		ReservationId uuid.UUID
-		OldSeatId     uuid.UUID
-		NewSeatId     uuid.UUID
+		ReservationID uuid.UUID
+		OldSeatID     uuid.UUID
+		NewSeatID     uuid.UUID
 	}
 
 	ReservationHandler struct {
@@ -66,18 +66,18 @@ func (r *ReservationHandler) Constructor() {
 func (r *ReservationHandler) Reserve(
 	_ *handles.It, reserve ReserveSeats,
 ) (Reservation, *cascade.Messages) {
-	reservationId := uuid.New()
+	reservationID := uuid.New()
 	reservation := Reservation{
-		Id:       reservationId,
+		ID:       reservationID,
 		FlightNo: reserve.FlightNo,
 	}
-	r.res[reservationId] = &reservation
+	r.res[reservationID] = &reservation
 	seats := make([]any, reserve.Count)
 	for i := range reserve.Count {
 		seats[i] = SeatReserved{
-			ReservationId: reservationId,
+			ReservationID: reservationID,
 			FlightNo:      reserve.FlightNo,
-			SeatId:        uuid.New(),
+			SeatID:        uuid.New(),
 		}
 	}
 	return reservation, cascade.Post(seats...)
@@ -86,16 +86,12 @@ func (r *ReservationHandler) Reserve(
 func (r *ReservationHandler) ChangeReservedSeat(
 	_ *handles.It, change ChangeReservedSeat,
 ) (*promise.Promise[struct{}], *cascade.Messages) {
-	if _, ok := r.res[change.ReservationId]; !ok {
+	if _, ok := r.res[change.ReservationID]; !ok {
 		return promise.Reject[struct{}](
 			errors.New("reservation not found")), nil
 	}
 	return promise.Empty(),
-		cascade.Publish(ReservedSeatChanged{
-			ReservationId: change.ReservationId,
-			OldSeatId:     change.OldSeatId,
-			NewSeatId:     change.NewSeatId,
-		})
+		cascade.Publish(ReservedSeatChanged(change))
 }
 
 func (s *SeatInventory) Constructor() {
@@ -103,9 +99,9 @@ func (s *SeatInventory) Constructor() {
 }
 
 func (s *SeatInventory) Get(
-	reservationId uuid.UUID,
+	reservationID uuid.UUID,
 ) ([]SeatReservation, error) {
-	if flight, ok := s.seats[reservationId]; ok {
+	if flight, ok := s.seats[reservationID]; ok {
 		return flight, nil
 	}
 	return nil, errors.New("flight not found")
@@ -114,13 +110,13 @@ func (s *SeatInventory) Get(
 func (s *SeatInventory) Reserved(
 	_ *handles.It, reserved SeatReserved,
 ) error {
-	resId := reserved.ReservationId
-	if seats, ok := s.seats[resId]; ok {
-		s.seats[resId] = append(seats,
-			SeatReservation{resId, reserved.FlightNo, reserved.SeatId})
+	resID := reserved.ReservationID
+	if seats, ok := s.seats[resID]; ok {
+		s.seats[resID] = append(seats,
+			SeatReservation{resID, reserved.FlightNo, reserved.SeatID})
 	} else {
-		s.seats[resId] = []SeatReservation{
-			{resId, reserved.FlightNo, reserved.SeatId}}
+		s.seats[resID] = []SeatReservation{
+			{resID, reserved.FlightNo, reserved.SeatID}}
 	}
 	return nil
 }
@@ -128,11 +124,11 @@ func (s *SeatInventory) Reserved(
 func (s *SeatInventory) Changed(
 	_ *handles.It, changed ReservedSeatChanged,
 ) *promise.Promise[struct{}] {
-	resId := changed.ReservationId
-	if seats, ok := s.seats[resId]; ok {
+	resID := changed.ReservationID
+	if seats, ok := s.seats[resID]; ok {
 		for i, s := range seats {
-			if s.SeatId == changed.OldSeatId {
-				seats[i].SeatId = changed.NewSeatId
+			if s.SeatID == changed.OldSeatID {
+				seats[i].SeatID = changed.NewSeatID
 				break
 			}
 		}
@@ -173,13 +169,13 @@ func (suite *CascadeTestSuite) TestCascade() {
 		suite.True(ok)
 		suite.Nil(err)
 		suite.NotNil(inventory)
-		seats, err := inventory.Get(reservation.Id)
+		seats, err := inventory.Get(reservation.ID)
 		suite.Nil(err)
 		suite.Len(seats, 5)
 
 		for _, seat := range seats {
 			suite.Equal("UA 123", seat.FlightNo)
-			suite.Equal(reservation.Id, seat.ReservationId)
+			suite.Equal(reservation.ID, seat.ReservationID)
 		}
 	})
 
@@ -194,23 +190,23 @@ func (suite *CascadeTestSuite) TestCascade() {
 		suite.NotNil(reservation)
 
 		inventory, _, _, err := provides.Type[*SeatInventory](handler)
-		seats, err := inventory.Get(reservation.Id)
+		seats, err := inventory.Get(reservation.ID)
 
-		newSeatId := uuid.New()
+		newSeatID := uuid.New()
 		pc, err := api.Post(handler,
 			ChangeReservedSeat{
-				ReservationId: reservation.Id,
-				OldSeatId:     seats[0].SeatId,
-				NewSeatId:     newSeatId,
+				ReservationID: reservation.ID,
+				OldSeatID:     seats[0].SeatID,
+				NewSeatID:     newSeatID,
 			})
 		suite.Nil(err)
 		suite.NotNil(pc)
 		_, err = pc.Await()
 		suite.Nil(err)
 
-		seats, err = inventory.Get(reservation.Id)
+		seats, err = inventory.Get(reservation.ID)
 		suite.Nil(err)
-		suite.Equal(newSeatId, seats[0].SeatId)
+		suite.Equal(newSeatID, seats[0].SeatID)
 	})
 }
 

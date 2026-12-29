@@ -47,7 +47,7 @@ func (e *EmailHandler) ConfirmSend(
 }
 
 func (e *EmailHandler) FailSend(
-	_ *handles.It, fail FailSend,
+	_ *handles.It, _ FailSend,
 ) any {
 	panic("can't send message")
 }
@@ -84,7 +84,7 @@ func (e *EmailBatcher) ConfirmSend(
 }
 
 func (e *EmailBatcher) FailConfirm(
-	_ *handles.It, fail FailConfirm,
+	_ *handles.It, _ FailConfirm,
 ) *promise.Promise[any] {
 	d := promise.Defer[any]()
 	e.resolves = append(e.resolves, func() {
@@ -239,7 +239,7 @@ func (suite *BatchTestSuite) TestBatch() {
 			_, pr, err := api.Send[string](batch, ConfirmSend("hello"))
 			suite.Nil(err)
 			suite.NotNil(pr)
-			return promise.Then(pr, func(res string) any {
+			return promise.Then(pr, func(_ string) any {
 				r1, pr1, err1 := api.Send[string](batch, ConfirmSend("hello"))
 				suite.Nil(err)
 				suite.NotNil(pr)

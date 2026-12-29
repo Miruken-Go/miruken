@@ -55,7 +55,6 @@ func Find[T security.Principal](subject security.Subject) []T {
 	)
 }
 
-
 func Parse[T StringPrincipal](val any) []security.Principal {
 	switch name := val.(type) {
 	case string:

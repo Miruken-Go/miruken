@@ -11,8 +11,8 @@ var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) err
 		&BadFormatter{},
 		&GetWeather{},
 		&Logger{},
-		&TeamApiConsumer{},
-		&TeamApiHandler{},
+		&TeamAPIConsumer{},
+		&TeamAPIHandler{},
 		&WeatherOptions{},
 	)
 	return nil

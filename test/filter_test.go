@@ -84,10 +84,10 @@ func (n *NullFilter) Order() int {
 }
 
 func (n *NullFilter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
-	provider miruken.FilterProvider,
+	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	if captured := extractCaptured(ctx.Callback); captured != nil {
 		captured.AddFilters(n)
@@ -118,10 +118,10 @@ func (e *ExceptionFilter) Order() int {
 }
 
 func (e *ExceptionFilter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
-	provider miruken.FilterProvider,
+	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	captured := extractCaptured(ctx.Callback)
 	if captured != nil {
@@ -141,10 +141,10 @@ func (a *AbortFilter) Order() int {
 }
 
 func (a *AbortFilter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
-	provider miruken.FilterProvider,
+	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	if captured := extractCaptured(ctx.Callback); captured == nil || captured.Handled() > 99 {
 		return next.Abort()
@@ -210,10 +210,10 @@ func (h FilteringHandler) HandleStuff(
 }
 
 func (h FilteringHandler) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
 	ctx miruken.HandleContext,
-	provider miruken.FilterProvider,
+	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	if bar, ok := ctx.Callback.Source().(*BarC); ok {
 		bar.AddFilters(h)
@@ -333,7 +333,7 @@ func (b BadHandler) HandleBar(
 		handles.It
 		LogFilter
 	},
-	bar *BarC,
+	_ *BarC,
 ) {
 }
 

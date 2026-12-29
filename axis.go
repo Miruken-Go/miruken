@@ -5,9 +5,9 @@ type (
 	HandlerAxis interface {
 		Handler
 		HandleAxis(
-			axis     TraversingAxis,
+			axis TraversingAxis,
 			callback any,
-			greedy   bool,
+			greedy bool,
 			composer Handler,
 		) HandleResult
 	}
@@ -21,7 +21,7 @@ type (
 
 func (a *axisScope) Handle(
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	if composer == nil {
@@ -30,7 +30,7 @@ func (a *axisScope) Handle(
 	if isComposition(callback) {
 		return a.HandlerAxis.Handle(callback, greedy, composer)
 	}
-	return a.HandlerAxis.HandleAxis(a.axis, callback, greedy, composer)
+	return a.HandleAxis(a.axis, callback, greedy, composer)
 }
 
 func Axis(axis TraversingAxis) BuilderFunc {

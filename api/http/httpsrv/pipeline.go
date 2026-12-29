@@ -226,7 +226,7 @@ func (a *resMiddleware) ServeHTTP(
 		h = miruken.BuildUp(h, provides.With(opts...))
 	}
 	middleware, pm, ok, err := miruken.ResolveKey[Middleware](h, a.typ)
-	if !(ok && err == nil) {
+	if !ok || err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	} else if pm != nil {
@@ -248,7 +248,7 @@ func (a *dynMiddleware) ServeHTTP(
 		h = miruken.BuildUp(h, provides.With(opts...))
 	}
 	middleware, pm, ok, err := miruken.ResolveKey[any](h, a.typ)
-	if !(ok && err == nil) {
+	if !ok || err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	} else if pm != nil {

@@ -11,7 +11,7 @@ type provider struct {
 
 func (p *provider) Handle(
 	callback any,
-	greedy   bool,
+	_ bool,
 	composer Handler,
 ) HandleResult {
 	callback, _ = unwrapComposition(callback)

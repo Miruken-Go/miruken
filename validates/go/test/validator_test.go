@@ -21,7 +21,7 @@ type Address struct {
 
 // User contains user information.
 type User struct {
-	Id       int
+	ID       int
 	Name     string `valid:"required"`
 	Email    string `valid:"required,email"`
 	Password string `valid:"required"`
@@ -37,15 +37,15 @@ type CreateUser struct {
 
 // UserHandler handles User commands.
 type UserHandler struct {
-	userId int
+	userID int
 }
 
 func (u *UserHandler) CreateUser(
 	_ *handles.It, create *CreateUser,
 ) User {
 	user := create.User
-	u.userId++
-	user.Id = u.userId
+	u.userID++
+	user.ID = u.userID
 	return user
 }
 
@@ -83,7 +83,7 @@ func (suite *ValidatorTestSuite) TestValidator() {
 			},
 		}
 		if user, _, err := handles.Request[User](suite.handler, &create); err == nil {
-			suite.Equal(1, user.Id)
+			suite.Equal(1, user.ID)
 		} else {
 			suite.Fail("unexpected error", err.Error())
 		}

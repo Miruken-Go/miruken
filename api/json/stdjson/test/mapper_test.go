@@ -24,31 +24,31 @@ type (
 	PlayerMapper struct{}
 
 	PlayerData struct {
-		Id   int32
+		ID   int32
 		Name string
 	}
 
 	TeamData struct {
-		Id      int32
+		ID      int32
 		Name    string
 		Players []PlayerData
 	}
 
-	TypeIdMapper struct{}
+	TypeIDMapper struct{}
 )
 
 // PlayerMapper
 
-func (m *PlayerMapper) ToPlayerJson(
+func (m *PlayerMapper) ToPlayerJSON(
 	_ *struct {
 		maps.It
 		maps.Format `to:"application/json"`
 	}, data PlayerData,
 ) []byte {
-	return fmt.Appendf(nil, "{\"id\":%v,\"name\":%q}", data.Id, strings.ToUpper(data.Name))
+	return fmt.Appendf(nil, "{\"id\":%v,\"name\":%q}", data.ID, strings.ToUpper(data.Name))
 }
 
-func (m *TypeIdMapper) PlayerDotNet(
+func (m *TypeIDMapper) PlayerDotNet(
 	_ *struct {
 		maps.It
 		maps.Format `to:"type:info:dotnet"`
@@ -57,7 +57,7 @@ func (m *TypeIdMapper) PlayerDotNet(
 	return api.TypeFieldInfo{TypeField: "$type", TypeValue: "Player,TeamApi"}
 }
 
-func (m *TypeIdMapper) TeamDotNet(
+func (m *TypeIDMapper) TeamDotNet(
 	_ *struct {
 		maps.It
 		maps.Format `to:"type:info:dotnet"`
@@ -66,7 +66,7 @@ func (m *TypeIdMapper) TeamDotNet(
 	return api.TypeFieldInfo{TypeField: "$type", TypeValue: "Team,TeamApi"}
 }
 
-func (m *TypeIdMapper) CreateTeam(
+func (m *TypeIDMapper) CreateTeam(
 	_ *struct {
 		creates.It `key:"test.TeamData"`
 	},
@@ -74,11 +74,11 @@ func (m *TypeIdMapper) CreateTeam(
 	return new(TeamData)
 }
 
-type StdJsonTestSuite struct {
+type StdJSONTestSuite struct {
 	suite.Suite
 }
 
-func (suite *StdJsonTestSuite) Setup() *context.Context {
+func (suite *StdJSONTestSuite) Setup() *context.Context {
 	ctx, _ := setup.New(
 		TestFeature,
 		stdjson.Feature()).
@@ -87,7 +87,7 @@ func (suite *StdJsonTestSuite) Setup() *context.Context {
 	return ctx
 }
 
-func (suite *StdJsonTestSuite) TestJson() {
+func (suite *StdJSONTestSuite) TestJson() {
 	suite.Run("It", func() {
 		handler := suite.Setup()
 
@@ -110,31 +110,31 @@ func (suite *StdJsonTestSuite) TestJson() {
 					"John Smith",
 					23,
 				}
-				b, _, _, err := maps.Out[[]byte](handler, data, api.ToJson)
+				b, _, _, err := maps.Out[[]byte](handler, data, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"Name\":\"John Smith\",\"Age\":23}", string(b))
 			})
 
 			suite.Run("ToJsonBytesPrimitive", func() {
-				b, _, _, err := maps.Out[[]byte](handler, 12, api.ToJson)
+				b, _, _, err := maps.Out[[]byte](handler, 12, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("12", string(b))
 
-				b, _, _, err = maps.Out[[]byte](handler, "hello", api.ToJson)
+				b, _, _, err = maps.Out[[]byte](handler, "hello", api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("\"hello\"", string(b))
 			})
 
 			suite.Run("ToJsonBytesArray", func() {
-				b, _, _, err := maps.Out[[]byte](handler, []int{1, 2, 3}, api.ToJson)
+				b, _, _, err := maps.Out[[]byte](handler, []int{1, 2, 3}, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("[1,2,3]", string(b))
 
-				b, _, _, err = maps.Out[[]byte](handler, []string{"A", "B", "C"}, api.ToJson)
+				b, _, _, err = maps.Out[[]byte](handler, []string{"A", "B", "C"}, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("[\"A\",\"B\",\"C\"]", string(b))
 
-				b, _, _, err = maps.Out[[]byte](handler, []any{nil}, api.ToJson)
+				b, _, _, err = maps.Out[[]byte](handler, []any{nil}, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("[null]", string(b))
 			})
@@ -149,24 +149,24 @@ func (suite *StdJsonTestSuite) TestJson() {
 				}
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler, miruken.Options(stdjson.Options{Indent: "  "})),
-					data, api.ToJson)
+					data, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\n  \"Name\": \"Sarah Conner\",\n  \"Age\": 38\n}", string(b))
 			})
 
 			suite.Run("ToJsonBytesMap", func() {
 				data := map[string]any{
-					"Id":   2,
+					"ID":   2,
 					"Name": "George Best",
 				}
-				b, _, _, err := maps.Out[[]byte](handler, data, api.ToJson)
+				b, _, _, err := maps.Out[[]byte](handler, data, api.ToJSON)
 				suite.Nil(err)
-				suite.Equal("{\"Id\":2,\"Name\":\"George Best\"}", string(b))
+				suite.Equal("{\"ID\":2,\"Name\":\"George Best\"}", string(b))
 			})
 
 			suite.Run("ToJsonBytesTransformers", func() {
 				data := TeamData{
-					Id:   9,
+					ID:   9,
 					Name: "Breakaway",
 					Players: []PlayerData{
 						{1, "Sean Rose"},
@@ -176,14 +176,14 @@ func (suite *StdJsonTestSuite) TestJson() {
 				}
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler, stdjson.CamelCase),
-					data, api.ToJson)
+					data, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"id\":9,\"name\":\"Breakaway\",\"players\":[{\"id\":1,\"name\":\"Sean Rose\"},{\"id\":4,\"name\":\"Mark Kingston\"},{\"id\":8,\"name\":\"Michael Binder\"}]}", string(b))
 			})
 
 			suite.Run("ToJsonBytesTyped", func() {
 				data := TeamData{
-					Id:   9,
+					ID:   9,
 					Name: "Breakaway",
 					Players: []PlayerData{
 						{1, "Sean Rose"},
@@ -193,21 +193,21 @@ func (suite *StdJsonTestSuite) TestJson() {
 				}
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					data, api.ToJson)
+					data, api.ToJSON)
 				suite.Nil(err)
-				suite.Equal("{\"@type\":\"test.TeamData\",\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}", string(b))
+				suite.Equal("{\"@type\":\"test.TeamData\",\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Sean Rose\"},{\"ID\":4,\"Name\":\"Mark Kingston\"},{\"ID\":8,\"Name\":\"Michael Binder\"}]}", string(b))
 			})
 
 			suite.Run("ToJsonBytesTypedPrimitive", func() {
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					22, api.ToJson)
+					22, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("22", string(b))
 
 				b, _, _, err = maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					"World", api.ToJson)
+					"World", api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("\"World\"", string(b))
 			})
@@ -215,44 +215,44 @@ func (suite *StdJsonTestSuite) TestJson() {
 			suite.Run("ToJsonBytesTypedArray", func() {
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]int{2, 4, 6}, api.ToJson)
+					[]int{2, 4, 6}, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"@type\":\"[]int\",\"@values\":[2,4,6]}", string(b))
 
 				b, _, _, err = maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]string{"X", "Y", "Z"}, api.ToJson)
+					[]string{"X", "Y", "Z"}, api.ToJSON)
 				suite.Equal("{\"@type\":\"[]string\",\"@values\":[\"X\",\"Y\",\"Z\"]}", string(b))
 
 				b, _, _, err = maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]any{nil}, api.ToJson)
+					[]any{nil}, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"@type\":\"[]interface {}\",\"@values\":[null]}", string(b))
 
 				b, _, _, err = maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]TeamData{{Id: 9, Name: "Breakaway", Players: []PlayerData{
+					[]TeamData{{ID: 9, Name: "Breakaway", Players: []PlayerData{
 						{1, "Sean Rose"},
 						{4, "Mark Kingston"},
 						{8, "Michael Binder"},
 					},
-					}}, api.ToJson)
-				suite.Equal("{\"@type\":\"[]test.TeamData\",\"@values\":[{\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}]}", string(b))
+					}}, api.ToJSON)
+				suite.Equal("{\"@type\":\"[]test.TeamData\",\"@values\":[{\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Sean Rose\"},{\"ID\":4,\"Name\":\"Mark Kingston\"},{\"ID\":8,\"Name\":\"Michael Binder\"}]}]}", string(b))
 
 				b, _, _, err = maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]any{TeamData{Id: 9, Name: "Breakaway", Players: []PlayerData{
+					[]any{TeamData{ID: 9, Name: "Breakaway", Players: []PlayerData{
 						{1, "Sean Rose"},
 						{4, "Mark Kingston"},
 						{8, "Michael Binder"},
 					},
-					}}, api.ToJson)
-				suite.Equal("{\"@type\":\"[]interface {}\",\"@values\":[{\"@type\":\"test.TeamData\",\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}]}", string(b))
+					}}, api.ToJSON)
+				suite.Equal("{\"@type\":\"[]interface {}\",\"@values\":[{\"@type\":\"test.TeamData\",\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Sean Rose\"},{\"ID\":4,\"Name\":\"Mark Kingston\"},{\"ID\":8,\"Name\":\"Michael Binder\"}]}]}", string(b))
 
 				x := []int{1, 2}
 				y := []TeamData{{
-					Id:      1,
+					ID:      1,
 					Name:    "Craig",
 					Players: nil,
 				}}
@@ -262,7 +262,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 
 			suite.Run("ToJsonBytesTypedIndent", func() {
 				data := TeamData{
-					Id:   9,
+					ID:   9,
 					Name: "Breakaway",
 					Players: []PlayerData{
 						{1, "Sean Rose"},
@@ -274,14 +274,14 @@ func (suite *StdJsonTestSuite) TestJson() {
 					miruken.BuildUp(handler,
 						api.Polymorphic,
 						miruken.Options(stdjson.Options{Prefix: "abc", Indent: "def"})),
-					data, api.ToJson)
+					data, api.ToJSON)
 				suite.Nil(err)
-				suite.Equal("{\nabcdef\"@type\": \"test.TeamData\",\nabcdef\"Id\": 9,\nabcdef\"Name\": \"Breakaway\",\nabcdef\"Players\": [\nabcdefdef{\nabcdefdefdef\"Id\": 1,\nabcdefdefdef\"Name\": \"Sean Rose\"\nabcdefdef},\nabcdefdef{\nabcdefdefdef\"Id\": 4,\nabcdefdefdef\"Name\": \"Mark Kingston\"\nabcdefdef},\nabcdefdef{\nabcdefdefdef\"Id\": 8,\nabcdefdefdef\"Name\": \"Michael Binder\"\nabcdefdef}\nabcdef]\nabc}", string(b))
+				suite.Equal("{\nabcdef\"@type\": \"test.TeamData\",\nabcdef\"ID\": 9,\nabcdef\"Name\": \"Breakaway\",\nabcdef\"Players\": [\nabcdefdef{\nabcdefdefdef\"ID\": 1,\nabcdefdefdef\"Name\": \"Sean Rose\"\nabcdefdef},\nabcdefdef{\nabcdefdefdef\"ID\": 4,\nabcdefdefdef\"Name\": \"Mark Kingston\"\nabcdefdef},\nabcdefdef{\nabcdefdefdef\"ID\": 8,\nabcdefdefdef\"Name\": \"Michael Binder\"\nabcdefdef}\nabcdef]\nabc}", string(b))
 			})
 
 			suite.Run("ToJsonBytesTypedOverrideTypeId", func() {
 				data := TeamData{
-					Id:   9,
+					ID:   9,
 					Name: "Breakaway",
 					Players: []PlayerData{
 						{1, "Sean Rose"},
@@ -294,30 +294,30 @@ func (suite *StdJsonTestSuite) TestJson() {
 						Polymorphism:   miruken.Set(api.PolymorphismRoot),
 						TypeInfoFormat: "type:info:dotnet",
 					})),
-					data, api.ToJson)
+					data, api.ToJSON)
 				suite.Nil(err)
-				suite.Equal("{\"$type\":\"Team,TeamApi\",\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}", string(b))
+				suite.Equal("{\"$type\":\"Team,TeamApi\",\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Sean Rose\"},{\"ID\":4,\"Name\":\"Mark Kingston\"},{\"ID\":8,\"Name\":\"Michael Binder\"}]}", string(b))
 			})
 
 			suite.Run("ToJsonBytesTypedTransformers", func() {
 				data := TeamData{
-					Id:   14,
+					ID:   14,
 					Name: "Liverpool",
 				}
 				b, _, _, err := maps.Out[[]byte](
 					miruken.BuildUp(handler, api.Polymorphic, stdjson.CamelCase),
-					data, api.ToJson)
+					data, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"@type\":\"test.TeamData\",\"id\":14,\"name\":\"Liverpool\",\"players\":null}", string(b))
 			})
 
 			suite.Run("ToJsonBytesOverride", func() {
 				data := PlayerData{
-					Id:   1,
+					ID:   1,
 					Name: "Tim Howard",
 				}
 
-				b, _, _, err := maps.Out[[]byte](handler, data, api.ToJson)
+				b, _, _, err := maps.Out[[]byte](handler, data, api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"id\":1,\"name\":\"TIM HOWARD\"}", string(b))
 			})
@@ -330,7 +330,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 					"James Webb",
 					85,
 				}
-				writer, _, _, err := maps.Out[io.Writer](handler, data, api.ToJson)
+				writer, _, _, err := maps.Out[io.Writer](handler, data, api.ToJSON)
 				b := writer.(*bytes.Buffer)
 				suite.Nil(err)
 				suite.Equal("{\"Name\":\"James Webb\",\"Age\":85}\n", b.String())
@@ -345,7 +345,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 					85,
 				}
 				var b bytes.Buffer
-				_, _, err := maps.Into(handler, data, new(io.Writer(&b)), api.ToJson)
+				_, _, err := maps.Into(handler, data, new(io.Writer(&b)), api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"Name\":\"James Webb\",\"Age\":85}\n", b.String())
 			})
@@ -361,14 +361,14 @@ func (suite *StdJsonTestSuite) TestJson() {
 				var b bytes.Buffer
 				_, _, err := maps.Into(
 					miruken.BuildUp(handler, miruken.Options(stdjson.Options{Indent: "  "})),
-					data, new(io.Writer(&b)), api.ToJson)
+					data, new(io.Writer(&b)), api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\n  \"Name\": \"James Webb\",\n  \"Age\": 85\n}\n", b.String())
 			})
 
 			suite.Run("ToJsonIntoWriterTransformers", func() {
 				data := TeamData{
-					Id:   15,
+					ID:   15,
 					Name: "Breakaway",
 					Players: []PlayerData{
 						{1, "Sean Rose"},
@@ -379,14 +379,14 @@ func (suite *StdJsonTestSuite) TestJson() {
 				var b bytes.Buffer
 				_, _, err := maps.Into(
 					miruken.BuildUp(handler, stdjson.CamelCase),
-					data, new(io.Writer(&b)), api.ToJson)
+					data, new(io.Writer(&b)), api.ToJSON)
 				suite.Nil(err)
 				suite.Equal("{\"id\":15,\"name\":\"Breakaway\",\"players\":[{\"id\":1,\"name\":\"Sean Rose\"},{\"id\":4,\"name\":\"Mark Kingston\"},{\"id\":8,\"name\":\"Michael Binder\"}]}\n", b.String())
 			})
 
 			suite.Run("ToJsonIntoWriterJsonTyped", func() {
 				data := TeamData{
-					Id:   15,
+					ID:   15,
 					Name: "Breakaway",
 					Players: []PlayerData{
 						{1, "Sean Rose"},
@@ -397,9 +397,9 @@ func (suite *StdJsonTestSuite) TestJson() {
 				var b bytes.Buffer
 				_, _, err := maps.Into(
 					miruken.BuildUp(handler, api.Polymorphic),
-					data, new(io.Writer(&b)), api.ToJson)
+					data, new(io.Writer(&b)), api.ToJSON)
 				suite.Nil(err)
-				suite.Equal("{\"@type\":\"test.TeamData\",\"Id\":15,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}\n", b.String())
+				suite.Equal("{\"@type\":\"test.TeamData\",\"ID\":15,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Sean Rose\"},{\"ID\":4,\"Name\":\"Mark Kingston\"},{\"ID\":8,\"Name\":\"Michael Binder\"}]}\n", b.String())
 			})
 
 			suite.Run("FromJsonBytesStruct", func() {
@@ -408,34 +408,34 @@ func (suite *StdJsonTestSuite) TestJson() {
 					Age  int
 				}
 				b := []byte("{\"Name\":\"Ralph Hall\",\"Age\":84}")
-				data, _, _, err := maps.Out[Data](handler, b, api.FromJson)
+				data, _, _, err := maps.Out[Data](handler, b, api.FromJSON)
 				suite.Nil(err)
 				suite.Equal(Data{Name: "Ralph Hall", Age: 84}, data)
 			})
 
 			suite.Run("FromJsonBytesPrimitive", func() {
-				i, _, _, err := maps.Out[int](handler, []byte("9"), api.FromJson)
+				i, _, _, err := maps.Out[int](handler, []byte("9"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal(9, i)
 
-				s, _, _, err := maps.Out[string](handler, []byte("\"hello\""), api.FromJson)
+				s, _, _, err := maps.Out[string](handler, []byte("\"hello\""), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal("hello", s)
 			})
 
 			suite.Run("FromJsonBytesArray", func() {
-				ia, _, _, err := maps.Out[[]int](handler, []byte("[3,6,9]"), api.FromJson)
+				ia, _, _, err := maps.Out[[]int](handler, []byte("[3,6,9]"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal([]int{3, 6, 9}, ia)
 
-				sa, _, _, err := maps.Out[[]string](handler, []byte("[\"E\",\"F\",\"G\"]"), api.FromJson)
+				sa, _, _, err := maps.Out[[]string](handler, []byte("[\"E\",\"F\",\"G\"]"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal([]string{"E", "F", "G"}, sa)
 			})
 
 			suite.Run("FromJsonBytesMap", func() {
 				j := "{\"Name\":\"Ralph Hall\",\"Age\":84}"
-				data, _, _, err := maps.Out[map[string]any](handler, []byte(j), api.FromJson)
+				data, _, _, err := maps.Out[map[string]any](handler, []byte(j), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal(84.0, data["Age"])
 				suite.Equal("Ralph Hall", data["Name"])
@@ -447,7 +447,7 @@ func (suite *StdJsonTestSuite) TestJson() {
 					Age  int
 				}
 				reader := strings.NewReader("{\"Name\":\"Ralph Hall\",\"Age\":84}")
-				data, _, _, err := maps.Out[Data](handler, reader, api.FromJson)
+				data, _, _, err := maps.Out[Data](handler, reader, api.FromJSON)
 				suite.Nil(err)
 				suite.Equal(Data{Name: "Ralph Hall", Age: 84}, data)
 			})
@@ -459,31 +459,31 @@ func (suite *StdJsonTestSuite) TestJson() {
 				}
 				b := bytes.NewBuffer(make([]byte, 0))
 				b.WriteString("{\"Name\":\"Ralph Hall\",\"Age\":84}")
-				data, _, _, err := maps.Out[Data](handler, b, api.FromJson)
+				data, _, _, err := maps.Out[Data](handler, b, api.FromJSON)
 				suite.Nil(err)
 				suite.Equal(Data{Name: "Ralph Hall", Age: 84}, data)
 			})
 
 			suite.Run("FromJsonBytesTyped", func() {
-				j := "{\"@type\":\"test.TeamData\",\"Id\":9,\"Name\":\"Liverpool\"}"
+				j := "{\"@type\":\"test.TeamData\",\"ID\":9,\"Name\":\"Liverpool\"}"
 				data, _, _, err := maps.Out[*TeamData](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte(j), api.FromJson)
+					[]byte(j), api.FromJSON)
 				suite.Nil(err)
 				suite.NotNil(data)
-				suite.Equal(TeamData{Id: 9, Name: "Liverpool"}, *data)
+				suite.Equal(TeamData{ID: 9, Name: "Liverpool"}, *data)
 			})
 
 			suite.Run("FromJsonBytesTypedPrimitive", func() {
 				i, _, _, err := maps.Out[int](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("99"), api.FromJson)
+					[]byte("99"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal(99, i)
 
 				s, _, _, err := maps.Out[string](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("\"world\""), api.FromJson)
+					[]byte("\"world\""), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal("world", s)
 			})
@@ -491,31 +491,31 @@ func (suite *StdJsonTestSuite) TestJson() {
 			suite.Run("FromJsonBytesTypedArray", func() {
 				ia, _, _, err := maps.Out[[]int](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("[100,200,300]"), api.FromJson)
+					[]byte("[100,200,300]"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal([]int{100, 200, 300}, ia)
 
-				sa, _, _, err := maps.Out[[]string](handler, []byte("[\"E\",\"F\",\"G\"]"), api.FromJson)
+				sa, _, _, err := maps.Out[[]string](handler, []byte("[\"E\",\"F\",\"G\"]"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal([]string{"E", "F", "G"}, sa)
 
 				i8a, _, _, err := maps.Out[[]int8](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("{\"@type\":\"[]int8\",\"@values\":[2,4,6]}"), api.FromJson)
+					[]byte("{\"@type\":\"[]int8\",\"@values\":[2,4,6]}"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal([]int8{2, 4, 6}, i8a)
 
 				sa, _, _, err = maps.Out[[]string](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("{\"@type\":\"[]string\",\"@values\":[\"Craig\",\"Brenda\",\"Lauren\"]}"), api.FromJson)
+					[]byte("{\"@type\":\"[]string\",\"@values\":[\"Craig\",\"Brenda\",\"Lauren\"]}"), api.FromJSON)
 				suite.Nil(err)
 				suite.Equal([]string{"Craig", "Brenda", "Lauren"}, sa)
 
 				ta, _, _, err := maps.Out[[]*TeamData](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("{\"@type\":\"[]test.TeamData\",\"@values\":[{\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Sean Rose\"},{\"Id\":4,\"Name\":\"Mark Kingston\"},{\"Id\":8,\"Name\":\"Michael Binder\"}]}]}"), api.FromJson)
+					[]byte("{\"@type\":\"[]test.TeamData\",\"@values\":[{\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Sean Rose\"},{\"ID\":4,\"Name\":\"Mark Kingston\"},{\"ID\":8,\"Name\":\"Michael Binder\"}]}]}"), api.FromJSON)
 				suite.Nil(err)
-				suite.Equal([]*TeamData{{Id: 9, Name: "Breakaway", Players: []PlayerData{
+				suite.Equal([]*TeamData{{ID: 9, Name: "Breakaway", Players: []PlayerData{
 					{1, "Sean Rose"},
 					{4, "Mark Kingston"},
 					{8, "Michael Binder"},
@@ -523,9 +523,9 @@ func (suite *StdJsonTestSuite) TestJson() {
 
 				ta, _, _, err = maps.Out[[]*TeamData](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("[{\"@type\":\"test.TeamData\",\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Luca Schalk\"},{\"Id\":4,\"Name\":\"Brad Bullock\"},{\"Id\":8,\"Name\":\"William Tippet\"}]}]"), api.FromJson)
+					[]byte("[{\"@type\":\"test.TeamData\",\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Luca Schalk\"},{\"ID\":4,\"Name\":\"Brad Bullock\"},{\"ID\":8,\"Name\":\"William Tippet\"}]}]"), api.FromJSON)
 				suite.Nil(err)
-				suite.Equal([]*TeamData{{Id: 9, Name: "Breakaway", Players: []PlayerData{
+				suite.Equal([]*TeamData{{ID: 9, Name: "Breakaway", Players: []PlayerData{
 					{1, "Luca Schalk"},
 					{4, "Brad Bullock"},
 					{8, "William Tippet"},
@@ -533,9 +533,9 @@ func (suite *StdJsonTestSuite) TestJson() {
 
 				tp, _, _, err := maps.Out[[]any](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte("[{\"@type\":\"test.TeamData\",\"Id\":9,\"Name\":\"Breakaway\",\"Players\":[{\"Id\":1,\"Name\":\"Luca Schalk\"},{\"Id\":4,\"Name\":\"Brad Bullock\"},{\"Id\":8,\"Name\":\"William Tippet\"}]}]"), api.FromJson)
+					[]byte("[{\"@type\":\"test.TeamData\",\"ID\":9,\"Name\":\"Breakaway\",\"Players\":[{\"ID\":1,\"Name\":\"Luca Schalk\"},{\"ID\":4,\"Name\":\"Brad Bullock\"},{\"ID\":8,\"Name\":\"William Tippet\"}]}]"), api.FromJSON)
 				suite.Nil(err)
-				suite.Equal([]any{&TeamData{Id: 9, Name: "Breakaway", Players: []PlayerData{
+				suite.Equal([]any{&TeamData{ID: 9, Name: "Breakaway", Players: []PlayerData{
 					{1, "Luca Schalk"},
 					{4, "Brad Bullock"},
 					{8, "William Tippet"},
@@ -543,63 +543,63 @@ func (suite *StdJsonTestSuite) TestJson() {
 			})
 
 			suite.Run("FromJsonReaderTyped", func() {
-				reader := strings.NewReader("{\"@type\":\"test.TeamData\",\"Id\":9,\"Name\":\"Manchester United\"}")
+				reader := strings.NewReader("{\"@type\":\"test.TeamData\",\"ID\":9,\"Name\":\"Manchester United\"}")
 				data, _, _, err := maps.Out[*TeamData](
 					miruken.BuildUp(handler, api.Polymorphic),
-					reader, api.FromJson)
+					reader, api.FromJSON)
 				suite.Nil(err)
 				suite.NotNil(data)
-				suite.Equal(TeamData{Id: 9, Name: "Manchester United"}, *data)
+				suite.Equal(TeamData{ID: 9, Name: "Manchester United"}, *data)
 			})
 
 			suite.Run("FromJsonReaderTypedLate", func() {
-				reader := strings.NewReader("{\"@type\":\"test.TeamData\",\"Id\":11,\"Name\":\"Chelsea\"}")
+				reader := strings.NewReader("{\"@type\":\"test.TeamData\",\"ID\":11,\"Name\":\"Chelsea\"}")
 				late, _, _, err := maps.Out[api.Late](
 					miruken.BuildUp(handler, api.Polymorphic),
-					reader, api.FromJson)
+					reader, api.FromJSON)
 				suite.Nil(err)
 				suite.NotNil(late)
 				suite.IsType(&TeamData{}, late.Value)
-				suite.Equal(TeamData{Id: 11, Name: "Chelsea"}, *late.Value.(*TeamData))
+				suite.Equal(TeamData{ID: 11, Name: "Chelsea"}, *late.Value.(*TeamData))
 			})
 
 			suite.Run("FromJsonBytesNoTypeInfo", func() {
-				j := "{\"Id\":23,\"Name\":\"Everton\"}"
+				j := "{\"ID\":23,\"Name\":\"Everton\"}"
 				data, _, _, err := maps.Out[*TeamData](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte(j), api.FromJson)
+					[]byte(j), api.FromJSON)
 				suite.Nil(err)
 				suite.NotNil(data)
-				suite.Equal(TeamData{Id: 23, Name: "Everton"}, *data)
+				suite.Equal(TeamData{ID: 23, Name: "Everton"}, *data)
 			})
 
 			suite.Run("FromJsonBytesNoTypeInfoAny", func() {
-				j := "{\"Id\":19,\"Name\":\"Wolves\"}"
+				j := "{\"ID\":19,\"Name\":\"Wolves\"}"
 				dat, _, _, err := maps.Out[any](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte(j), api.FromJson)
+					[]byte(j), api.FromJSON)
 				suite.Nil(err)
 				suite.True(reflect.DeepEqual(map[string]any{
-					"Id": float64(19), "Name": "Wolves",
+					"ID": float64(19), "Name": "Wolves",
 				}, dat))
 			})
 
 			suite.Run("FromJsonBytesNoTypeInfoLate", func() {
-				j := "{\"Id\":23,\"Name\":\"Everton\"}"
+				j := "{\"ID\":23,\"Name\":\"Everton\"}"
 				late, _, _, err := maps.Out[api.Late](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte(j), api.FromJson)
+					[]byte(j), api.FromJSON)
 				suite.Nil(err)
 				suite.True(reflect.DeepEqual(map[string]any{
-					"Id": float64(23), "Name": "Everton",
+					"ID": float64(23), "Name": "Everton",
 				}, late.Value))
 			})
 
 			suite.Run("FromJsonBytesMissingTypeInfo", func() {
-				j := "{\"@type\":\"test.Team\",\"Id\":9,\"Name\":\"Leeds United\"}"
+				j := "{\"@type\":\"test.Team\",\"ID\":9,\"Name\":\"Leeds United\"}"
 				_, _, _, err := maps.Out[*TeamData](
 					miruken.BuildUp(handler, api.Polymorphic),
-					[]byte(j), api.FromJson)
+					[]byte(j), api.FromJSON)
 				suite.NotNil(err)
 			})
 		})
@@ -607,5 +607,5 @@ func (suite *StdJsonTestSuite) TestJson() {
 }
 
 func TestStdJsonTestSuite(t *testing.T) {
-	suite.Run(t, new(StdJsonTestSuite))
+	suite.Run(t, new(StdJSONTestSuite))
 }

@@ -6,9 +6,9 @@ import (
 )
 
 type (
-	// Id represents the identity of a subject.
+	// ID represents the identity of a subject.
 	// i.e. user
-	Id string
+	ID string
 
 	// User identifies a username or account name.
 	// i.e. test1
@@ -32,17 +32,17 @@ type (
 )
 
 //goland:noinspection GoMixedReceiverTypes
-func (i Id) Name() string {
+func (i ID) Name() string {
 	return string(i)
 }
 
 //goland:noinspection GoMixedReceiverTypes
-func (i *Id) InitWithTag(tag reflect.StructTag) error {
+func (i *ID) InitWithTag(tag reflect.StructTag) error {
 	if name, ok := tag.Lookup("name"); ok {
 		if name == "" {
 			return errors.New("id name is required")
 		}
-		*i = Id(name)
+		*i = ID(name)
 	}
 	return nil
 }

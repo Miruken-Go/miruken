@@ -52,16 +52,16 @@ type (
 
 func (h *inferenceHandler) Handle(
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	return DispatchCallback(h, callback, greedy, composer)
 }
 
 func (h *inferenceHandler) DispatchPolicy(
-	policy   Policy,
+	policy Policy,
 	callback Callback,
-	greedy   bool,
+	greedy bool,
 	composer Handler,
 ) HandleResult {
 	if test, ok := callback.(interface{ CanInfer() bool }); ok && !test.CanInfer() {
@@ -87,8 +87,8 @@ func (b *methodIntercept) SkipFilters() bool {
 }
 
 func (b *methodIntercept) Invoke(
-	ctx      HandleContext,
-	initArgs ...any,
+	ctx HandleContext,
+	_ ...any,
 ) ([]any, *promise.Promise[[]any], error) {
 	typ := b.typ
 	callback := ctx.Callback
@@ -103,7 +103,7 @@ func (b *methodIntercept) Invoke(
 	if result := ctx.Handle(resolves, true, nil); result.IsError() {
 		return nil, nil, result.Error()
 	} else if _, p := resolves.Result(false); p != nil {
-		return nil, promise.Then(p, func(res any) []any {
+		return nil, promise.Then(p, func(_ any) []any {
 			if !resolves.Succeeded() {
 				panic(&NotHandledError{callback})
 			}
@@ -126,7 +126,7 @@ func (b *methodIntercept) Invoke(
 // multiple ResolveAll's will occur and the callback will be
 // dispatched too many times to the same handlers.
 func (g *inferenceGuard) CanDispatch(
-	handler any,
+	_ any,
 	binding Binding,
 ) (reset func(), approved bool) {
 	if methodBinding, ok := binding.(*methodIntercept); ok {
@@ -150,7 +150,7 @@ func (g *inferenceGuard) CanDispatch(
 
 func NewInferenceHandler(
 	factory HandlerRuntimeFactory,
-	specs   []HandlerSpec,
+	specs []HandlerSpec,
 ) Handler {
 	if factory == nil {
 		panic("factory cannot be nil")
@@ -210,10 +210,10 @@ func inferable(binding Binding) bool {
 }
 
 func linkBinding(
-	policy   Policy,
-	binding  Binding,
+	policy Policy,
+	binding Binding,
 	bindings *indexedBindingList,
-	typ      reflect.Type,
+	typ reflect.Type,
 ) {
 	switch b := binding.(type) {
 	case *CtorBinding:

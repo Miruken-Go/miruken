@@ -36,7 +36,7 @@ func (p *Promise[T]) Then(
 	if res == nil {
 		panic("res cannot be nil")
 	}
-	executor := func(resolve func(any), reject func(error), onCancel func(func())) {
+	executor := func(resolve func(any), reject func(error), _ func(func())) {
 		result, err := p.Await()
 		if err != nil {
 			reject(err)
@@ -56,7 +56,7 @@ func (p *Promise[T]) Catch(
 	if rej == nil {
 		panic("rej cannot be nil")
 	}
-	executor := func(resolve func(any), reject func(error), onCancel func(func())) {
+	executor := func(resolve func(any), reject func(error), _ func(func())) {
 		result, err := p.Await()
 		if err != nil {
 			reject(rej(err))
@@ -120,7 +120,7 @@ func Lift(typ reflect.Type, result any) Reflect {
 func Coerce[T any](
 	promise Reflect,
 ) *Promise[T] {
-	return New(promise.Context(), func(resolve func(T), reject func(error), onCancel func(func())) {
+	return New(promise.Context(), func(resolve func(T), reject func(error), _ func(func())) {
 		data, err := promise.AwaitAny()
 		if err != nil {
 			reject(err)
@@ -153,7 +153,7 @@ func Unwrap[T any](
 	if promise == nil {
 		panic("promise cannot be nil")
 	}
-	return New(context.Background(), func(resolve func(T), reject func(error), onCancel func(func())) {
+	return New(context.Background(), func(resolve func(T), reject func(error), _ func(func())) {
 		if pt, err := promise.Await(); err != nil {
 			reject(err)
 		} else {
@@ -204,7 +204,7 @@ func Delay[T any](
 	ctx context.Context,
 	delay time.Duration,
 ) *Promise[T] {
-	return New(ctx, func(resolve func(T), _ func(error), onCancel func(func())) {
+	return New(ctx, func(resolve func(T), _ func(error), _ func(func())) {
 		time.Sleep(delay)
 		var t T
 		resolve(t)

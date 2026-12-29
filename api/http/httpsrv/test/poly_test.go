@@ -30,12 +30,12 @@ import (
 
 type (
 	PlayerData struct {
-		Id   int32
+		ID   int32
 		Name string
 	}
 
 	TeamData struct {
-		Id      int32
+		ID      int32
 		Name    string
 		Players []PlayerData
 	}
@@ -51,11 +51,11 @@ type (
 
 	GetTeamNotifications struct{}
 
-	TeamApiHandler struct {
-		nextId atomic.Int32
+	TeamAPIHandler struct {
+		nextID atomic.Int32
 	}
 
-	TeamApiConsumer struct {
+	TeamAPIConsumer struct {
 		notifications []any
 	}
 
@@ -64,7 +64,7 @@ type (
 
 // TeamApiHandler
 
-func (t *TeamApiHandler) MustHaveTeamName(
+func (t *TeamAPIHandler) MustHaveTeamName(
 	v *validates.It, create *CreateTeam,
 ) {
 	outcome := v.Outcome()
@@ -74,17 +74,17 @@ func (t *TeamApiHandler) MustHaveTeamName(
 	}
 }
 
-func (t *TeamApiHandler) CreateTeam(
+func (t *TeamAPIHandler) CreateTeam(
 	_ *handles.It, create *CreateTeam,
 	ctx miruken.HandleContext,
 ) *promise.Promise[*TeamData] {
-	id := t.nextId.Add(1)
+	id := t.nextID.Add(1)
 	team := &TeamData{id, create.Name, create.Players}
 	_, _ = api.Publish(ctx, &TeamCreated{Team: *team})
 	return promise.Resolve(team)
 }
 
-func (t *TeamApiHandler) New(
+func (t *TeamAPIHandler) New(
 	_ *struct {
 		_ creates.It `key:"test.CreateTeam"`
 		_ creates.It `key:"test.TeamCreated"`
@@ -107,13 +107,13 @@ func (t *TeamApiHandler) New(
 
 // TeamApiConsumer
 
-func (t *TeamApiConsumer) TeamCreated(
+func (t *TeamAPIConsumer) TeamCreated(
 	_ *handles.It, created *TeamCreated,
 ) {
 	t.notifications = append(t.notifications, created)
 }
 
-func (t *TeamApiConsumer) TeamNotifications(
+func (t *TeamAPIConsumer) TeamNotifications(
 	_ *handles.It, _ *GetTeamNotifications,
 ) []any {
 	return t.notifications
@@ -135,13 +135,13 @@ func (f *BadFormatter) Bad(
 	return nil, nil
 }
 
-type ApiHandlerTestSuite struct {
+type APIHandlerTestSuite struct {
 	suite.Suite
 	ctx *context.Context
 	srv *httptest.Server
 }
 
-func (suite *ApiHandlerTestSuite) Setup(specs ...any) *context.Context {
+func (suite *APIHandlerTestSuite) Setup(specs ...any) *context.Context {
 	ctx, _ := setup.New(
 		TestFeature, http.Feature(), stdjson.Feature()).
 		Specs(&api.GoPolymorphism{}).
@@ -150,22 +150,22 @@ func (suite *ApiHandlerTestSuite) Setup(specs ...any) *context.Context {
 	return ctx
 }
 
-func (suite *ApiHandlerTestSuite) SetupTest() {
+func (suite *APIHandlerTestSuite) SetupTest() {
 	ctx, _ := setup.New(
 		TestFeature, httpsrv.Feature(), stdjson.Feature()).
 		Specs(&api.GoPolymorphism{}).
 		Context()
 	suite.ctx = ctx
-	suite.srv = httptest.NewServer(httpsrv.Api(suite.ctx))
+	suite.srv = httptest.NewServer(httpsrv.API(suite.ctx))
 }
 
-func (suite *ApiHandlerTestSuite) TearDownTest() {
+func (suite *APIHandlerTestSuite) TearDownTest() {
 	suite.srv.CloseClientConnections()
 	suite.srv.Close()
 	suite.ctx.End(nil)
 }
 
-func (suite *ApiHandlerTestSuite) TestApiHandler() {
+func (suite *APIHandlerTestSuite) TestApiHandler() {
 	suite.Run("Route", func() {
 		suite.Run("Send", func() {
 			handler := suite.Setup()
@@ -223,7 +223,7 @@ func (suite *ApiHandlerTestSuite) TestApiHandler() {
 				suite.Fail("unexpected error", err)
 			}, func(res any) {
 				team := res.(*TeamData)
-				suite.True(team.Id > 0)
+				suite.True(team.ID > 0)
 				suite.Equal("Tottenham", team.Name)
 			})
 		})
@@ -246,7 +246,7 @@ func (suite *ApiHandlerTestSuite) TestApiHandler() {
 			suite.Nil(err)
 			suite.Len(results, 1)
 			suite.Equal([]any{
-				api.RouteReply{Uri: suite.srv.URL, Responses: []any{team}},
+				api.RouteReply{URI: suite.srv.URL, Responses: []any{team}},
 			}, results[0])
 		})
 
@@ -265,7 +265,7 @@ func (suite *ApiHandlerTestSuite) TestApiHandler() {
 				suite.ErrorAs(err, &outcome)
 				suite.False(outcome.Valid())
 				suite.Equal("Name: \"Name\" is required", outcome.Error())
-			}, func(res any) {
+			}, func(_ any) {
 				suite.Fail("expected validation error")
 			})
 		})
@@ -288,7 +288,7 @@ func (suite *ApiHandlerTestSuite) TestApiHandler() {
 			suite.Nil(err)
 			suite.Len(results, 1)
 			suite.Equal([]any{
-				api.RouteReply{Uri: suite.srv.URL, Responses: []any{ex}},
+				api.RouteReply{URI: suite.srv.URL, Responses: []any{ex}},
 			}, results[0])
 		})
 
@@ -315,7 +315,7 @@ func (suite *ApiHandlerTestSuite) TestApiHandler() {
 					count += 1
 				}, func(res any) {
 					team := res.(*TeamData)
-					suite.True(team.Id > 0)
+					suite.True(team.ID > 0)
 					suite.Equal("Liverpool", team.Name)
 					count += 2
 				})
@@ -369,12 +369,12 @@ func (suite *ApiHandlerTestSuite) TestApiHandler() {
 }
 
 func TestApiHandlerTestSuite(t *testing.T) {
-	suite.Run(t, new(ApiHandlerTestSuite))
+	suite.Run(t, new(APIHandlerTestSuite))
 }
 
 func authenticate(
 	req *http2.Request,
-	composer miruken.Handler,
+	_ miruken.Handler,
 	next func() (*http2.Response, error),
 ) (*http2.Response, error) {
 	req.Header.Set("Authorization", "Bearer token")

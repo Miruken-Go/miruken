@@ -13,8 +13,8 @@ type (
 	MethodBinder interface {
 		NewMethodBinding(
 			method *reflect.Method,
-			spec   *bindingSpec,
-			key    any,
+			spec *bindingSpec,
+			key any,
 		) (Binding, error)
 	}
 
@@ -51,7 +51,7 @@ func (b *MethodBinding) Method() *reflect.Method {
 }
 
 func (b *MethodBinding) Invoke(
-	ctx      HandleContext,
+	ctx HandleContext,
 	initArgs ...any,
 ) ([]any, *promise.Promise[[]any], error) {
 	if initArgs == nil {

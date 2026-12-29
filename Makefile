@@ -8,12 +8,13 @@ MODULES := $(shell find . \( -name testdata -o -name node_modules -o -name '.?*'
 
 # Lint only what changed since this ref.
 BASE ?= origin/main
+LINT_FLAGS ?= --max-issues-per-linter=0 --max-same-issues=0
 
 # GitVersion sends usage data unless told not to.
 export DO_NOT_TRACK := 1
 
 .DEFAULT_GOAL := ci
-.PHONY: ci build vet test lint tidy update version release release-dry-run major
+.PHONY: ci build vet test lint lint-new tidy update version release release-dry-run major
 
 ci: build vet test
 
@@ -27,8 +28,17 @@ test:
 	@cd scripts && go test -count=1 major.go major_test.go
 	@set -e; for m in $(MODULES); do echo "==> test $$m"; (cd $$m && go test -race -count=1 ./...); done
 
+# Every issue in every module.  golangci-lint otherwise hides repeats and
+# stops at 50 per linter.  It fails while any issue remains.
 lint:
-	@set -e; for m in $(MODULES); do echo "==> lint $$m"; (cd $$m && $(GOLANGCI_LINT) run --new-from-merge-base=$(BASE) ./...); done
+	@failed=; for m in $(MODULES); do echo "==> lint $$m"; \
+		(cd $$m && $(GOLANGCI_LINT) run $(LINT_FLAGS) ./...) || failed="$$failed $$m"; \
+	done; if [ -n "$$failed" ]; then echo "lint issues in:$$failed"; exit 1; fi
+
+# Only the issues added since BASE, such as a branch's own.  On main itself
+# there is nothing to compare, so it reports nothing.
+lint-new:
+	@$(MAKE) --no-print-directory lint LINT_FLAGS="--new-from-merge-base=$(BASE)"
 
 # Upgrade every module's dependencies, including test dependencies, to their
 # latest minor and patch releases.  Run make afterwards.

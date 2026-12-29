@@ -68,11 +68,11 @@ func Handler(prefix string, docs map[string]*openapi3.T, config *openapi.Config)
     layout: "StandaloneLayout"
   });
 `))
-			if clientId := config.ClientId; clientId != "" {
+			if clientID := config.ClientID; clientID != "" {
 				_, _ = rw.Write([]byte(`
   window.ui.initOAuth({
     clientId: "`))
-				_, _ = rw.Write([]byte(clientId))
+				_, _ = rw.Write([]byte(clientID))
 				_, _ = rw.Write([]byte(`"
 })`))
 			}

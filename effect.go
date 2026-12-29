@@ -30,7 +30,7 @@ type (
 
 	// effectAdapter is an adapter for implementing an
 	// Effect using late binding method resolution.
-	effectAdapter struct{
+	effectAdapter struct {
 		effect  any
 		binding *effectBinding
 	}
@@ -44,7 +44,6 @@ type (
 		errIdx int
 	}
 )
-
 
 // CascadeEffect
 
@@ -119,7 +118,7 @@ func Cascade(callbacks ...any) *CascadeEffect {
 // If require is true, an error is returned if the argument
 // cannot be coerced into an Effect.
 func MakeEffect(
-	effect  any,
+	effect any,
 	require bool,
 ) (Effect, error) {
 	if internal.IsNil(effect) {
@@ -178,7 +177,6 @@ func ValidEffect(
 	return binding != nil, nil
 }
 
-
 func (i *effectAdapter) Apply(
 	ctx HandleContext,
 ) (promise.Reflect, error) {
@@ -189,7 +187,7 @@ func (i *effectAdapter) Apply(
 // The answer for a type, including that it has none, is found once.
 // Uses the copy-on-write idiom since reads should be more frequent than writes.
 func getEffectMethod(
-	typ     reflect.Type,
+	typ reflect.Type,
 	require bool,
 ) (*effectBinding, error) {
 	binding, found := lookupEffectMethod(typ)
@@ -261,7 +259,7 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 					continue
 				}
 			}
-			skip    := 1 // skip receiver
+			skip := 1 // skip receiver
 			numArgs := lateApplyType.NumIn()
 			binding := effectBinding{refIdx: refIdx, errIdx: errIdx}
 			for i := 1; i < 2 && i < numArgs; i++ {
@@ -289,7 +287,7 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 
 func (b effectBinding) invoke(
 	effect any,
-	ctx    HandleContext,
+	ctx HandleContext,
 ) (promise.Reflect, error) {
 	initArgs := []any{effect}
 	if b.ctxIdx == 1 {
@@ -330,9 +328,8 @@ func (b effectBinding) invoke(
 	}), nil
 }
 
-
 var (
-	effectBindingLock sync.Mutex
+	effectBindingLock  sync.Mutex
 	effectBindingMap   = atomic.Pointer[map[reflect.Type]*effectBinding]{}
 	effectType         = reflect.TypeFor[Effect]()
 	promiseReflectType = reflect.TypeFor[promise.Reflect]()

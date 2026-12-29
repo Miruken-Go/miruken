@@ -31,7 +31,7 @@ type MultiHandler struct {
 }
 
 func (h *MultiHandler) HandleFoo(
-	_ *handles.It, foo *Foo,
+	_ *handles.It, _ *Foo,
 	composer miruken.Handler,
 ) error {
 	composer.Handle(new(Bar), false, nil)
@@ -39,7 +39,7 @@ func (h *MultiHandler) HandleFoo(
 }
 
 func (h *MultiHandler) HandleBar(
-	_ *handles.It, bar *Bar,
+	_ *handles.It, _ *Bar,
 ) miruken.HandleResult {
 	return miruken.Handled
 }
@@ -62,7 +62,7 @@ type MyBootstrap struct {
 
 func (b *MyBootstrap) Startup(
 	ctx context.Context,
-	h miruken.Handler,
+	_ miruken.Handler,
 ) *promise.Promise[struct{}] {
 	return promise.Delay[struct{}](ctx, 5*time.Millisecond)
 }
@@ -94,7 +94,7 @@ func (i *RootInstaller) DependsOn() []setup.Feature {
 }
 
 func (i *RootInstaller) Install(
-	setup *setup.Builder,
+	_ *setup.Builder,
 ) error {
 	return nil
 }

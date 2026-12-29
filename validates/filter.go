@@ -45,9 +45,9 @@ func (r *Required) AppliesTo(
 }
 
 func (r *Required) Filters(
-	binding  miruken.Binding,
-	callback any,
-	composer miruken.Handler,
+	_ miruken.Binding,
+	_ any,
+	_ miruken.Handler,
 ) ([]miruken.Filter, error) {
 	return filters, nil
 }
@@ -59,9 +59,9 @@ func (f filter) Order() int {
 }
 
 func (f filter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
-	ctx  miruken.HandleContext,
+	ctx miruken.HandleContext,
 	provider miruken.FilterProvider,
 ) (out []any, pout *promise.Promise[[]any], err error) {
 	if cp, ok := provider.(*Required); ok {
@@ -78,7 +78,7 @@ func (f filter) Next(
 				return nil, nil, outcomeIn
 			}
 			// perform the next step in the pipeline
-			if out, pout, err = next.Pipe(); !(err == nil && cp.validateOutput) {
+			if out, pout, err = next.Pipe(); err != nil || !cp.validateOutput {
 				// if error or skip output validation, return output
 				return
 			} else if pout == nil {

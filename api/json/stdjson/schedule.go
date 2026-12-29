@@ -36,13 +36,13 @@ func (m *SurrogateMapper) ReplaceScheduledResult(
 	sur := make(ScheduledResult, len(result.Responses))
 	for i, resp := range result.Responses {
 		err := either.Fold(resp, func(e error) error {
-			byt, _, _, err := maps.Out[[]byte](ctx, e, api.ToJson)
+			byt, _, _, err := maps.Out[[]byte](ctx, e, api.ToJSON)
 			if err == nil {
 				sur[i] = Either[error, any]{true, byt}
 			}
 			return err
 		}, func(val any) error {
-			byt, _, _, err := maps.Out[[]byte](ctx, val, api.ToJson)
+			byt, _, _, err := maps.Out[[]byte](ctx, val, api.ToJSON)
 			if err == nil {
 				sur[i] = Either[error, any]{false, byt}
 			}
@@ -52,6 +52,6 @@ func (m *SurrogateMapper) ReplaceScheduledResult(
 			return nil, err
 		}
 	}
-	byt, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJson)
+	byt, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJSON)
 	return byt, err
 }

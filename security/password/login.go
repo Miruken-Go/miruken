@@ -153,7 +153,7 @@ func (l *LoginModule) Login(
 
 func (l *LoginModule) Logout(
 	subject security.Subject,
-	handler miruken.Handler,
+	_ miruken.Handler,
 ) error {
 	subject.RemovePrincipals(l.user)
 	subject.RemoveCredentials(l.password)

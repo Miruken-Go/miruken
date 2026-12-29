@@ -14,14 +14,14 @@ import (
 var errExpected = errors.New("expected error")
 
 func TestNew(t *testing.T) {
-	p := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
 		resolve(nil)
 	})
 	require.NotNil(t, p)
 }
 
 func TestPromise_Then(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("Hello, ")
 	})
 	p2 := promise.Then(p1, func(data string) string {
@@ -40,10 +40,10 @@ func TestPromise_Then(t *testing.T) {
 }
 
 func TestPromise_Catch(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
-	p2 := promise.Then(p1, func(data any) any {
+	p2 := promise.Then(p1, func(_ any) any {
 		t.Fatal("should not execute Then")
 		return nil
 	})
@@ -57,10 +57,10 @@ func TestPromise_Catch(t *testing.T) {
 }
 
 func TestPromise_Panic(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(_ func(any), _ func(error), onCancel func(func())) {
 		panic("random error")
 	})
-	p2 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(_ func(any), _ func(error), onCancel func(func())) {
 		panic(errExpected)
 	})
 
@@ -76,13 +76,13 @@ func TestPromise_Panic(t *testing.T) {
 }
 
 func TestAll_Happy(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("one")
 	})
-	p2 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("two")
 	})
-	p3 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p3 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("three")
 	})
 
@@ -95,13 +95,13 @@ func TestAll_Happy(t *testing.T) {
 }
 
 func TestAll_ContainsRejected(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("one")
 	})
-	p2 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(_ func(string), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
-	p3 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p3 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("three")
 	})
 
@@ -114,13 +114,13 @@ func TestAll_ContainsRejected(t *testing.T) {
 }
 
 func TestAll_OnlyRejected(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
-	p2 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
-	p3 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p3 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
 
@@ -133,11 +133,11 @@ func TestAll_OnlyRejected(t *testing.T) {
 }
 
 func TestRace_Happy(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		time.Sleep(time.Millisecond * 100)
 		resolve("faster")
 	})
-	p2 := promise.New(nil, func(resolve func(string), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
 		time.Sleep(time.Millisecond * 500)
 		resolve("slower")
 	})
@@ -151,11 +151,11 @@ func TestRace_Happy(t *testing.T) {
 }
 
 func TestRace_ContainsRejected(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
 		time.Sleep(time.Millisecond * 100)
 		resolve(nil)
 	})
-	p2 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
 
@@ -168,10 +168,10 @@ func TestRace_ContainsRejected(t *testing.T) {
 }
 
 func TestRace_OnlyRejected(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
-	p2 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p2 := promise.New(nil, func(_ func(any), reject func(error), _ func(func())) {
 		reject(errExpected)
 	})
 
@@ -185,7 +185,7 @@ func TestRace_OnlyRejected(t *testing.T) {
 
 func TestPromise_CancelContext(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(time.Minute*10))
-	p1 := promise.New(ctx, func(resolve func(any), reject func(error), onCancel func(func())) {})
+	p1 := promise.New(ctx, func(_ func(any), _ func(error), onCancel func(func())) {})
 	cancel()
 
 	val, err := p1.Await()
@@ -197,7 +197,7 @@ func TestPromise_CancelContext(t *testing.T) {
 }
 
 func TestPromise_Cancel(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {})
+	p1 := promise.New(nil, func(_ func(any), _ func(error), onCancel func(func())) {})
 	p1.Cancel()
 
 	val, err := p1.Await()
@@ -210,7 +210,7 @@ func TestPromise_Cancel(t *testing.T) {
 
 func TestPromise_Foo(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(time.Minute*10))
-	p1 := promise.New(ctx, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(ctx, func(resolve func(any), _ func(error), _ func(func())) {
 		resolve("craig")
 	})
 	val, err := p1.Await()
@@ -225,11 +225,11 @@ func TestPromise_Foo(t *testing.T) {
 }
 
 func TestPromise_Timeout(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
+	p1 := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond*10)
-	p2 := promise.New(ctx, func(resolve func(any), reject func(error), onCancel func(func())) {})
+	p2 := promise.New(ctx, func(_ func(any), _ func(error), onCancel func(func())) {})
 	defer cancel()
 
 	val, err := p1.Await()

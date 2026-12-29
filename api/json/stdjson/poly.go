@@ -80,7 +80,8 @@ func (c *typeContainer) MarshalJSON() ([]byte, error) {
 	if err != nil || len(byt) == 0 {
 		return byt, err
 	}
-	if byt[0] == '{' {
+	switch byt[0] {
+	case '{':
 		typeInfo, _, _, err := maps.Out[api.TypeFieldInfo](c.composer, v, c.typeInfo())
 		if err != nil {
 			return nil, err
@@ -93,7 +94,7 @@ func (c *typeContainer) MarshalJSON() ([]byte, error) {
 		byt = append(byt, typeProperty...)
 		copy(byt[len(typeProperty)+1:], byt[1:])
 		copy(byt[1:], typeProperty)
-	} else if byt[0] == '[' {
+	case '[':
 		typeInfo, _, _, err := maps.Out[api.TypeFieldInfo](c.composer, c.v, c.typeInfo())
 		if err != nil {
 			return nil, err
@@ -150,14 +151,14 @@ func (c *typeContainer) UnmarshalJSON(data []byte) error {
 	}
 	var (
 		field     string
-		typeIdRaw *json.RawMessage
+		typeIDRaw *json.RawMessage
 	)
 	for _, field = range KnownTypeFields {
-		if typeIdRaw = fields[field]; typeIdRaw != nil {
+		if typeIDRaw = fields[field]; typeIDRaw != nil {
 			break
 		}
 	}
-	if typeIdRaw == nil {
+	if typeIDRaw == nil {
 		if late, ok := c.v.(*api.Late); ok {
 			if err := json.Unmarshal(data, &late.Value); err != nil {
 				return err
@@ -166,15 +167,15 @@ func (c *typeContainer) UnmarshalJSON(data []byte) error {
 		}
 		return json.Unmarshal(data, c.v)
 	}
-	var typeId string
-	if err := json.Unmarshal(*typeIdRaw, &typeId); err != nil {
+	var typeID string
+	if err := json.Unmarshal(*typeIDRaw, &typeID); err != nil {
 		return err
-	} else if typeId == "" {
+	} else if typeID == "" {
 		return fmt.Errorf("empty type id for field %q", field)
 	}
-	v, _, err := creates.Key[any](c.composer, typeId)
+	v, _, err := creates.Key[any](c.composer, typeID)
 	if err != nil {
-		return &api.UnknownTypeIdError{TypeId: typeId, Cause: err}
+		return &api.UnknownTypeIDError{TypeID: typeID, Cause: err}
 	}
 	vm := v
 	for _, field = range KnownValuesFields {

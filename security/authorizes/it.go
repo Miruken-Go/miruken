@@ -36,8 +36,8 @@ func (a *It) Policy() miruken.Policy {
 }
 
 func (a *It) Dispatch(
-	handler  any,
-	greedy   bool,
+	handler any,
+	greedy bool,
 	composer miruken.Handler,
 ) miruken.HandleResult {
 	return miruken.DispatchPolicy(handler, a, greedy, composer)
@@ -85,8 +85,8 @@ func (b *Builder) New() *It {
 // If no policy handles the check, access is granted unless
 // Options.RequirePolicy is set on the handler chain.
 func Access(
-	handler     miruken.Handler,
-	action      any,
+	handler miruken.Handler,
+	action any,
 	constraints ...any,
 ) (bool, *promise.Promise[bool], error) {
 	options, _ := miruken.GetOptions[Options](handler)
@@ -96,10 +96,10 @@ func Access(
 // access performs authorization on `action`, denying access if no
 // policy handles the check and requirePolicy is true.
 func access(
-	handler       miruken.Handler,
-	action        any,
+	handler miruken.Handler,
+	action any,
 	requirePolicy bool,
-	constraints   ...any,
+	constraints ...any,
 ) (bool, *promise.Promise[bool], error) {
 	if internal.IsNil(handler) {
 		panic("handler cannot be nil")

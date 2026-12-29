@@ -74,7 +74,7 @@ func infRun(h miruken.Handler, greedy bool) ([]int, miruken.HandleResult) {
 	return c.ids, r
 }
 
-func infIds(t *testing.T, h miruken.Handler, greedy bool) []int {
+func infIDs(t *testing.T, h miruken.Handler, greedy bool) []int {
 	t.Helper()
 	ids, r := infRun(h, greedy)
 	require.False(t, r.IsError())
@@ -85,10 +85,10 @@ func infIds(t *testing.T, h miruken.Handler, greedy bool) []int {
 func TestInferSingleIsReused(t *testing.T) {
 	infSeq = 0
 	h, _ := setup.New().Specs(&infX{}).Context()
-	require.Equal(t, []int{1}, infIds(t, h, false))
-	require.Equal(t, []int{1}, infIds(t, h, false))
-	require.Equal(t, []int{1}, infIds(t, h, false))
-	require.Equal(t, []int{1}, infIds(t, h, true))
+	require.Equal(t, []int{1}, infIDs(t, h, false))
+	require.Equal(t, []int{1}, infIDs(t, h, false))
+	require.Equal(t, []int{1}, infIDs(t, h, false))
+	require.Equal(t, []int{1}, infIDs(t, h, true))
 }
 
 // S2: values stored in a context never take part in inference because
@@ -96,10 +96,10 @@ func TestInferSingleIsReused(t *testing.T) {
 func TestInferIgnoresStoredValues(t *testing.T) {
 	infSeq = 0
 	ctx, _ := setup.New().Specs(&infX{}).Context()
-	require.Equal(t, []int{1}, infIds(t, ctx, false))
+	require.Equal(t, []int{1}, infIDs(t, ctx, false))
 	ctx.Store(&infX{id: 100})
-	require.Equal(t, []int{1}, infIds(t, ctx, false))
-	require.Equal(t, []int{1}, infIds(t, ctx, true))
+	require.Equal(t, []int{1}, infIDs(t, ctx, false))
+	require.Equal(t, []int{1}, infIDs(t, ctx, true))
 }
 
 // S3: the same holds for a child context.
@@ -108,9 +108,9 @@ func TestInferIgnoresChildStoredValues(t *testing.T) {
 	ctx, _ := setup.New().Specs(&infX{}).Context()
 	child := ctx.NewChild()
 	child.Store(&infX{id: 200})
-	require.Equal(t, []int{1}, infIds(t, child, false))
-	require.Equal(t, []int{1}, infIds(t, child, true))
-	require.Equal(t, []int{1}, infIds(t, ctx, true))
+	require.Equal(t, []int{1}, infIDs(t, child, false))
+	require.Equal(t, []int{1}, infIDs(t, child, true))
+	require.Equal(t, []int{1}, infIDs(t, ctx, true))
 }
 
 // S4: an explicit instance handles first; greedy dispatch then also reaches
@@ -121,8 +121,8 @@ func TestInferWithExplicitInstance(t *testing.T) {
 		Specs(&infX{}).
 		Handlers(&infX{id: 300}).
 		Context()
-	require.Equal(t, []int{300}, infIds(t, h, false))
-	require.Equal(t, []int{300, 1}, infIds(t, h, true))
+	require.Equal(t, []int{300}, infIDs(t, h, false))
+	require.Equal(t, []int{300, 1}, infIDs(t, h, true))
 }
 
 // S5: a Scoped provider yields one instance per context where the call began.
@@ -130,10 +130,10 @@ func TestInferScopedIsPerContext(t *testing.T) {
 	infSeq = 0
 	ctx, _ := setup.New().Specs(&infS{}, &infSProvider{}).Context()
 	c1, c2 := ctx.NewChild(), ctx.NewChild()
-	require.Equal(t, []int{1}, infIds(t, ctx, false))
-	require.Equal(t, []int{2}, infIds(t, c1, false))
-	require.Equal(t, []int{2}, infIds(t, c1, false))
-	require.Equal(t, []int{3}, infIds(t, c2, false))
+	require.Equal(t, []int{1}, infIDs(t, ctx, false))
+	require.Equal(t, []int{2}, infIDs(t, c1, false))
+	require.Equal(t, []int{2}, infIDs(t, c1, false))
+	require.Equal(t, []int{3}, infIDs(t, c2, false))
 }
 
 // S6: a transient provider runs on every resolution, even when a non-greedy
@@ -143,11 +143,11 @@ func TestInferScopedIsPerContext(t *testing.T) {
 func TestInferTransientProviderRunsEveryCall(t *testing.T) {
 	infSeq = 0
 	h, _ := setup.New().Specs(&infXProvider{}, &infX{}).Context()
-	require.Equal(t, []int{1}, infIds(t, h, false))
-	require.Equal(t, []int{3}, infIds(t, h, false))
-	require.Equal(t, []int{4}, infIds(t, h, false))
-	require.Equal(t, []int{5, 2}, infIds(t, h, true))
-	require.Equal(t, []int{6, 2}, infIds(t, h, true))
+	require.Equal(t, []int{1}, infIDs(t, h, false))
+	require.Equal(t, []int{3}, infIDs(t, h, false))
+	require.Equal(t, []int{4}, infIDs(t, h, false))
+	require.Equal(t, []int{5, 2}, infIDs(t, h, true))
+	require.Equal(t, []int{6, 2}, infIDs(t, h, true))
 }
 
 // R7: a provider that cannot be constructed now (unsatisfied dependency) is
@@ -162,8 +162,8 @@ func TestInferNegativeResultIsNotRemembered(t *testing.T) {
 	require.Empty(t, ids)
 
 	ctx.Store(&infDep{})
-	require.Equal(t, []int{1}, infIds(t, ctx, false))
-	require.Equal(t, []int{1}, infIds(t, ctx, false))
+	require.Equal(t, []int{1}, infIDs(t, ctx, false))
+	require.Equal(t, []int{1}, infIDs(t, ctx, false))
 }
 
 // A dependency stored in one child context satisfies a constructor only for
@@ -177,10 +177,10 @@ func TestInferNegativeResultIsPerChain(t *testing.T) {
 	_, r := infRun(without, false)
 	require.False(t, r.Handled())
 
-	require.Equal(t, []int{1}, infIds(t, withDep, false))
+	require.Equal(t, []int{1}, infIDs(t, withDep, false))
 
 	// once constructed the Single is visible from every chain
-	require.Equal(t, []int{1}, infIds(t, without, false))
+	require.Equal(t, []int{1}, infIDs(t, without, false))
 }
 
 // infCountFilter counts how many times it runs.
@@ -191,10 +191,10 @@ var infFilterRuns int
 func (f *infCountFilter) Order() int { return 1 }
 
 func (f *infCountFilter) Next(
-	self miruken.Filter,
+	_ miruken.Filter,
 	next miruken.Next,
-	ctx miruken.HandleContext,
-	provider miruken.FilterProvider,
+	_ miruken.HandleContext,
+	_ miruken.FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
 	infFilterRuns++
 	return next.Pipe()
@@ -223,7 +223,7 @@ func TestInferSingleWithFilterStillFilters(t *testing.T) {
 	infSeq, infFilterRuns = 0, 0
 	h, _ := setup.New().Specs(&infF{}, &infCountFilter{}).Context()
 	for range 5 {
-		require.Equal(t, []int{1}, infIds(t, h, false))
+		require.Equal(t, []int{1}, infIDs(t, h, false))
 	}
 	require.Equal(t, 5, infFilterRuns)
 }
@@ -245,7 +245,7 @@ func TestInferSingleInitializerRunsOnce(t *testing.T) {
 	infSeq, infInitRuns = 0, 0
 	h, _ := setup.New().Specs(&infI{}).Context()
 	for range 5 {
-		require.Equal(t, []int{1}, infIds(t, h, false))
+		require.Equal(t, []int{1}, infIDs(t, h, false))
 	}
 	require.Equal(t, 1, infInitRuns)
 }
@@ -258,7 +258,7 @@ func TestInferSingleInitializerRunsOnce(t *testing.T) {
 // confirming with the benchmarks that the shortcut still applies.
 func TestInferSingleShortcutAvoidsPipeline(t *testing.T) {
 	h, _ := setup.New().Specs(&infX{}).Context()
-	infIds(t, h, false) // construct the Single
+	infIDs(t, h, false) // construct the Single
 	allocs := testing.AllocsPerRun(50, func() {
 		h.Handle(new(infCmd), false, nil)
 	})

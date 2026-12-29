@@ -8,7 +8,8 @@ Core Miruken
 | Task | Where | Command |
 |---|---|---|
 | Build and test miruken changes | miruken | `make` |
-| Lint miruken changes | miruken | `make lint` |
+| See every lint issue | miruken | `make lint` |
+| Lint only your branch's changes | miruken | `make lint-new` |
 | Build and test the demo against local miruken | demo.microservice | `make MIRUKEN=local` |
 | Build and test the demo against published miruken | demo.microservice | `make` |
 | Release miruken | miruken | push to `main`, then `gh workflow run release --ref main` |
@@ -38,7 +39,8 @@ GitHub Actions runs these same targets.  You need Go (see `go.mod`), the .NET 11
 SDK for [GitVersion](https://gitversion.net) and git.
 
     make            # build, vet and test every module
-    make lint       # lint changes since origin/main (BASE=ref to change)
+    make lint       # every lint issue in every module
+    make lint-new   # only issues added since origin/main (BASE=ref to change)
     make version    # the version the next release would get
 
 ## Versioning

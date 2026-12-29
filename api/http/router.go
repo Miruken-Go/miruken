@@ -23,17 +23,17 @@ type (
 	// Policy defines custom behavior for http requests.
 	Policy interface {
 		Apply(
-			req      *http.Request,
+			req *http.Request,
 			composer miruken.Handler,
-			next     func() (*http.Response, error),
+			next func() (*http.Response, error),
 		) (*http.Response, error)
 	}
 
 	// PolicyFunc promotes a function to Policy.
 	PolicyFunc func(
-		req      *http.Request,
+		req *http.Request,
 		composer miruken.Handler,
-		next     func() (*http.Response, error),
+		next func() (*http.Response, error),
 	) (*http.Response, error)
 
 	// Options customize http operations.
@@ -54,9 +54,9 @@ const (
 )
 
 func (f PolicyFunc) Apply(
-	req      *http.Request,
+	req *http.Request,
 	composer miruken.Handler,
-	next     func() (*http.Response, error),
+	next func() (*http.Response, error),
 ) (*http.Response, error) {
 	return f(req, composer, next)
 }
@@ -65,15 +65,15 @@ func (r *Router) Route(
 	_ *struct {
 		handles.It
 		api.Routes `scheme:"http,https"`
-	  }, routed api.Routed,
+	}, routed api.Routed,
 	_ *struct {
 		args.Optional
 		args.FromOptions
-	  }, options Options,
+	}, options Options,
 	ctx miruken.HandleContext,
 ) *promise.Promise[any] {
-	return promise.New(nil, func(resolve func(any), reject func(error), onCancel func(func())) {
-		uri, err := r.resourceUri(routed, &options, &ctx)
+	return promise.New(nil, func(resolve func(any), reject func(error), _ func(func())) {
+		uri, err := r.resourceURI(routed, &options, &ctx)
 		if err != nil {
 			reject(fmt.Errorf("http router: %w", err))
 			return
@@ -144,12 +144,12 @@ func (r *Router) Route(
 }
 
 func (r *Router) invoke(
-	req      *http.Request,
+	req *http.Request,
 	composer miruken.Handler,
 	pipeline []Policy,
 ) (*http.Response, error) {
 	if len(pipeline) == 0 {
-		return defaultHttpClient.Do(req)
+		return defaultHTTPClient.Do(req)
 	}
 	advance, stop := iter.Pull(slices.Values(pipeline))
 	defer stop()
@@ -158,14 +158,14 @@ func (r *Router) invoke(
 		if policy, ok := advance(); ok {
 			return policy.Apply(req, composer, next)
 		}
-		return defaultHttpClient.Do(req)
+		return defaultHTTPClient.Do(req)
 	}
 	return next()
 }
 
 func (r *Router) decodeError(
-	res      *http.Response,
-	format   string,
+	res *http.Response,
+	format string,
 	composer miruken.Handler,
 ) error {
 	contentType := res.Header.Get("Content-Type")
@@ -188,10 +188,10 @@ func (r *Router) decodeError(
 	return nil
 }
 
-func (r *Router) resourceUri(
-	routed   api.Routed,
+func (r *Router) resourceURI(
+	routed api.Routed,
 	options *Options,
-	ctx     *miruken.HandleContext,
+	ctx *miruken.HandleContext,
 ) (string, error) {
 	var path string
 	if ctx.Greedy {
@@ -209,8 +209,8 @@ func (r *Router) resourceUri(
 func Client(client *http.Client) Policy {
 	return PolicyFunc(func(
 		req *http.Request,
-		_   miruken.Handler,
-		_   func() (*http.Response, error),
+		_ miruken.Handler,
+		_ func() (*http.Response, error),
 	) (*http.Response, error) {
 		return client.Do(req)
 	})
@@ -227,9 +227,9 @@ func Pipeline(policies ...Policy) miruken.Builder {
 	return miruken.Options(Options{Pipeline: policies})
 }
 
-// newDefaultHttpClient creates an optimized http.Client
+// newDefaultHTTPClient creates an optimized http.Client
 // https://www.loginradius.com/blog/engineering/tune-the-go-http-client-for-high-performance/
-func newDefaultHttpClient() *http.Client {
+func newDefaultHTTPClient() *http.Client {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = 100
 	t.MaxConnsPerHost = 100
@@ -241,4 +241,4 @@ func newDefaultHttpClient() *http.Client {
 	}
 }
 
-var defaultHttpClient = newDefaultHttpClient()
+var defaultHTTPClient = newDefaultHTTPClient()

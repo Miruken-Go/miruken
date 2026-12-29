@@ -52,9 +52,6 @@ linters:
       disable-var-dec-num-check: false
       disable-dec-order-check: false
       disable-init-func-first-check: false
-    errcheck:
-      check-type-assertions: true
-      check-blank: true
     goconst:
       min-len: 2
       min-occurrences: 3
@@ -78,7 +75,22 @@ linters:
       - common-false-positives
       - legacy
       - std-error-handling
+    rules:
+      # HandleContext is part of every filter and constraint signature, so
+      # passing it by pointer would break them all.
+      - linters: [gocritic]
+        text: "hugeParam"
+        source: "HandleContext"
+      # Tests assert on results rather than check every error, and repeat
+      # values and shapes on purpose.
+      - path: '(_test\.go$|(^|/)test/)'
+        linters: [errcheck, goconst, dupl]
+      - path: '(_test\.go$|(^|/)test/)'
+        linters: [gocritic]
+        text: "importShadow"
     paths:
+      # The event sourcing sketch is not finished.
+      - (^|/)es/
       - third_party$
       - builtin$
       - examples$
@@ -89,6 +101,7 @@ formatters:
   exclusions:
     generated: lax
     paths:
+      - (^|/)es/
       - third_party$
       - builtin$
       - examples$

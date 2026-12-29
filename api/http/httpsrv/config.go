@@ -20,7 +20,7 @@ type Config struct {
 // New creates a new http.Server with the provided configuration.
 func New(
 	handler http.Handler,
-	config  *Config,
+	config *Config,
 ) *http.Server {
 	if handler == nil {
 		panic("handler cannot be nil")
@@ -42,7 +42,7 @@ func New(
 // ListenAndServe creates and starts an http.Server with the provided configuration.
 func ListenAndServe(
 	handler http.Handler,
-	config  *Config,
+	_ *Config,
 ) error {
 	return New(handler, nil).ListenAndServe()
 }

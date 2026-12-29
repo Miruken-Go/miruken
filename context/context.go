@@ -120,7 +120,7 @@ func (c *Context) Store(values ...any) *Context {
 
 func (c *Context) Handle(
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer miruken.Handler,
 ) miruken.HandleResult {
 	if composer == nil {
@@ -136,9 +136,9 @@ func (c *Context) Handle(
 }
 
 func (c *Context) HandleAxis(
-	axis     miruken.TraversingAxis,
+	axis miruken.TraversingAxis,
 	callback any,
-	greedy   bool,
+	greedy bool,
 	composer miruken.Handler,
 ) (result miruken.HandleResult) {
 	if composer == nil {
@@ -177,16 +177,18 @@ func (c *Context) Observe(observer Observer) miruken.Disposable {
 	}
 	var obsType contextObserverType
 	if obs, ok := observer.(EndingObserver); ok {
-		if c.state == StateEnding {
+		switch c.state {
+		case StateEnding:
 			obs.ContextEnding(c, ReasonAlreadyEnded)
-		} else if c.state == StateActive {
+		case StateActive:
 			obsType |= contextEndingObserver
 		}
 	}
 	if obs, ok := observer.(EndedObserver); ok {
-		if c.state == StateEnded {
+		switch c.state {
+		case StateEnded:
 			obs.ContextEnded(c, ReasonAlreadyEnded)
-		} else if c.state == StateActive {
+		case StateActive:
 			obsType |= contextEndedObserver
 		}
 	}
@@ -247,7 +249,7 @@ func (c *Context) removeChild(childCtx *Context) {
 }
 
 func (c *Context) addObserver(
-	obsType  contextObserverType,
+	obsType contextObserverType,
 	observer Observer,
 ) {
 	if obsType == contextNoneObserver {
@@ -276,7 +278,7 @@ func (c *Context) addObserver(
 }
 
 func (c *Context) removeObserver(
-	obsType  contextObserverType,
+	obsType contextObserverType,
 	observer Observer,
 ) {
 	if obsType == contextNoneObserver {
@@ -310,8 +312,8 @@ func (c *Context) removeObserver(
 
 func (c *Context) notify(
 	obsType contextObserverType,
-	ctx     *Context,
-	reason  any,
+	ctx *Context,
+	reason any,
 ) {
 	if observers := c.observers.Load(); observers != nil {
 		if obs, ok := (*observers)[obsType]; ok && len(obs) > 0 {
@@ -362,7 +364,7 @@ func (c *ContextualBase) Context() *Context {
 
 func (c *ContextualBase) ChangeContext(
 	contextual Contextual,
-	ctx        *Context,
+	ctx *Context,
 ) {
 	if contextual == nil {
 		panic("contextual cannot be nil")
@@ -439,7 +441,7 @@ func (c *ContextualBase) Observe(
 }
 
 func (c *ContextualBase) addObserver(
-	obsType  contextualObserverType,
+	obsType contextualObserverType,
 	observer Observer,
 ) {
 	if obsType == contextualNoneObserver {
@@ -482,7 +484,7 @@ func releaseDetached(
 }
 
 func (c *ContextualBase) removeObserver(
-	obsType  contextualObserverType,
+	obsType contextualObserverType,
 	observer Observer,
 ) {
 	if obsType == contextualNoneObserver {
@@ -509,9 +511,9 @@ func (c *ContextualBase) removeObserver(
 
 func (c *ContextualBase) notify(
 	contextual Contextual,
-	obsType    contextualObserverType,
-	oldCtx     *Context,
-	newCtx     **Context,
+	obsType contextualObserverType,
+	oldCtx *Context,
+	newCtx **Context,
 ) {
 	if observers, ok := c.observers[obsType]; ok && len(observers) > 0 {
 		switch obsType {
@@ -652,7 +654,7 @@ func (f ChangedObserverFunc) ContextChanged(
 }
 
 var PublishFromRoot miruken.BuilderFunc = func(handler miruken.Handler) miruken.Handler {
-	if context, _, ok, err := provides.Type[*Context](handler); !(ok && err == nil) {
+	if context, _, ok, err := provides.Type[*Context](handler); !ok || err != nil {
 		panic("root context could not be found")
 	} else {
 		return miruken.Publish.BuildUp(context.Root())

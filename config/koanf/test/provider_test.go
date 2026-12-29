@@ -12,9 +12,9 @@ import (
 	"github.com/knadh/koanf/providers/env/v2"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
+	koanfp "github.com/miruken-go/miruken/config/koanf/v2"
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/config"
-	koanfp "github.com/miruken-go/miruken/config/koanf/v2"
 	"github.com/miruken-go/miruken/v2/context"
 	"github.com/miruken-go/miruken/v2/handles"
 	"github.com/miruken-go/miruken/v2/provides"
@@ -30,8 +30,8 @@ type (
 	}
 
 	ServiceConfig struct {
-		EventStoreUrl string
-		CustomerUrl   string
+		EventStoreURL string
+		CustomerURL   string
 	}
 
 	DatabaseConfig struct {
@@ -88,7 +88,7 @@ func (g *Gateway) CreateCustomer(
 	_ *struct{ config.Load }, cfg AppConfig,
 	ctx miruken.HandleContext,
 ) error {
-	fmt.Println(cfg.Services.CustomerUrl)
+	fmt.Println(cfg.Services.CustomerURL)
 	_, err := handles.Command(ctx, CustomerCreated{})
 	return err
 }
@@ -165,29 +165,29 @@ func (suite *ProviderTestSuite) TestProvider() {
 
 	suite.Run("Partial", func() {
 		suite.Run("Path", func() {
-			type UrlConfig struct {
-				EventStoreUrl string
-				CustomerUrl   string
+			type URLConfig struct {
+				EventStoreURL string
+				CustomerURL   string
 			}
 			handler, _ := suite.Setup()
-			cfg, _, ok, err := provides.Type[UrlConfig](handler, &config.Load{Path: "services"})
+			cfg, _, ok, err := provides.Type[URLConfig](handler, &config.Load{Path: "services"})
 			suite.True(ok)
 			suite.Nil(err)
-			suite.Equal("http://gateway/events", cfg.EventStoreUrl)
-			suite.Equal("http://gateway/customer", cfg.CustomerUrl)
+			suite.Equal("http://gateway/events", cfg.EventStoreURL)
+			suite.Equal("http://gateway/customer", cfg.CustomerURL)
 		})
 
 		suite.Run("Flat", func() {
-			type UrlConfig struct {
-				EventStoreUrl string `path:"services.eventStoreUrl"`
-				CustomerUrl   string `path:"services.customerUrl"`
+			type URLConfig struct {
+				EventStoreURL string `path:"services.eventStoreUrl"`
+				CustomerURL   string `path:"services.customerUrl"`
 			}
 			handler, _ := suite.Setup()
-			cfg, _, ok, err := provides.Type[UrlConfig](handler, &config.Load{Flat: true})
+			cfg, _, ok, err := provides.Type[URLConfig](handler, &config.Load{Flat: true})
 			suite.True(ok)
 			suite.Nil(err)
-			suite.Equal("http://gateway/events", cfg.EventStoreUrl)
-			suite.Equal("http://gateway/customer", cfg.CustomerUrl)
+			suite.Equal("http://gateway/events", cfg.EventStoreURL)
+			suite.Equal("http://gateway/customer", cfg.CustomerURL)
 		})
 
 		suite.Run("Method", func() {
@@ -218,8 +218,8 @@ func (suite *ProviderTestSuite) TestProvider() {
 			suite.True(ok)
 			suite.Nil(err)
 			suite.Equal("local", cfg.Env)
-			suite.Equal("http://gateway/events", cfg.Services.EventStoreUrl)
-			suite.Equal("http://gateway/customer", cfg.Services.CustomerUrl)
+			suite.Equal("http://gateway/events", cfg.Services.EventStoreURL)
+			suite.Equal("http://gateway/customer", cfg.Services.CustomerURL)
 			suite.Len(cfg.Databases, 2)
 		})
 	})

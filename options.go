@@ -233,7 +233,7 @@ func (c *optionsHandler) Handle(
 
 func (o FromOptions) Validate(
 	typ reflect.Type,
-	dep DependencyArg,
+	_ DependencyArg,
 ) error {
 	if typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()

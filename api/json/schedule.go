@@ -32,14 +32,14 @@ func (m *SurrogateMapper) ReplaceConcurrent(
 	_ *struct {
 		maps.It
 		maps.Format `to:"application/json"`
-	  }, batch api.ConcurrentBatch,
+	}, batch api.ConcurrentBatch,
 	ctx miruken.HandleContext,
 ) (byt []byte, err error) {
 	sur := Concurrent(batch.Requests)
 	if sur == nil {
 		sur = make(Concurrent, 0)
 	}
-	byt, _, _, err = maps.Out[[]byte](ctx, sur, api.ToJson)
+	byt, _, _, err = maps.Out[[]byte](ctx, sur, api.ToJSON)
 	return
 }
 
@@ -47,13 +47,13 @@ func (m *SurrogateMapper) ReplaceSequential(
 	_ *struct {
 		maps.It
 		maps.Format `to:"application/json"`
-	  }, batch api.SequentialBatch,
+	}, batch api.SequentialBatch,
 	ctx miruken.HandleContext,
 ) (byt []byte, err error) {
 	sur := Sequential(batch.Requests)
 	if sur == nil {
 		sur = make(Sequential, 0)
 	}
-	byt, _, _, err = maps.Out[[]byte](ctx, sur, api.ToJson)
+	byt, _, _, err = maps.Out[[]byte](ctx, sur, api.ToJSON)
 	return
 }

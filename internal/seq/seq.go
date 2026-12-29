@@ -4,7 +4,7 @@ import "iter"
 
 // Empty returns an empty sequence.
 func Empty[V any]() iter.Seq[V] {
-	return func(yield func(V) bool) {}
+	return func(_ func(V) bool) {}
 }
 
 // Filter selects values from s using a filter func.
@@ -21,7 +21,7 @@ func Filter[V any](s iter.Seq[V], f func(V) bool) iter.Seq[V] {
 }
 
 // Filter2 selects values from s using a filter func with index.
-func Filter2[V any](s iter.Seq2[int,V], f func(int, V) bool) iter.Seq2[int,V] {
+func Filter2[V any](s iter.Seq2[int, V], f func(int, V) bool) iter.Seq2[int, V] {
 	return func(yield func(int, V) bool) {
 		i := 0
 		for ii, v := range s {
@@ -50,8 +50,8 @@ func OfType[V, U any](s iter.Seq[V]) iter.Seq[U] {
 }
 
 // OfType2 selects values from s matching a type with index.
-func OfType2[V, U any](s iter.Seq[V]) iter.Seq2[int,U] {
-	return func(yield func(int,U) bool) {
+func OfType2[V, U any](s iter.Seq[V]) iter.Seq2[int, U] {
+	return func(yield func(int, U) bool) {
 		i := 0
 		for v := range s {
 			var a any = v
@@ -77,10 +77,10 @@ func Map[V, U any](s iter.Seq[V], f func(V) U) iter.Seq[U] {
 }
 
 // Map2 converts values from s using a mapper func with index.
-func Map2[V, U any](s iter.Seq2[int,V], f func(int,V) U) iter.Seq2[int,U] {
-	return func(yield func(int,U) bool) {
+func Map2[V, U any](s iter.Seq2[int, V], f func(int, V) U) iter.Seq2[int, U] {
+	return func(yield func(int, U) bool) {
 		for i, v := range s {
-			if !yield(i, f(i,v)) {
+			if !yield(i, f(i, v)) {
 				return
 			}
 		}
@@ -101,8 +101,8 @@ func FlatMap[V, U any, Slice ~[]U](s iter.Seq[V], f func(V) Slice) iter.Seq[U] {
 }
 
 // FlatMap2 converts values from s to a slice using a mapper func with index.
-func FlatMap2[V, U any, Slice ~[]U](s iter.Seq2[int,V], f func(int,V) Slice) iter.Seq2[int,U] {
-	return func(yield func(int,U) bool) {
+func FlatMap2[V, U any, Slice ~[]U](s iter.Seq2[int, V], f func(int, V) Slice) iter.Seq2[int, U] {
+	return func(yield func(int, U) bool) {
 		i := 0
 		for ii, v := range s {
 			for _, u := range f(ii, v) {
@@ -145,7 +145,7 @@ func Last[V any](s iter.Seq[V]) (v V, ok bool) {
 }
 
 // Reduce applies a function to each value in s, accumulating the result.
-func Reduce[V, U any](s iter.Seq[V], f func(U,V) U, init U) U {
+func Reduce[V, U any](s iter.Seq[V], f func(U, V) U, init U) U {
 	for v := range s {
 		init = f(init, v)
 	}

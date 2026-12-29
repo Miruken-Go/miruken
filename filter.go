@@ -170,8 +170,8 @@ func (f *filterSpecProvider) Required() bool {
 }
 
 func (f *filterSpecProvider) Filters(
-	binding Binding,
-	callback any,
+	_ Binding,
+	_ any,
 	composer Handler,
 ) ([]Filter, error) {
 	spec := f.spec
@@ -204,9 +204,9 @@ func (f *FilterInstanceProvider) Required() bool {
 }
 
 func (f *FilterInstanceProvider) Filters(
-	binding Binding,
-	callback any,
-	composer Handler,
+	_ Binding,
+	_ any,
+	_ Handler,
 ) ([]Filter, error) {
 	return f.filters, nil
 }
@@ -566,7 +566,7 @@ func (c compoundHandler) Order() int {
 }
 
 func (c compoundHandler) Next(
-	self Filter,
+	_ Filter,
 	next Next,
 	ctx HandleContext,
 	provider FilterProvider,

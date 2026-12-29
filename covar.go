@@ -31,7 +31,7 @@ func (p *CovariantPolicy) VariantKey(
 
 func (p *CovariantPolicy) MatchesKey(
 	key, otherKey any,
-	invariant     bool,
+	invariant bool,
 ) (matches, exact bool) {
 	if key == otherKey {
 		return true, true
@@ -101,11 +101,11 @@ func (p *CovariantPolicy) AcceptResults(
 }
 
 func (p *CovariantPolicy) NewCtorBinding(
-	typ   reflect.Type,
-	ctor  *reflect.Method,
+	typ reflect.Type,
+	ctor *reflect.Method,
 	inits []*reflect.Method,
-	spec  *bindingSpec,
-	key   any,
+	spec *bindingSpec,
+	key any,
 ) (Binding, error) {
 	binding := &CtorBinding{typ: typ, key: key}
 	if spec != nil {
@@ -131,8 +131,8 @@ func (p *CovariantPolicy) NewCtorBinding(
 
 func (p *CovariantPolicy) NewMethodBinding(
 	method *reflect.Method,
-	spec   *bindingSpec,
-	key    any,
+	spec *bindingSpec,
+	key any,
 ) (Binding, error) {
 	if args, k, err := validateCovariantFunc(method.Type, spec, key, 1); err != nil {
 		return nil, &MethodBindingError{method, err}
@@ -145,9 +145,9 @@ func (p *CovariantPolicy) NewMethodBinding(
 }
 
 func (p *CovariantPolicy) NewFuncBinding(
-	fun  reflect.Value,
+	fun reflect.Value,
 	spec *bindingSpec,
-	key  any,
+	key any,
 ) (Binding, error) {
 	if args, k, err := validateCovariantFunc(fun.Type(), spec, key, 0); err != nil {
 		return nil, &FuncBindingError{fun, err}
@@ -161,9 +161,9 @@ func (p *CovariantPolicy) NewFuncBinding(
 
 func validateCovariantFunc(
 	funType reflect.Type,
-	spec    *bindingSpec,
-	key     any,
-	skip    int,
+	spec *bindingSpec,
+	key any,
+	skip int,
 ) (args []arg, ck any, err error) {
 	numArgs := funType.NumIn()
 	numOut := funType.NumOut()
@@ -219,10 +219,10 @@ func validateCovariantFunc(
 }
 
 func addInitializer(
-	init      *reflect.Method,
-	ci        *initializer,
+	init *reflect.Method,
+	ci *initializer,
 	zeroFirst bool,
-	label     string,
+	label string,
 ) error {
 	startIndex := 0
 	initType := init.Type
