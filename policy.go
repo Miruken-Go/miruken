@@ -107,6 +107,7 @@ func (b *indexedBindingList) insert(policy Policy, binding Binding) {
 	}
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (b *indexedBindingList) reduce(
 	key any,
 	policy Policy,
@@ -238,6 +239,7 @@ func DispatchPolicy(
 	return NotHandled
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func acceptResultsWithEffects(
 	results []any,
 ) (any, HandleResult, []Effect, []any) {

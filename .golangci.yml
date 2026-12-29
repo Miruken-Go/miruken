@@ -39,6 +39,9 @@ linters:
     - usestdlibvars
     - whitespace
   settings:
+    cyclop:
+      # 10, the default, would break up the dispatcher for no gain.
+      max-complexity: 15
     decorder:
       dec-order:
         - type
@@ -98,7 +101,7 @@ linters:
       # Tests assert on results rather than check every error, and repeat
       # values and shapes on purpose.
       - path: '(_test\.go$|(^|/)test/)'
-        linters: [errcheck, goconst, dupl, gosec, tparallel, dogsled, ineffassign]
+        linters: [errcheck, goconst, dupl, gosec, tparallel, dogsled, ineffassign, cyclop, gocyclo]
       - path: '(_test\.go$|(^|/)test/)'
         linters: [gocritic]
         text: "(importShadow|hugeParam|ptrToRefParam|paramTypeCombine|tooManyResultsChecker)"

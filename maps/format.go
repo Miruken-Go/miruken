@@ -89,6 +89,7 @@ func (f *Format) Merge(constraint miruken.Constraint) bool {
 	return false
 }
 
+//nolint:cyclop,gocyclo // runs on every dispatch or request; kept whole for speed
 func (f *Format) Satisfies(required miruken.Constraint, ctx miruken.HandleContext) bool {
 	rf, ok := required.(*Format)
 	if !ok {

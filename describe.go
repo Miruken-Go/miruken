@@ -93,106 +93,143 @@ func (s TypeSpec) newRuntime(
 	observers runtimeObserverMap,
 ) (runtime *HandlerRuntime, invalid error) {
 	typ := s.typ
-	bindings := make(policyBindingMap)
 	runtime = &HandlerRuntime{spec: s}
-	isFilter := typ.Implements(filterType)
+	d := &typeDiscovery{
+		factory:   factory,
+		observers: observers,
+		runtime:   runtime,
+		bindings:  make(policyBindingMap),
+	}
 
 	observers.notify(runtimeCreatedObserver, runtime, nil, nil)
 
-	var ctorSpec *bindingSpec
-	var ctorPolicies []policyKey
-	var ctor *reflect.Method
-	var inits []*reflect.Method
+	d.constructor(typ)
+	d.methods(typ)
+	// Must come after methods to collect Initializers.
+	d.constructorBindings(typ)
 
-	// Add ctor implicitly
-	if ctorMethod, ok := typ.MethodByName("Constructor"); ok {
-		ctor = &ctorMethod
-		ctorType := ctor.Type
-		if spec, err := factory.createSpec(ctorType, 2); err == nil {
-			if spec != nil {
-				if rejected := spec.rejectNoInfer("constructor"); rejected != nil {
-					invalid = errors.Join(invalid, rejected)
-				}
-				ctorSpec = spec
-				ctorPolicies = spec.policies
+	if d.invalid != nil {
+		return nil, &HandlerRuntimeError{s, d.invalid}
+	}
+	runtime.bindings = d.bindings
+	return runtime, nil
+}
+
+// typeDiscovery collects the bindings a handler type declares.
+type typeDiscovery struct {
+	factory      bindingSpecFactory
+	observers    runtimeObserverMap
+	runtime      *HandlerRuntime
+	bindings     policyBindingMap
+	ctor         *reflect.Method
+	ctorSpec     *bindingSpec
+	ctorPolicies []policyKey
+	inits        []*reflect.Method
+	invalid      error
+}
+
+func (d *typeDiscovery) fail(err error) {
+	d.invalid = errors.Join(d.invalid, err)
+}
+
+func (d *typeDiscovery) bind(policy Policy, binding Binding) {
+	d.bindings.insert(policy, binding)
+	d.observers.notify(runtimeBindingObserver, d.runtime, binding, policy)
+}
+
+// constructor reads the Constructor method and adds the implicit
+// provides binding unless NoConstructor suppresses it.
+func (d *typeDiscovery) constructor(typ reflect.Type) {
+	if method, ok := typ.MethodByName("Constructor"); ok {
+		d.ctor = &method
+		spec, err := d.factory.createSpec(method.Type, 2)
+		switch {
+		case err != nil:
+			d.fail(err)
+		case spec != nil:
+			if rejected := spec.rejectNoInfer("constructor"); rejected != nil {
+				d.fail(rejected)
 			}
-		} else {
-			invalid = errors.Join(invalid, err)
+			d.ctorSpec = spec
+			d.ctorPolicies = spec.policies
 		}
 	}
 
-	// Check for ctor suppression
-	if _, noImplicit := typ.MethodByName("NoConstructor"); !noImplicit {
-		addProvides := true
-		for _, ctorPk := range ctorPolicies {
-			if _, ok := ctorPk.policy.(*providesPolicy); ok {
-				addProvides = false
-				break
-			}
+	if _, suppressed := typ.MethodByName("NoConstructor"); suppressed {
+		if d.ctor != nil {
+			d.fail(fmt.Errorf(
+				"handler %v has both a Constructor and NoConstructor method", typ))
 		}
-		if addProvides {
-			ctorPolicies = append(ctorPolicies, policyKey{policy: providesPolicyIns})
-		}
-	} else if ctor != nil {
-		invalid = errors.Join(invalid, fmt.Errorf(
-			"handler %v has both a Constructor and NoConstructor method", typ))
+		return
 	}
+	for _, pk := range d.ctorPolicies {
+		if _, ok := pk.policy.(*providesPolicy); ok {
+			return
+		}
+	}
+	d.ctorPolicies = append(d.ctorPolicies, policyKey{policy: providesPolicyIns})
+}
 
-	// Discover method callback handlers
+// methods discovers the callback handlers, initializers and filters.
+func (d *typeDiscovery) methods(typ reflect.Type) {
+	isFilter := typ.Implements(filterType)
 	for method := range typ.Methods() {
 		if method.Name == "Constructor" || method.Name == "NoConstructor" {
 			continue
 		}
-		methodType := method.Type
-		if spec, err := factory.createSpec(methodType, 2); err == nil {
-			if spec == nil { // not a handler method
-				if strings.HasPrefix(method.Name, "Init") ||
-					methodType.NumIn() >= 2 && methodType.In(1) == initSpecType {
-					inits = append(inits, &method)
-				} else if !isFilter {
-					if fb, perr := parseFilterMethod(&method); perr != nil {
-						invalid = errors.Join(invalid, perr)
-					} else if fb != nil {
-						runtime.compound = append(runtime.compound, *fb)
-					}
-				}
-				continue
-			}
-			for _, pk := range spec.policies {
-				policy := pk.policy
-				if binder, ok := policy.(MethodBinder); ok {
-					if binding, berr := binder.NewMethodBinding(&method, spec, pk.key); binding != nil {
-						bindings.insert(policy, binding)
-						observers.notify(runtimeBindingObserver, runtime, binding, policy)
-					} else if berr != nil {
-						invalid = errors.Join(invalid, berr)
-					}
-				}
-			}
-		} else {
-			invalid = errors.Join(invalid, err)
+		spec, err := d.factory.createSpec(method.Type, 2)
+		switch {
+		case err != nil:
+			d.fail(err)
+		case spec == nil: // not a handler method
+			d.other(&method, isFilter)
+		default:
+			d.handler(&method, spec)
 		}
 	}
+}
 
-	// Build ctor bindings
-	// Must come after methods to collect Initializers.
-	for _, ctorPk := range ctorPolicies {
-		policy := ctorPk.policy
-		if binder, ok := policy.(ConstructorBinder); ok {
-			if ctor, err := binder.NewCtorBinding(typ, ctor, inits, ctorSpec, ctorPk.key); err == nil {
-				bindings.insert(policy, ctor)
-				observers.notify(runtimeBindingObserver, runtime, ctor, policy)
-			} else {
-				invalid = errors.Join(invalid, err)
-			}
+func (d *typeDiscovery) other(method *reflect.Method, isFilter bool) {
+	methodType := method.Type
+	if strings.HasPrefix(method.Name, "Init") ||
+		methodType.NumIn() >= 2 && methodType.In(1) == initSpecType {
+		d.inits = append(d.inits, method)
+	} else if !isFilter {
+		if fb, err := parseFilterMethod(method); err != nil {
+			d.fail(err)
+		} else if fb != nil {
+			d.runtime.compound = append(d.runtime.compound, *fb)
 		}
 	}
+}
 
-	if invalid != nil {
-		return nil, &HandlerRuntimeError{s, invalid}
+func (d *typeDiscovery) handler(method *reflect.Method, spec *bindingSpec) {
+	for _, pk := range spec.policies {
+		binder, ok := pk.policy.(MethodBinder)
+		if !ok {
+			continue
+		}
+		if binding, err := binder.NewMethodBinding(method, spec, pk.key); binding != nil {
+			d.bind(pk.policy, binding)
+		} else if err != nil {
+			d.fail(err)
+		}
 	}
-	runtime.bindings = bindings
-	return runtime, nil
+}
+
+func (d *typeDiscovery) constructorBindings(typ reflect.Type) {
+	for _, pk := range d.ctorPolicies {
+		binder, ok := pk.policy.(ConstructorBinder)
+		if !ok {
+			continue
+		}
+		ctor, err := binder.NewCtorBinding(typ, d.ctor, d.inits, d.ctorSpec, pk.key)
+		if err != nil {
+			d.fail(err)
+			continue
+		}
+		d.bind(pk.policy, ctor)
+	}
 }
 
 // FuncSpec
@@ -283,6 +320,7 @@ func (h *HandlerRuntime) BindingsFor(policy Policy) iter.Seq[Binding] {
 	return h.bindings.policy(policy)
 }
 
+//nolint:cyclop,gocyclo // runs on every dispatch or request; kept whole for speed
 func (h *HandlerRuntime) Dispatch(
 	policy Policy,
 	handler any,

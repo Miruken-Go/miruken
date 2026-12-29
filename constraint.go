@@ -168,6 +168,7 @@ func (f constraintFilter) Order() int {
 	return FilterStage
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (f constraintFilter) Next(
 	_ Filter,
 	next Next,

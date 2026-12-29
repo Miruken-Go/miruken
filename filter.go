@@ -299,6 +299,7 @@ type (
 // noFilters is the shared, non-nil, empty result of orderFilters.
 var noFilters = []providedFilter{}
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func orderFilters(
 	options FilterOptions,
 	binding Binding,
@@ -655,27 +656,11 @@ func parseFilterMethod(
 		nextIdx = 2
 		skip++
 	}
-	for i := nextIdx + 1; i <= nextIdx+2 && i < numArgs; i++ {
-		if funcType.In(i) == handleCtxType {
-			if binding.ctxIdx > 0 {
-				return nil, &MethodBindingError{method,
-					fmt.Errorf(
-						"filter: %v %q has duplicate HandleContext arg at index %v and %v",
-						funcType.In(0), method.Name, binding.ctxIdx, i)}
-			}
-			binding.ctxIdx = i
-			skip++
-		} else if funcType.In(i) == filterProviderType {
-			if binding.prvIdx > 0 {
-				return nil, &MethodBindingError{method,
-					fmt.Errorf(
-						"filter: %v %q has duplicate FilterProvider arg at index %v and %v",
-						funcType.In(0), method.Name, binding.prvIdx, i)}
-			}
-			binding.prvIdx = i
-			skip++
-		}
+	optional, err := binding.optionalArgs(method, nextIdx)
+	if err != nil {
+		return nil, err
 	}
+	skip += optional
 	args := make([]arg, numArgs-skip)
 	if err := buildDependencies(funcType, skip, numArgs, args, 0); err != nil {
 		err = fmt.Errorf("filter: %v %q: %w", funcType.In(0), method.Name, err)
@@ -683,6 +668,38 @@ func parseFilterMethod(
 	}
 	binding.funcCall = newFuncCall(method.Func, args)
 	return &binding, nil
+}
+
+// optionalArgs records where the HandleContext and FilterProvider follow
+// next, and returns how many of them the method declares.
+func (n *filterBinding) optionalArgs(
+	method *reflect.Method,
+	nextIdx int,
+) (found int, err error) {
+	funcType := method.Type
+	duplicate := func(kind string, first, second int) error {
+		return &MethodBindingError{method,
+			fmt.Errorf(
+				"filter: %v %q has duplicate %s arg at index %v and %v",
+				funcType.In(0), method.Name, kind, first, second)}
+	}
+	for i := nextIdx + 1; i <= nextIdx+2 && i < funcType.NumIn(); i++ {
+		switch funcType.In(i) {
+		case handleCtxType:
+			if n.ctxIdx > 0 {
+				return 0, duplicate("HandleContext", n.ctxIdx, i)
+			}
+			n.ctxIdx = i
+			found++
+		case filterProviderType:
+			if n.prvIdx > 0 {
+				return 0, duplicate("FilterProvider", n.prvIdx, i)
+			}
+			n.prvIdx = i
+			found++
+		}
+	}
+	return found, nil
 }
 
 var (

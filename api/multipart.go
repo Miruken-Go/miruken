@@ -17,6 +17,7 @@ import (
 // mime messages from a PartContainer.
 type MultipartMapper struct{}
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (m *MultipartMapper) Read(
 	_ *struct {
 		maps.Format `from:"/multipart//"`

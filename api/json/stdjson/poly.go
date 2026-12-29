@@ -45,6 +45,7 @@ func (c *typeContainer) typeInfo() *maps.Format {
 	return api.ToTypeInfo
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (c *typeContainer) MarshalJSON() ([]byte, error) {
 	v := c.v
 	typ := reflect.TypeOf(v)
@@ -114,6 +115,7 @@ func (c *typeContainer) MarshalJSON() ([]byte, error) {
 	return byt, nil
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (c *typeContainer) UnmarshalJSON(data []byte) error {
 	var fields map[string]*json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {

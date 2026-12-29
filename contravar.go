@@ -6,7 +6,6 @@ import (
 	"reflect"
 
 	"github.com/miruken-go/miruken/v2/internal"
-	"github.com/miruken-go/miruken/v2/promise"
 )
 
 // ContravariantPolicy matches related input values.
@@ -104,69 +103,18 @@ func (p *ContravariantPolicy) NewFuncBinding(
 }
 
 //goland:noinspection DuplicatedCode
-//nolint:dupl // the variances read alike but report and bind differently
 func validateContravariantFunc(
 	funType reflect.Type,
 	spec *bindingSpec,
 	key any,
 	skip int,
 ) (args []arg, ck any, err error) {
-	ck = key
-	numArgs := funType.NumIn()
-	numOut := funType.NumOut()
-	args = make([]arg, numArgs-skip)
-	args[0] = spec.arg
-	index := 1
+	args, ck, index, err := bindSourceArg(funType, spec, key, skip, ErrConMissingCallback)
 
-	// Source argument must be present if spec
-	if len(args) > 1 {
-		if arg := funType.In(1 + skip); arg.AssignableTo(callbackType) {
-			args[1] = CallbackArg{}
-			if ck == nil {
-				ck = internal.AnyType
-			}
-		} else {
-			if ck == nil {
-				ck = arg
-			}
-			args[1] = sourceArg{}
-		}
-		index++
-	} else if _, isSpec := spec.arg.(zeroArg); isSpec {
-		err = ErrConMissingCallback
-	} else if ck == nil {
-		ck = internal.AnyType
-	}
-
-	if err2 := buildDependencies(funType, index+skip, numArgs, args, index); err2 != nil {
+	if err2 := buildDependencies(funType, index+skip, funType.NumIn(), args, index); err2 != nil {
 		err = errors.Join(err, fmt.Errorf("contravariant: %w", err2))
 	}
 
-	resIdx := -1
-
-	for i := range numOut {
-		out := funType.Out(i)
-		if out.AssignableTo(internal.ErrorType) {
-			if i != numOut-1 {
-				err = errors.Join(err, fmt.Errorf(
-					"contravariant: error found at index %v must be last return", i))
-			}
-		} else if out.AssignableTo(handleResType) {
-			if i != numOut-1 {
-				err = errors.Join(err, fmt.Errorf(
-					"contravariant: HandleResult found at index %v must be last return", i))
-			}
-		} else if ok, err2 := ValidEffect(out); !ok && err2 != nil {
-			err = errors.Join(err, fmt.Errorf(
-				"contravariant: invalid effect at index %v: %w", i, err2))
-		} else if !ok && resIdx == -1 { // response assumed be first
-			resIdx = i
-			if lt, ok := promise.Inspect(out); ok {
-				spec.flags |= bindingAsync
-				out = lt
-			}
-			spec.setLogicalOutputType(out)
-		}
-	}
+	err = errors.Join(err, checkHandlerReturns("contravariant", funType, spec))
 	return
 }

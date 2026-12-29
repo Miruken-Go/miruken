@@ -87,75 +87,67 @@ func (i *Installer) AfterInstall(
 	for _, ap := range i.apiProfiles {
 		i.generateExampleJSON(ap, miruken.BuildUp(ctx, api.Polymorphic))
 	}
-	base := i.base
-	base.OpenAPI = "3.0.0"
-	if info := base.Info; info == nil {
-		base.Info = &openapi3.Info{Version: "0.0.0"}
+	i.base.OpenAPI = "3.0.0"
+	if info := i.base.Info; info == nil {
+		i.base.Info = &openapi3.Info{Version: "0.0.0"}
 	} else {
-		base.Info.Version = "0.0.0"
+		info.Version = "0.0.0"
 	}
 	i.apiDocs = make(map[string]*openapi3.T, len(i.apiProfiles))
 	for path, ap := range i.apiProfiles {
-		doc := base
-		info := *doc.Info
-		info.Title = info.Title + " (" + filepath.Base(path) + ")"
-		if mod := ap.module; mod != nil {
-			info.Version = mod.Version
-		}
-		doc.Info = &info
-		components := doc.Components
-		if components == nil {
-			components = new(openapi3.Components)
-			doc.Components = components
-		}
-		if schemas := ap.schemas; len(schemas) > 0 {
-			if components.Schemas == nil {
-				components.Schemas = make(openapi3.Schemas)
-			}
-			for name, schema := range ap.schemas {
-				if name == "" {
-					continue
-				}
-				if _, ok := components.Schemas[name]; !ok {
-					components.Schemas[name] = schema
-				}
-			}
-		}
-		if requestBodies := ap.requestBodies; len(requestBodies) > 0 {
-			if components.RequestBodies == nil {
-				components.RequestBodies = make(openapi3.RequestBodies)
-			}
-			for name, reqBody := range ap.requestBodies {
-				if _, ok := components.RequestBodies[name]; !ok {
-					components.RequestBodies[name] = reqBody
-				}
-			}
-		}
-		if responses := ap.responses; len(responses) > 0 {
-			if components.Responses == nil {
-				components.Responses = make(openapi3.ResponseBodies)
-			}
-			for name, response := range ap.responses {
-				if _, ok := components.Responses[name]; !ok {
-					components.Responses[name] = response
-				}
-			}
-		}
-		if paths := ap.paths; paths.Len() > 0 {
-			if doc.Paths == nil {
-				doc.Paths = new(openapi3.Paths)
-			}
-			for name, path := range ap.paths.Map() {
-				if p := doc.Paths.Value(name); p == nil {
-					doc.Paths.Set(name, path)
-				}
-			}
-		}
+		doc := i.document(path, ap)
 		i.apiDocs[path] = &doc
 	}
 	i.apiProfiles = nil
 	i.modules = nil
 	return nil
+}
+
+// document builds the OpenAPI document of one profile on top of the base.
+func (i *Installer) document(path string, ap *apiProfile) openapi3.T {
+	doc := i.base
+	info := *doc.Info
+	info.Title = info.Title + " (" + filepath.Base(path) + ")"
+	if mod := ap.module; mod != nil {
+		info.Version = mod.Version
+	}
+	doc.Info = &info
+	components := doc.Components
+	if components == nil {
+		components = new(openapi3.Components)
+		doc.Components = components
+	}
+	delete(ap.schemas, "")
+	components.Schemas = addMissing(components.Schemas, ap.schemas)
+	components.RequestBodies = addMissing(components.RequestBodies, ap.requestBodies)
+	components.Responses = addMissing(components.Responses, ap.responses)
+	if paths := ap.paths; paths.Len() > 0 {
+		if doc.Paths == nil {
+			doc.Paths = new(openapi3.Paths)
+		}
+		for name, path := range paths.Map() {
+			if doc.Paths.Value(name) == nil {
+				doc.Paths.Set(name, path)
+			}
+		}
+	}
+	return doc
+}
+
+// addMissing copies the entries of from that into does not already have.
+func addMissing[M ~map[string]V, V any](into, from M) M {
+	if len(from) == 0 {
+		return into
+	}
+	if into == nil {
+		into = make(M, len(from))
+	}
+	for name, value := range from {
+		if _, ok := into[name]; !ok {
+			into[name] = value
+		}
+	}
+	return into
 }
 
 func (i *Installer) HandlerRuntimeRegistered(

@@ -79,6 +79,7 @@ func (b *noBatch) CanBatch() bool {
 
 func (b *batchHandler) NoConstructor() {}
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (b *batchHandler) Handle(
 	callback any,
 	greedy bool,

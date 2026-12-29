@@ -182,27 +182,8 @@ func (d *discovery) collect(roots []*packages.Package) {
 			if !d.opts.Unexported && !ast.IsExported(name) {
 				continue
 			}
-			var c *candidate
-			switch obj := scope.Lookup(name).(type) {
-			case *types.TypeName:
-				if obj.IsAlias() {
-					continue
-				}
-				named, ok := obj.Type().(*types.Named)
-				if !ok || named.TypeParams().Len() > 0 {
-					continue
-				}
-				if _, ok := named.Underlying().(*types.Struct); !ok {
-					continue
-				}
-				c = &candidate{name: name, pkg: p, named: named, test: isTestFile(p, obj)}
-			case *types.Func:
-				sig := obj.Type().(*types.Signature)
-				if sig.TypeParams().Len() > 0 || sig.Params().Len() == 0 {
-					continue // generic functions cannot be referenced uninstantiated
-				}
-				c = &candidate{name: name, pkg: p, fn: obj, test: isTestFile(p, obj)}
-			default:
+			c := newCandidate(p, name, scope.Lookup(name))
+			if c == nil {
 				continue
 			}
 			if variant && !c.test {
@@ -217,6 +198,33 @@ func (d *discovery) collect(roots []*packages.Package) {
 				d.order = append(d.order, key)
 			}
 		}
+	}
+}
+
+// newCandidate returns obj as a candidate if it is a concrete struct type or
+// a function taking parameters, and nil otherwise.
+func newCandidate(p *packages.Package, name string, obj types.Object) *candidate {
+	switch obj := obj.(type) {
+	case *types.TypeName:
+		if obj.IsAlias() {
+			return nil
+		}
+		named, ok := obj.Type().(*types.Named)
+		if !ok || named.TypeParams().Len() > 0 {
+			return nil
+		}
+		if _, ok := named.Underlying().(*types.Struct); !ok {
+			return nil
+		}
+		return &candidate{name: name, pkg: p, named: named, test: isTestFile(p, obj)}
+	case *types.Func:
+		sig := obj.Type().(*types.Signature)
+		if sig.TypeParams().Len() > 0 || sig.Params().Len() == 0 {
+			return nil // generic functions cannot be referenced uninstantiated
+		}
+		return &candidate{name: name, pkg: p, fn: obj, test: isTestFile(p, obj)}
+	default:
+		return nil
 	}
 }
 

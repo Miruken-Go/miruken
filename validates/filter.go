@@ -58,6 +58,7 @@ func (f filter) Order() int {
 	return miruken.FilterStageValidation
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (f filter) Next(
 	_ miruken.Filter,
 	next miruken.Next,

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/miruken-go/miruken/v2/internal"
@@ -272,53 +273,69 @@ func (p *bindingSpecFactory) createSpec(
 	}
 	specType := typ.In(minArgs - 1)
 	// Is it a policy spec?
-	if specType.Kind() == reflect.Pointer {
-		if at := specType.Elem(); // anonymous struct or binding group
-		(at.Name() == "" || at.Implements(definesBindingGroup)) &&
-			at.Kind() == reflect.Struct {
-			spec = &bindingSpec{}
-			if err := parseSpec(at, spec, p.parsers); err != nil {
-				return nil, err
-			}
-			spec.arg = zeroArg{} // spec is just a placeholder
-			if len(spec.policies) > 0 {
-				return spec, nil
-			}
+	if spec, err = p.structSpec(specType); err != nil {
+		return nil, err
+	}
+	if spec != nil && len(spec.policies) > 0 {
+		return spec, nil
+	}
+	// Is it a Callback arg?
+	if spec == nil && specType.Kind() != reflect.Interface && specType.Implements(callbackType) {
+		spec = &bindingSpec{
+			arg:      CallbackArg{},
+			policies: []policyKey{{policy: p.policyOf(specType)}},
+			filters:  []FilterProvider{&ConstraintProvider{}},
 		}
 	}
 	if spec == nil {
-		// Is it a Callback arg?
-		if specType.Kind() != reflect.Interface && specType.Implements(callbackType) {
-			spec = &bindingSpec{
-				arg:      CallbackArg{},
-				policies: []policyKey{{policy: p.policyOf(specType)}},
-				filters:  []FilterProvider{&ConstraintProvider{}},
-			}
-		}
+		return nil, nil
 	}
-	if spec != nil {
-		// Discover additional callbacks
-		for i := minArgs; i < typ.NumIn(); i++ {
-			argType := typ.In(i)
-			if argType.Kind() != reflect.Interface && argType.Implements(callbackType) {
-				addPolicy := true
-				policy := p.policyOf(argType)
-				for _, pk := range spec.policies {
-					if pk.policy == policy && pk.key == nil {
-						addPolicy = false
-						break
-					}
-				}
-				if addPolicy {
-					spec.policies = append(spec.policies, policyKey{policy: policy})
-				}
-			}
-		}
-		if len(spec.policies) == 0 {
-			return nil, nil
-		}
+	p.addCallbackPolicies(spec, typ, minArgs)
+	if len(spec.policies) == 0 {
+		return nil, nil
 	}
 	return spec, nil
+}
+
+// structSpec parses a pointer to an anonymous struct or binding group,
+// returning nil when specType is neither.
+func (p *bindingSpecFactory) structSpec(
+	specType reflect.Type,
+) (*bindingSpec, error) {
+	if specType.Kind() != reflect.Pointer {
+		return nil, nil
+	}
+	at := specType.Elem()
+	if at.Kind() != reflect.Struct ||
+		(at.Name() != "" && !at.Implements(definesBindingGroup)) {
+		return nil, nil
+	}
+	spec := &bindingSpec{}
+	if err := parseSpec(at, spec, p.parsers); err != nil {
+		return nil, err
+	}
+	spec.arg = zeroArg{} // spec is just a placeholder
+	return spec, nil
+}
+
+// addCallbackPolicies adds the policies of any further callback arguments.
+func (p *bindingSpecFactory) addCallbackPolicies(
+	spec *bindingSpec,
+	typ reflect.Type,
+	minArgs int,
+) {
+	for i := minArgs; i < typ.NumIn(); i++ {
+		argType := typ.In(i)
+		if argType.Kind() == reflect.Interface || !argType.Implements(callbackType) {
+			continue
+		}
+		policy := p.policyOf(argType)
+		if !slices.ContainsFunc(spec.policies, func(pk policyKey) bool {
+			return pk.policy == policy && pk.key == nil
+		}) {
+			spec.policies = append(spec.policies, policyKey{policy: policy})
+		}
+	}
 }
 
 func (p *bindingSpecFactory) policyOf(

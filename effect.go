@@ -243,26 +243,7 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 			break
 		}
 
-		// Output can be promise, error or both with error last
-		refIdx, errIdx := -1, -1
-		numOut := lateApplyType.NumOut()
-		for i := range numOut {
-			out := lateApplyType.Out(i)
-			switch {
-			case out.AssignableTo(promiseReflectType):
-				if i != 0 {
-					continue
-				}
-				refIdx = i
-			case out.AssignableTo(internal.ErrorType):
-				if i != numOut-1 {
-					continue
-				}
-				errIdx = i
-			default:
-				continue
-			}
-		}
+		refIdx, errIdx := effectResults(lateApplyType)
 		skip := 1 // skip receiver
 		numArgs := lateApplyType.NumIn()
 		binding := effectBinding{refIdx: refIdx, errIdx: errIdx}
@@ -288,6 +269,28 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 	return nil, nil
 }
 
+// effectResults locates the outputs of an Apply method, which can be a
+// promise first, an error last, or both.
+func effectResults(applyType reflect.Type) (refIdx, errIdx int) {
+	refIdx, errIdx = -1, -1
+	numOut := applyType.NumOut()
+	for i := range numOut {
+		out := applyType.Out(i)
+		switch {
+		case out.AssignableTo(promiseReflectType):
+			if i == 0 {
+				refIdx = i
+			}
+		case out.AssignableTo(internal.ErrorType):
+			if i == numOut-1 {
+				errIdx = i
+			}
+		}
+	}
+	return refIdx, errIdx
+}
+
+//nolint:cyclop,gocritic // runs on every dispatch or request; kept whole for speed
 func (b effectBinding) invoke(
 	effect any,
 	ctx HandleContext,

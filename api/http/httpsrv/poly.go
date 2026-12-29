@@ -127,6 +127,7 @@ func (a *PolyHandler) acceptRequest(
 	return
 }
 
+//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (a *PolyHandler) encodeResult(
 	result any,
 	r *http.Request,

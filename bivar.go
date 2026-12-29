@@ -120,12 +120,10 @@ func validateBivariantFunc(
 	skip int,
 ) (args []arg, dk any, err error) {
 	numArgs := funType.NumIn()
-	numOut := funType.NumOut()
 	args = make([]arg, numArgs-skip)
 	args[0] = spec.arg
 	dk = key
 	in := internal.AnyType
-	out := internal.AnyType
 	index := 1
 
 	// Callback argument must be present if spec
@@ -145,6 +143,26 @@ func validateBivariantFunc(
 		err = errors.Join(err, fmt.Errorf("bivariant: %w", err2))
 	}
 
+	out, returnErr := bivariantReturn(funType, spec)
+	err = errors.Join(err, returnErr)
+
+	if err != nil {
+		return nil, dk, err
+	} else if dk == nil {
+		dk = DiKey{In: in, Out: out}
+	} else if _, ok := dk.(DiKey); !ok {
+		dk = DiKey{In: dk, Out: out}
+	}
+	return
+}
+
+// bivariantReturn checks the return values and finds the one mapped to.
+func bivariantReturn(
+	funType reflect.Type,
+	spec *bindingSpec,
+) (out reflect.Type, err error) {
+	out = internal.AnyType
+	numOut := funType.NumOut()
 	resIdx := -1
 
 	for i := range numOut {
@@ -177,13 +195,5 @@ func validateBivariantFunc(
 	if resIdx < 0 {
 		err = errors.Join(err, ErrBivMissingReturn)
 	}
-
-	if err != nil {
-		return nil, dk, err
-	} else if dk == nil {
-		dk = DiKey{In: in, Out: out}
-	} else if _, ok := dk.(DiKey); !ok {
-		dk = DiKey{In: dk, Out: out}
-	}
-	return
+	return out, err
 }
