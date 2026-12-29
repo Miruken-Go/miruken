@@ -6,7 +6,7 @@ github.com/MicahParks/keyfunc/v3 v3.9.2 h1:yWvqmCIWMnyp8tJFR3VmNQRBGmNRJ3cMvN9bc
 github.com/MicahParks/keyfunc/v3 v3.9.2/go.mod h1:h8DMhdulFa3yjG1q74FqaehNDekB18HrVCXPl9Raa4I=
 github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
 github.com/golang-jwt/jwt/v5 v5.4.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
-github.com/miruken-go/miruken v0.32.3 h1:hleOsbBT3lAEmDsIqfNc+e+1Wsoxl9kCnSAOACGRW+k=
-github.com/miruken-go/miruken v0.32.3/go.mod h1:Znp4kkoNXYQwIc+XP9ZmIZPr5jFO6leLSGntgbfjK+k=
+github.com/miruken-go/miruken v0.33.0 h1:Y1Z/PmKgQ90BMuF0bm+RupJnf8WHjnmVy5PYoMhjbXQ=
+github.com/miruken-go/miruken v0.33.0/go.mod h1:bzWZMmFyYmiT8E0J5ZItW3HNYndAj/KaqoNXtf47gAw=
 golang.org/x/time v0.16.0 h1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE=
 golang.org/x/time v0.16.0/go.mod h1:rVKOqvZeKvrDKTQiAHJ7wmwP0RzleSphoEA9RcdLA0s=

@@ -12,8 +12,8 @@ github.com/go-openapi/jsonpointer v1.0.5 h1:RTdqHggEKtuNqaO7PvlL85AMIz4wb1XpCsB0
 github.com/go-openapi/jsonpointer v1.0.5/go.mod h1:SivQgDm+pN3uDCvVXQQil0IfApWrRXBZRBQJZaexDTc=
 github.com/go-openapi/testify/v2 v2.9.1 h1:sbhEDmel9hAIuGkjuXpxxbdpZvRzaLmpN1YFer5/NPw=
 github.com/go-openapi/testify/v2 v2.9.1/go.mod h1:4gUN8jC+RqOE2qjW/vDmfyTvl5BCht4qL7oca0odrak=
-github.com/miruken-go/miruken v0.32.3 h1:hleOsbBT3lAEmDsIqfNc+e+1Wsoxl9kCnSAOACGRW+k=
-github.com/miruken-go/miruken v0.32.3/go.mod h1:Znp4kkoNXYQwIc+XP9ZmIZPr5jFO6leLSGntgbfjK+k=
+github.com/miruken-go/miruken v0.33.0 h1:Y1Z/PmKgQ90BMuF0bm+RupJnf8WHjnmVy5PYoMhjbXQ=
+github.com/miruken-go/miruken v0.33.0/go.mod h1:bzWZMmFyYmiT8E0J5ZItW3HNYndAj/KaqoNXtf47gAw=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 h1:1EYB5IzjZawrrnELUi78f9fPu57HuXjmddZPjrls/28=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3/go.mod h1:JXeL+ps8p7/KNMjDQk3TCwPpBy0wYklyWTfbkIzdIFU=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=

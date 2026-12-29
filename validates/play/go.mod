@@ -1,11 +1,11 @@
 module github.com/miruken-go/miruken/validates/play
 
-go 1.26.5
+go 1.27.5
 
 require (
 	github.com/go-playground/universal-translator v0.18.2
 	github.com/go-playground/validator/v10 v10.30.6
-	github.com/miruken-go/miruken v0.32.3
+	github.com/miruken-go/miruken v0.33.0
 	github.com/stretchr/testify v1.12.1
 )
 

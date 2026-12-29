@@ -1,10 +1,10 @@
 module github.com/miruken-go/miruken/api/http/httpsrv/openapi
 
-go 1.26.5
+go 1.27.5
 
 require (
 	github.com/getkin/kin-openapi v0.154.0
-	github.com/miruken-go/miruken v0.32.3
+	github.com/miruken-go/miruken v0.33.0
 	github.com/stretchr/testify v1.12.1
 )
 
