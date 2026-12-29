@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/provides"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/provides"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/require"
 )
 

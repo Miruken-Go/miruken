@@ -9,3 +9,5 @@ use (
 	./validates/go
 	./validates/play
 )
+
+replace github.com/miruken-go/miruken/v2 v2.0.0 => ./

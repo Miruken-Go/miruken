@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/miruken-go/miruken/internal/seq"
+	"github.com/miruken-go/miruken/v2/internal/seq"
 	"github.com/stretchr/testify/suite"
 )
 

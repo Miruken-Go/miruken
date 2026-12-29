@@ -8,9 +8,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/creates"
-	"github.com/miruken-go/miruken/maps"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/creates"
+	"github.com/miruken-go/miruken/v2/maps"
 )
 
 type (

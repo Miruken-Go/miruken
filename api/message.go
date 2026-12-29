@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 type (

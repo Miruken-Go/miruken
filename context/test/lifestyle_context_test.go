@@ -6,10 +6,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/provides"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/provides"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // BindingScoped panics the first time it is bound to a context.

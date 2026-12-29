@@ -1,6 +1,6 @@
 package json
 
-import "github.com/miruken-go/miruken/creates"
+import "github.com/miruken-go/miruken/v2/creates"
 
 // SurrogateMapper maps concepts to values that are more suitable
 // for transmission over a JSON api.  The replacement type usually

@@ -14,20 +14,18 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/internal/seq"
+	"github.com/miruken-go/miruken/v2/context"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3gen"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/api/http/httpsrv"
-	json2 "github.com/miruken-go/miruken/api/json"
-	"github.com/miruken-go/miruken/api/json/stdjson"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/maps"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/api/http/httpsrv"
+	json2 "github.com/miruken-go/miruken/v2/api/json"
+	"github.com/miruken-go/miruken/v2/api/json/stdjson"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/maps"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 type (
@@ -165,10 +163,10 @@ func (i *Installer) AfterInstall(
 func (i *Installer) HandlerRuntimeRegistered(
 	runtime *miruken.HandlerRuntime,
 ) {
-	for binding := range seq.Filter(
-		runtime.BindingsFor(i.policy), miruken.Binding.Exported,
-	) {
-		i.addBinding(runtime, binding)
+	for binding := range runtime.BindingsFor(i.policy) {
+		if binding.Exported() {
+			i.addBinding(runtime, binding)
+		}
 	}
 }
 
@@ -373,7 +371,7 @@ func (i *Installer) generateExampleJson(
 	handler miruken.Handler,
 ) {
 	for _, schema := range ap.components {
-		if example := schema.Value.Example; !internal.IsNil(example) {
+		if example := schema.Value.Example; !isNil(example) {
 			if b, _, _, err := maps.Out[[]byte](handler, example, api.ToJson); err == nil {
 				var js map[string]any
 				if err := json.Unmarshal(b, &js); err == nil {
@@ -415,7 +413,7 @@ func (i *Installer) generateComponentSchema(
 	component any,
 	shared bool,
 ) (*openapi3.SchemaRef, string, bool) {
-	if internal.IsNil(component) {
+	if isNil(component) {
 		return nil, "", false
 	}
 	typ := reflect.TypeOf(component)

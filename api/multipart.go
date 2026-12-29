@@ -8,9 +8,9 @@ import (
 	"mime/multipart"
 	"time"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/constraint"
-	"github.com/miruken-go/miruken/maps"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/constraint"
+	"github.com/miruken-go/miruken/v2/maps"
 )
 
 // MultipartMapper reads and writes 'multipart/*'

@@ -7,14 +7,14 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/miruken-go/miruken/api/http/httpsrv"
-	"github.com/miruken-go/miruken/api/http/httpsrv/auth"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/security"
-	"github.com/miruken-go/miruken/security/login"
-	"github.com/miruken-go/miruken/security/password"
-	"github.com/miruken-go/miruken/security/principal"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/api/http/httpsrv"
+	"github.com/miruken-go/miruken/v2/api/http/httpsrv/auth"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/security"
+	"github.com/miruken-go/miruken/v2/security/login"
+	"github.com/miruken-go/miruken/v2/security/password"
+	"github.com/miruken-go/miruken/v2/security/principal"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 

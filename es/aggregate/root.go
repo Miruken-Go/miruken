@@ -3,9 +3,9 @@ package aggregate
 import (
 	"fmt"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/promise"
-	"github.com/miruken-go/miruken/provides"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/promise"
+	"github.com/miruken-go/miruken/v2/provides"
 )
 
 type (

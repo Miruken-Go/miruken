@@ -1,8 +1,8 @@
 package httpsrv
 
 import (
-	"github.com/miruken-go/miruken/api/http"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/api/http"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // Installer configures http server support

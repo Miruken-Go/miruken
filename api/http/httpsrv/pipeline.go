@@ -12,9 +12,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/internal/seq"
-	"github.com/miruken-go/miruken/provides"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/internal/seq"
+	"github.com/miruken-go/miruken/v2/provides"
 )
 
 type (

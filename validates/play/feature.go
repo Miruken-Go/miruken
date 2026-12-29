@@ -3,8 +3,8 @@ package playvalidator
 import (
 	ut "github.com/go-playground/universal-translator"
 	play "github.com/go-playground/validator/v10"
-	"github.com/miruken-go/miruken/setup"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2/setup"
+	"github.com/miruken-go/miruken/v2/validates"
 )
 
 // Installer integrates validation support for the go playground validator.

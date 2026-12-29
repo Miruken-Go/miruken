@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/args"
-	context2 "github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/promise"
-	"github.com/miruken-go/miruken/provides"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/args"
+	context2 "github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/promise"
+	"github.com/miruken-go/miruken/v2/provides"
 )
 
 type (

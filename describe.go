@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 type (

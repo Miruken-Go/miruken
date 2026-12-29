@@ -1,9 +1,9 @@
 package http
 
 import (
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/setup"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/setup"
+	"github.com/miruken-go/miruken/v2/validates"
 )
 
 // Installer configure http client support.

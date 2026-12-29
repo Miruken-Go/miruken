@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/args"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/provides"
-	"github.com/miruken-go/miruken/security"
-	"github.com/miruken-go/miruken/security/login"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/args"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/provides"
+	"github.com/miruken-go/miruken/v2/security"
+	"github.com/miruken-go/miruken/v2/security/login"
 )
 
 type (

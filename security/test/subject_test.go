@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/miruken-go/miruken/security"
-	"github.com/miruken-go/miruken/security/principal"
+	"github.com/miruken-go/miruken/v2/security"
+	"github.com/miruken-go/miruken/v2/security/principal"
 	"github.com/stretchr/testify/suite"
 )
 

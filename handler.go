@@ -3,7 +3,7 @@ package miruken
 import (
 	"fmt"
 
-	"github.com/miruken-go/miruken/internal"
+	"github.com/miruken-go/miruken/v2/internal"
 )
 
 type (

@@ -5,7 +5,7 @@ import (
 
 	"github.com/knadh/koanf/maps"
 	"github.com/knadh/koanf/v2"
-	"github.com/miruken-go/miruken/config"
+	"github.com/miruken-go/miruken/v2/config"
 )
 
 // provider of configurations populated by the koanf library.

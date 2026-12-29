@@ -3,7 +3,7 @@ package http
 import (
 	"net/http"
 
-	"github.com/miruken-go/miruken"
+	"github.com/miruken-go/miruken/v2"
 )
 
 func BasicAuth(username, password string) Policy {

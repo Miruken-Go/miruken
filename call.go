@@ -3,7 +3,7 @@ package miruken
 import (
 	"reflect"
 
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 // CallerFunc is a function that invokes a handler method.

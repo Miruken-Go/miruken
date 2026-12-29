@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 // Key is a miruken.DependencyResolver for resolving

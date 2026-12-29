@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/api/json/stdjson"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/creates"
-	"github.com/miruken-go/miruken/maps"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/api/json/stdjson"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/creates"
+	"github.com/miruken-go/miruken/v2/maps"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 

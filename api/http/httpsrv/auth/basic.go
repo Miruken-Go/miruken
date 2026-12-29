@@ -3,8 +3,8 @@ package auth
 import (
 	"net/http"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/security/login/callback"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/security/login/callback"
 )
 
 // Basic is an http authentication Scheme that uses a

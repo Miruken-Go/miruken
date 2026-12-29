@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/miruken-go/miruken"
+	"github.com/miruken-go/miruken/v2"
 )
 
 type (

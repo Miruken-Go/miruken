@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/either"
-	"github.com/miruken-go/miruken/maps"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/either"
+	"github.com/miruken-go/miruken/v2/maps"
 )
 
 // Either is a surrogate for either.Monad using standard JSON.

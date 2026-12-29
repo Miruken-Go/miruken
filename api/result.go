@@ -1,6 +1,6 @@
 package api
 
-import "github.com/miruken-go/miruken/either"
+import "github.com/miruken-go/miruken/v2/either"
 
 // Failure returns a new failed result.
 func Failure(val error) either.Monad[error, any] {

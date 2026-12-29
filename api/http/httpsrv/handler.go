@@ -9,9 +9,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/provides"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/provides"
 )
 
 type (

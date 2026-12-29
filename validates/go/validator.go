@@ -4,9 +4,8 @@ import (
 	"errors"
 
 	"github.com/asaskevich/govalidator"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/validates"
 )
 
 type validator struct{}
@@ -14,7 +13,7 @@ type validator struct{}
 func (v *validator) Validate(
 	it *validates.It, target any,
 ) miruken.HandleResult {
-	if !internal.IsStruct(target) {
+	if !isStruct(target) {
 		return miruken.NotHandled
 	}
 	if result, err := govalidator.ValidateStruct(target); !result {

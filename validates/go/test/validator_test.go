@@ -3,11 +3,11 @@ package test
 import (
 	"testing"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/setup"
-	"github.com/miruken-go/miruken/validates"
-	govalidator "github.com/miruken-go/miruken/validates/go"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/setup"
+	"github.com/miruken-go/miruken/v2/validates"
+	govalidator "github.com/miruken-go/miruken/validates/go/v2"
 	"github.com/stretchr/testify/suite"
 )
 

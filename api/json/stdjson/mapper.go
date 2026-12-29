@@ -7,11 +7,11 @@ import (
 
 	"github.com/Rican7/conjson"
 	"github.com/Rican7/conjson/transform"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/args"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/maps"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/args"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/maps"
 )
 
 type (

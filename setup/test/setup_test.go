@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/promise"
 
-	"github.com/miruken-go/miruken"
-	mc "github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	mc "github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 

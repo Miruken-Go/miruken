@@ -6,7 +6,7 @@ import (
 	"net/textproto"
 	"reflect"
 
-	"github.com/miruken-go/miruken/maps"
+	"github.com/miruken-go/miruken/v2/maps"
 )
 
 // Content is information produced or consumed by an api.

@@ -175,7 +175,7 @@ func TestRender(t *testing.T) {
 package p
 
 import (
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 var TestFeature setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) error {

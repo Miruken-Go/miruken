@@ -6,8 +6,8 @@ import (
 	"reflect"
 
 	"github.com/google/uuid"
-	"github.com/miruken-go/miruken/es/command"
-	"github.com/miruken-go/miruken/es/internal"
+	"github.com/miruken-go/miruken/v2/es/command"
+	"github.com/miruken-go/miruken/v2/es/internal"
 )
 
 // Model captures an aggregate specification.

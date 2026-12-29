@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"iter"
 
-	"github.com/miruken-go/miruken/internal"
+	"github.com/miruken-go/miruken/v2/internal"
 )
 
 // TraversingAxis defines a path of traversal.

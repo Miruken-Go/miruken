@@ -13,7 +13,7 @@ BASE ?= origin/main
 export DO_NOT_TRACK := 1
 
 .DEFAULT_GOAL := ci
-.PHONY: ci build vet test lint tidy version release release-dry-run
+.PHONY: ci build vet test lint tidy version release release-dry-run major
 
 ci: build vet test
 
@@ -24,6 +24,7 @@ vet:
 	@set -e; for m in $(MODULES); do echo "==> vet $$m"; (cd $$m && go vet ./...); done
 
 test:
+	@cd scripts && go test -count=1 major.go major_test.go
 	@set -e; for m in $(MODULES); do echo "==> test $$m"; (cd $$m && go test -race -count=1 ./...); done
 
 lint:
@@ -43,3 +44,10 @@ release-dry-run:
 
 release:
 	@PUSH=1 scripts/release.sh . "$(NESTED)"
+
+# Rename every module path for the next major version after the last release,
+# or for TO=N.  Needed from 2.0.0; review and commit the result.
+TO ?= $(shell git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null | sed 's/^v//; s/\..*//' | awk '{print $$1 + 1}')
+
+major:
+	@go run scripts/major.go -to $(TO)

@@ -3,12 +3,12 @@ package test
 import (
 	"testing"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/security/login"
-	"github.com/miruken-go/miruken/security/login/callback"
-	"github.com/miruken-go/miruken/security/password"
-	"github.com/miruken-go/miruken/security/principal"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/security/login"
+	"github.com/miruken-go/miruken/v2/security/login/callback"
+	"github.com/miruken-go/miruken/v2/security/password"
+	"github.com/miruken-go/miruken/v2/security/principal"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 

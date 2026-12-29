@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/security/login/callback"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/security/login/callback"
 )
 
 // Bearer is an http authentication Scheme that uses an

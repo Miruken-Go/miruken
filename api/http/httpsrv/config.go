@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/miruken-go/miruken/internal"
+	"github.com/miruken-go/miruken/v2/internal"
 )
 
 // Config provides http.Server configuration.

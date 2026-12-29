@@ -2,7 +2,7 @@ package logs
 
 import (
 	"github.com/go-logr/logr"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // Installer configures logging support.

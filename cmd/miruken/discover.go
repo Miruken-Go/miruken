@@ -18,8 +18,8 @@ import (
 // They are strings, not imports, so the tool never depends on the framework
 // version it generates code for.
 const (
-	mirukenPath = "github.com/miruken-go/miruken"
-	setupPath   = "github.com/miruken-go/miruken/setup"
+	mirukenPath = "github.com/miruken-go/miruken/v2"
+	setupPath   = "github.com/miruken-go/miruken/v2/setup"
 	ignoreTag   = "//miruken:ignore"
 )
 

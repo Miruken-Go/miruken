@@ -1,10 +1,10 @@
 package stdjson
 
 import (
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/either"
-	"github.com/miruken-go/miruken/maps"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/either"
+	"github.com/miruken-go/miruken/v2/maps"
 )
 
 type (

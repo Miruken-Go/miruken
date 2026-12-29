@@ -1,8 +1,8 @@
 package govalidator
 
 import (
-	"github.com/miruken-go/miruken/setup"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2/setup"
+	"github.com/miruken-go/miruken/v2/validates"
 )
 
 // Installer integrates validation support for the go validator.

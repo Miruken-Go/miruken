@@ -6,11 +6,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/internal/seq"
-	slices2 "github.com/miruken-go/miruken/internal/slices"
-	"github.com/miruken-go/miruken/provides"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/internal/seq"
+	slices2 "github.com/miruken-go/miruken/v2/internal/slices"
+	"github.com/miruken-go/miruken/v2/provides"
 )
 
 type (

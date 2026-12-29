@@ -5,10 +5,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/provides"
-	"github.com/miruken-go/miruken/security"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/provides"
+	"github.com/miruken-go/miruken/v2/security"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // SystemSubject is a Subject, so it can be supplied wherever one is needed.

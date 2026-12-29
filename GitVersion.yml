@@ -2,3 +2,6 @@
 # Patch by default; add "+semver: minor" or "+semver: major" to a commit
 # message to raise it, or "+semver: none" for a commit that shouldn't count.
 workflow: GitHubFlow/v1
+calculation:
+  # Module paths end in /v2, so versions start there.
+  next-version: 2.0.0

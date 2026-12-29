@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 func BenchmarkThen_AlreadyResolved(b *testing.B) {

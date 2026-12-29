@@ -39,6 +39,26 @@ version="v$(dotnet gitversion --show-variable MajorMinorPatch)"
 ! git rev-parse -q --verify "refs/tags/$version" >/dev/null || { echo "release: $version already exists" >&2; exit 1; }
 echo "release: $version"
 
+# From 2.0.0 Go requires the major version at the end of every module path, and
+# forbids it before then.
+major=${version#v}
+major=${major%%.*}
+suffix=""
+(( major < 2 )) || suffix="/v$major"
+while IFS= read -r mod; do
+    path=$(sed -n 's/^module[[:space:]]*//p' "$mod")
+    actual=$(grep -oE '/v([2-9]|[1-9][0-9]+)$' <<<"$path" || true)
+    if [[ "$actual" != "$suffix" ]]; then
+        echo "release: $version does not match module path $path in $mod" >&2
+        if [[ -n "$suffix" ]]; then
+            echo "release: run 'make major', review and commit, then release" >&2
+        else
+            echo "release: the paths are ahead; commit with '+semver: major'" >&2
+        fi
+        exit 1
+    fi
+done < <(find . -name go.mod -not -path '*/testdata/*' -not -path '*/node_modules/*' -not -path '*/.*')
+
 # Resolve modules of this repository from the local tags, which are not pushed
 # yet.  A throwaway module cache keeps them out of the real one.
 repo=$(sed -n 's/^module \(github\.com\/[^/]*\/[^/]*\).*/\1/p' "$(find . -name go.mod -not -path '*/testdata/*' | sort | head -1)")

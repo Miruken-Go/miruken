@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miruken-go/miruken/either"
+	"github.com/miruken-go/miruken/v2/either"
 	"github.com/stretchr/testify/assert"
 )
 

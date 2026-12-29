@@ -3,8 +3,8 @@ package miruken
 import (
 	"slices"
 
-	"github.com/miruken-go/miruken/internal/seq"
-	slices2 "github.com/miruken-go/miruken/internal/slices"
+	"github.com/miruken-go/miruken/v2/internal/seq"
+	slices2 "github.com/miruken-go/miruken/v2/internal/slices"
 )
 
 type (

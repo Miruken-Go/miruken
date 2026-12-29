@@ -9,11 +9,11 @@ import (
 
 	"github.com/go-logr/logr"
 	"github.com/go-logr/logr/funcr"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api/http/httpsrv"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/logs"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api/http/httpsrv"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/logs"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 

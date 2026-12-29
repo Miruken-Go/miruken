@@ -4,7 +4,7 @@ import (
 	"iter"
 	"testing"
 
-	"github.com/miruken-go/miruken"
+	"github.com/miruken-go/miruken/v2"
 	"github.com/stretchr/testify/suite"
 )
 

@@ -11,12 +11,12 @@ import (
 	"slices"
 	"time"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/args"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/maps"
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/args"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/maps"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 type (

@@ -1,8 +1,8 @@
 package handles
 
 import (
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 type (

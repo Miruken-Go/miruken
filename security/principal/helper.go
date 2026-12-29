@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/internal/seq"
-	"github.com/miruken-go/miruken/security"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/internal/seq"
+	"github.com/miruken-go/miruken/v2/security"
 )
 
 // StringPrincipal is a generic constraint for string based security.Principal.

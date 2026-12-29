@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/go-logr/logr"
-	"github.com/miruken-go/miruken/provides"
+	"github.com/miruken-go/miruken/v2/provides"
 )
 
 // Factory of context specific loggers.

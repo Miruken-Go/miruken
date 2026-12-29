@@ -1,9 +1,9 @@
 package stdjson
 
 import (
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/api/json"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/api/json"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // Installer configure json support.

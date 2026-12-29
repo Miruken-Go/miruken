@@ -1,6 +1,8 @@
 # Miruken
 Core Miruken
 
+    go get github.com/miruken-go/miruken/v2
+
 ## Build
 
 GitHub Actions runs these same targets.  You need Go (see `go.mod`), the .NET 11
@@ -19,8 +21,13 @@ commits since then: a patch by default, or what a commit message asks for.
     +semver: major
     +semver: none
 
-Note that `+semver: major` on a 0.x version gives 1.0.0, and that Go requires a
-`/v2` module path from 2.0.0.
+`+semver: major` on a 0.x version gives 1.0.0.  From 2.0.0 Go requires the major
+version in every module path, so before such a release:
+
+    make major              # rename paths and imports, e.g. to /v2
+    git commit -am "move to v2 +semver: major"
+
+The release refuses to tag a version that doesn't match the module paths.
 
 ## Release
 

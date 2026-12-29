@@ -4,13 +4,13 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/config"
-	"github.com/miruken-go/miruken/creates"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/promise"
-	"github.com/miruken-go/miruken/provides"
-	"github.com/miruken-go/miruken/security"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/config"
+	"github.com/miruken-go/miruken/v2/creates"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/promise"
+	"github.com/miruken-go/miruken/v2/provides"
+	"github.com/miruken-go/miruken/v2/security"
 )
 
 type (

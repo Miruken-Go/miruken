@@ -1,7 +1,7 @@
 package goes
 
 import (
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/modernice/goes/command"
 	"github.com/modernice/goes/event"
 )

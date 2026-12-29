@@ -3,7 +3,7 @@ package security
 import (
 	"slices"
 
-	"github.com/miruken-go/miruken/internal/seq"
+	"github.com/miruken-go/miruken/v2/internal/seq"
 )
 
 type (

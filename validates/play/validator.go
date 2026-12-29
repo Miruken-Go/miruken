@@ -8,10 +8,9 @@ import (
 
 	ut "github.com/go-playground/universal-translator"
 	play "github.com/go-playground/validator/v10"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/args"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/args"
+	"github.com/miruken-go/miruken/v2/validates"
 )
 
 type (
@@ -133,7 +132,7 @@ func (v *Validator) Validate(
 	target  any,
 	outcome *validates.Outcome,
 ) miruken.HandleResult {
-	if !internal.IsStruct(target) {
+	if !isStruct(target) {
 		return miruken.NotHandled
 	}
 	// valid if no rules assigned

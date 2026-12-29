@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/bearbin/go-age"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/setup"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/setup"
+	"github.com/miruken-go/miruken/v2/validates"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 )

@@ -1,4 +1,4 @@
-module github.com/miruken-go/miruken
+module github.com/miruken-go/miruken/v2
 
 go 1.27.5
 

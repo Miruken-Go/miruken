@@ -2,7 +2,7 @@
 package other
 
 import (
-	"github.com/miruken-go/miruken/handles"
+	"github.com/miruken-go/miruken/v2/handles"
 
 	"fixture"
 )

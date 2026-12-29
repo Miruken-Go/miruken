@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/promise"
 
 	"github.com/stretchr/testify/require"
 )

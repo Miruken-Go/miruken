@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 type (

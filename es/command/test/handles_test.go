@@ -3,11 +3,11 @@ package test
 import (
 	"testing"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/es"
-	"github.com/miruken-go/miruken/es/test/todo"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/es"
+	"github.com/miruken-go/miruken/v2/es/test/todo"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 

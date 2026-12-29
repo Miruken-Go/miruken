@@ -1,6 +1,6 @@
 package callback
 
-import "github.com/miruken-go/miruken"
+import "github.com/miruken-go/miruken/v2"
 
 type (
 	// Name requests name information.

@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/miruken-go/miruken/internal/slices"
+	"github.com/miruken-go/miruken/v2/internal/slices"
 	"github.com/stretchr/testify/suite"
 )
 

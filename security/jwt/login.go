@@ -7,12 +7,12 @@ import (
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/creates"
-	"github.com/miruken-go/miruken/promise"
-	"github.com/miruken-go/miruken/security"
-	"github.com/miruken-go/miruken/security/login/callback"
-	"github.com/miruken-go/miruken/security/principal"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/creates"
+	"github.com/miruken-go/miruken/v2/promise"
+	"github.com/miruken-go/miruken/v2/security"
+	"github.com/miruken-go/miruken/v2/security/login/callback"
+	"github.com/miruken-go/miruken/v2/security/principal"
 )
 
 type (

@@ -1,6 +1,6 @@
 package aggregate
 
-import "github.com/miruken-go/miruken"
+import "github.com/miruken-go/miruken/v2"
 
 // Options customize aggregate operations.
 type Options struct {

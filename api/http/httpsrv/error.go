@@ -4,14 +4,14 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/miruken-go/miruken"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/args"
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/maps"
-	"github.com/miruken-go/miruken/security"
-	"github.com/miruken-go/miruken/security/authorizes"
-	"github.com/miruken-go/miruken/validates"
+	"github.com/miruken-go/miruken/v2"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/args"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/maps"
+	"github.com/miruken-go/miruken/v2/security"
+	"github.com/miruken-go/miruken/v2/security/authorizes"
+	"github.com/miruken-go/miruken/v2/validates"
 )
 
 // StatusCodeMapper maps errors into a corresponding http status code.

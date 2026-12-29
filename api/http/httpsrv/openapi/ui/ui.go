@@ -9,13 +9,13 @@ import (
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
-	"github.com/miruken-go/miruken/api/http/httpsrv/openapi"
+	"github.com/miruken-go/miruken/api/http/httpsrv/openapi/v2"
 )
 
 //go:embed static
 var static embed.FS
 
-const mirukenMod = "github.com/miruken-go/miruken"
+const mirukenMod = "github.com/miruken-go/miruken/v2"
 
 func Handler(prefix string, docs map[string]*openapi3.T, config *openapi.Config) http.HandlerFunc {
 	dir, _ := fs.Sub(static, "static")

@@ -1,8 +1,8 @@
 package auth
 
 import (
-	"github.com/miruken-go/miruken/api/http/httpsrv"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/api/http/httpsrv"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // Installer configures http server support

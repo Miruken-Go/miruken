@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/miruken-go/miruken"
+	"github.com/miruken-go/miruken/v2"
 )
 
 // Tests for discovering the dynamic Apply method of an effect.

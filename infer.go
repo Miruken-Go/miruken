@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/miruken-go/miruken/promise"
+	"github.com/miruken-go/miruken/v2/promise"
 )
 
 type (

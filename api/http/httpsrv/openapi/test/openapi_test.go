@@ -8,15 +8,15 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
-	"github.com/miruken-go/miruken/api"
-	"github.com/miruken-go/miruken/api/http"
-	"github.com/miruken-go/miruken/api/http/httpsrv"
-	"github.com/miruken-go/miruken/api/http/httpsrv/openapi"
-	"github.com/miruken-go/miruken/api/json/stdjson"
-	"github.com/miruken-go/miruken/context"
-	"github.com/miruken-go/miruken/handles"
-	"github.com/miruken-go/miruken/promise"
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/api/http"
+	"github.com/miruken-go/miruken/v2/api/http/httpsrv"
+	"github.com/miruken-go/miruken/api/http/httpsrv/openapi/v2"
+	"github.com/miruken-go/miruken/v2/api/json/stdjson"
+	"github.com/miruken-go/miruken/v2/context"
+	"github.com/miruken-go/miruken/v2/handles"
+	"github.com/miruken-go/miruken/v2/promise"
+	"github.com/miruken-go/miruken/v2/setup"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -146,7 +146,10 @@ func (suite *OpenApiTestSuite) TearDownTest() {
 func (suite *OpenApiTestSuite) TestOpenApi() {
 	suite.Run("Generates OpenApi", func() {
 		docs := suite.openapi.Docs()
-		suite.Len(docs, 1)
+		// The framework's types, and those of this test as the application.
+		suite.Len(docs, 2)
+		suite.Contains(docs, "github.com/miruken-go/miruken/v2")
+		suite.Contains(docs, "anonymous")
 	})
 }
 

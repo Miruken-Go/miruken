@@ -3,7 +3,7 @@ package event
 import (
 	"reflect"
 
-	"github.com/miruken-go/miruken/es/internal"
+	"github.com/miruken-go/miruken/v2/es/internal"
 )
 
 // Model captures an event specification.

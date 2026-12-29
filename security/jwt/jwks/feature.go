@@ -1,7 +1,7 @@
 package jwks
 
 import (
-	"github.com/miruken-go/miruken/setup"
+	"github.com/miruken-go/miruken/v2/setup"
 )
 
 // Installer enables core api support.

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/miruken-go/miruken/internal/seq"
+	"github.com/miruken-go/miruken/v2/internal/seq"
 )
 
 // ValueAs returns the value of v As the type T.

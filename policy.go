@@ -8,8 +8,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/miruken-go/miruken/internal"
-	"github.com/miruken-go/miruken/internal/seq"
+	"github.com/miruken-go/miruken/v2/internal"
+	"github.com/miruken-go/miruken/v2/internal/seq"
 )
 
 type (

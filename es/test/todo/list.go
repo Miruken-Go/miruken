@@ -4,9 +4,9 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/miruken-go/miruken/es/aggregate"
-	"github.com/miruken-go/miruken/es/command"
-	"github.com/miruken-go/miruken/es/event"
+	"github.com/miruken-go/miruken/v2/es/aggregate"
+	"github.com/miruken-go/miruken/v2/es/command"
+	"github.com/miruken-go/miruken/v2/es/event"
 )
 
 type (
