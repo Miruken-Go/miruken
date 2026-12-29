@@ -14,6 +14,7 @@ Core Miruken
 | Release miruken | miruken | push to `main`, then `gh workflow run release --ref main` |
 | Move the demo to a miruken release | demo.microservice | `make update-miruken TO=vX.Y.Z` |
 | Release the demo | demo.microservice | push to `main`, then `gh workflow run release --ref main` |
+| Upgrade all dependencies of every module | either | `make update`, then `make` |
 | Rehearse a release | either | `make release-dry-run` |
 
 - **Version:** a release is a patch unless a commit since the last one says

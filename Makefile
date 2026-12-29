@@ -13,7 +13,7 @@ BASE ?= origin/main
 export DO_NOT_TRACK := 1
 
 .DEFAULT_GOAL := ci
-.PHONY: ci build vet test lint tidy version release release-dry-run major
+.PHONY: ci build vet test lint tidy update version release release-dry-run major
 
 ci: build vet test
 
@@ -29,6 +29,13 @@ test:
 
 lint:
 	@set -e; for m in $(MODULES); do echo "==> lint $$m"; (cd $$m && $(GOLANGCI_LINT) run --new-from-merge-base=$(BASE) ./...); done
+
+# Upgrade every module's dependencies, including test dependencies, to their
+# latest minor and patch releases.  Run make afterwards.
+update:
+	@failed=; for m in $(MODULES); do echo "==> update $$m"; \
+		(cd $$m && GOWORK=off go get -u -t ./... && GOWORK=off go mod tidy) || failed="$$failed $$m"; \
+	done; if [ -n "$$failed" ]; then echo "update failed in:$$failed"; exit 1; fi
 
 tidy:
 	@set -e; for m in $(MODULES); do echo "==> tidy $$m"; (cd $$m && go mod tidy); done
