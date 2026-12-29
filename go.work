@@ -1,0 +1,11 @@
+go 1.27.5
+
+use (
+	.
+	./api/http/httpsrv/openapi
+	./config/koanf
+	./es/goes
+	./security/jwt
+	./validates/go
+	./validates/play
+)

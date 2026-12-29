@@ -1,13 +1,31 @@
 # Miruken
 Core Miruken
 
-## Docker
+## Build
 
-### Manual 
-    docker pull golang:1.22
-    docker run -it -v $(pwd):/go/src --workdir=/go/src golang:1.22
-    CGO_ENABLED=0 go build
-    go test ./... -count=1
+GitHub Actions runs these same targets.  You need Go (see `go.mod`), the .NET 11
+SDK for [GitVersion](https://gitversion.net) and git.
 
-### Automated
-    docker run -v $(pwd):/go/src --workdir=/go/src golang:1.22 go test ./...
+    make            # build, vet and test every module
+    make lint       # lint changes since origin/main (BASE=ref to change)
+    make version    # the version the next release would get
+
+## Versioning
+
+All modules share one version.  It is the last `vX.Y.Z` tag raised by the
+commits since then: a patch by default, or what a commit message asks for.
+
+    +semver: minor
+    +semver: major
+    +semver: none
+
+Note that `+semver: major` on a 0.x version gives 1.0.0, and that Go requires a
+`/v2` module path from 2.0.0.
+
+## Release
+
+Run the `release` workflow on `main` from the GitHub Actions page.  It tags the
+root module, moves the nested modules to that version, tags them and publishes a
+GitHub release.
+
+    make release-dry-run    # rehearse in a temporary clone, from main

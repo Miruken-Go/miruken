@@ -1,0 +1,4 @@
+# Version = last vX.Y.Z tag, incremented by the commits since then.
+# Patch by default; add "+semver: minor" or "+semver: major" to a commit
+# message to raise it, or "+semver: none" for a commit that shouldn't count.
+workflow: GitHubFlow/v1
