@@ -150,8 +150,8 @@ func (s TypeSpec) newRuntime(
 					methodType.NumIn() >= 2 && methodType.In(1) == initSpecType {
 					inits = append(inits, &method)
 				} else if !isFilter {
-					if fb, err := parseFilterMethod(&method); err != nil {
-						invalid = errors.Join(invalid, err)
+					if fb, perr := parseFilterMethod(&method); perr != nil {
+						invalid = errors.Join(invalid, perr)
 					} else if fb != nil {
 						runtime.compound = append(runtime.compound, *fb)
 					}
@@ -161,11 +161,11 @@ func (s TypeSpec) newRuntime(
 			for _, pk := range spec.policies {
 				policy := pk.policy
 				if binder, ok := policy.(MethodBinder); ok {
-					if binding, err := binder.NewMethodBinding(&method, spec, pk.key); binding != nil {
+					if binding, berr := binder.NewMethodBinding(&method, spec, pk.key); binding != nil {
 						bindings.insert(policy, binding)
 						observers.notify(runtimeBindingObserver, runtime, binding, policy)
-					} else if err != nil {
-						invalid = errors.Join(invalid, err)
+					} else if berr != nil {
+						invalid = errors.Join(invalid, berr)
 					}
 				}
 			}

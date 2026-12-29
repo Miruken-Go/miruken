@@ -148,7 +148,7 @@ func (o *Outcome) parsePath(
 ) (parent *Outcome, key string) {
 	parent = o
 	for parent != nil {
-		if index, rest := o.parseIndexer(path); len(index) > 0 {
+		if index, rest := o.parseIndexer(path); index != "" {
 			if rest == "" {
 				return parent, index
 			}

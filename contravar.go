@@ -104,6 +104,7 @@ func (p *ContravariantPolicy) NewFuncBinding(
 }
 
 //goland:noinspection DuplicatedCode
+//nolint:dupl // the variances read alike but report and bind differently
 func validateContravariantFunc(
 	funType reflect.Type,
 	spec *bindingSpec,
@@ -155,12 +156,10 @@ func validateContravariantFunc(
 				err = errors.Join(err, fmt.Errorf(
 					"contravariant: HandleResult found at index %v must be last return", i))
 			}
-		} else if ok, err2 := ValidEffect(out); ok {
-			// ignore effects
-		} else if err2 != nil {
+		} else if ok, err2 := ValidEffect(out); !ok && err2 != nil {
 			err = errors.Join(err, fmt.Errorf(
 				"contravariant: invalid effect at index %v: %w", i, err2))
-		} else if resIdx == -1 { // response assumed be first
+		} else if !ok && resIdx == -1 { // response assumed be first
 			resIdx = i
 			if lt, ok := promise.Inspect(out); ok {
 				spec.flags |= bindingAsync

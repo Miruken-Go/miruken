@@ -11,8 +11,7 @@ func (m *SurrogateMapper) New(
 		creates.It `key:"stdjson.ScheduledResult"`
 	}, create *creates.It,
 ) any {
-	switch create.Key() {
-	case "stdjson.ScheduledResult":
+	if create.Key() == "stdjson.ScheduledResult" {
 		return new(ScheduledResult)
 	}
 	return nil

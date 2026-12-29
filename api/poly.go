@@ -147,8 +147,8 @@ func (m *GoPolymorphism) Dynamic(
 			defer dynamicTypeLock.Unlock()
 			types := dynamicTypeMap.Load()
 			if types != nil {
-				if proto, ok := (*types)[key]; ok {
-					return proto
+				if cached, ok := (*types)[key]; ok {
+					return cached
 				}
 				types = new(maps2.Clone(*types))
 			} else {

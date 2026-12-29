@@ -317,8 +317,8 @@ func buildDependencies(
 						if v, ok := resolver.(interface {
 							Validate(reflect.Type, DependencyArg) error
 						}); ok {
-							if err := v.Validate(argType, arg); err != nil {
-								invalid = errors.Join(invalid, err)
+							if verr := v.Validate(argType, arg); verr != nil {
+								invalid = errors.Join(invalid, verr)
 							}
 						}
 					}

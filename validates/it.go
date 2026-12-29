@@ -80,7 +80,7 @@ func (g *Group) Implied() bool {
 func (g *Group) InitWithTag(tag reflect.StructTag) error {
 	if name, ok := tag.Lookup("name"); ok {
 		g.groups = make(map[any]struct{})
-		if group := strings.TrimSpace(name); len(group) > 0 {
+		if group := strings.TrimSpace(name); group != "" {
 			g.groups[group] = struct{}{}
 		}
 	}

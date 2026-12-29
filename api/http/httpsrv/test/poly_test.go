@@ -312,7 +312,7 @@ func (suite *APIHandlerTestSuite) TestApiHandler() {
 					suite.ErrorAs(err, &outcome)
 					suite.False(outcome.Valid())
 					suite.Equal("Name: \"Name\" is required", outcome.Error())
-					count += 1
+					count++
 				}, func(res any) {
 					team := res.(*TeamData)
 					suite.True(team.ID > 0)

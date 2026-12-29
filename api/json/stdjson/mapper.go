@@ -78,10 +78,10 @@ func (m *Mapper) FromBytes(
 		args.Optional
 		args.FromOptions
 	}, apiOptions api.Options,
-	maps *maps.It,
+	mapIt *maps.It,
 	ctx miruken.HandleContext,
 ) (any, error) {
-	return unmarshal(maps, byt, &options, &apiOptions, ctx.Composer)
+	return unmarshal(mapIt, byt, &options, &apiOptions, ctx.Composer)
 }
 
 func (m *Mapper) FromReader(
@@ -96,10 +96,10 @@ func (m *Mapper) FromReader(
 		args.Optional
 		args.FromOptions
 	}, apiOptions api.Options,
-	maps *maps.It,
+	mapIt *maps.It,
 	ctx miruken.HandleContext,
 ) (any, error) {
-	return decode(maps, reader, &options, &apiOptions, ctx.Composer)
+	return decode(mapIt, reader, &options, &apiOptions, ctx.Composer)
 }
 
 func marshal(
@@ -122,7 +122,7 @@ func marshal(
 		src = &transformer{src, trans}
 	}
 	var err error
-	if prefix, indent := options.Prefix, options.Indent; len(prefix) > 0 || len(indent) > 0 {
+	if prefix, indent := options.Prefix, options.Indent; prefix != "" || indent != "" {
 		*byt, err = json.MarshalIndent(src, prefix, indent)
 	} else {
 		*byt, err = json.Marshal(src)
@@ -131,13 +131,13 @@ func marshal(
 }
 
 func unmarshal(
-	maps *maps.It,
+	mapIt *maps.It,
 	byt []byte,
 	options *Options,
 	apiOptions *api.Options,
 	composer miruken.Handler,
 ) (target any, err error) {
-	target = maps.TargetForWrite()
+	target = mapIt.TargetForWrite()
 	if apiOptions.Polymorphism == miruken.Set(api.PolymorphismRoot) {
 		tc := typeContainer{
 			v:        target,
@@ -164,7 +164,7 @@ func encode(
 ) error {
 	it.TargetForWrite()
 	enc := json.NewEncoder(writer)
-	if prefix, indent := options.Prefix, options.Indent; len(prefix) > 0 || len(indent) > 0 {
+	if prefix, indent := options.Prefix, options.Indent; prefix != "" || indent != "" {
 		enc.SetIndent(prefix, indent)
 	}
 	if escapeHTML := options.EscapeHTML; escapeHTML.Set() {

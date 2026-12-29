@@ -86,6 +86,7 @@ func (p *InvariantPolicy) NewFuncBinding(
 	}, nil
 }
 
+//nolint:dupl // the variances read alike but report and bind differently
 func validateInvariantFunc(
 	funType reflect.Type,
 	spec *bindingSpec,
@@ -137,12 +138,10 @@ func validateInvariantFunc(
 				err = errors.Join(err, fmt.Errorf(
 					"invariant: HandleResult found at index %v must be last return", i))
 			}
-		} else if ok, err2 := ValidEffect(out); ok {
-			// ignore effects
-		} else if err2 != nil {
+		} else if ok, err2 := ValidEffect(out); !ok && err2 != nil {
 			err = errors.Join(err, fmt.Errorf(
 				"invariant: invalid effect at index %v: %w", i, err2))
-		} else if resIdx == -1 { // response assumed be first
+		} else if !ok && resIdx == -1 { // response assumed be first
 			resIdx = i
 			if lt, ok := promise.Inspect(out); ok {
 				spec.flags |= bindingAsync

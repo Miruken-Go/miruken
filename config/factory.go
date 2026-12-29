@@ -47,7 +47,7 @@ func (l *Load) Implied() bool {
 }
 
 func (l *Load) InitWithTag(tag reflect.StructTag) error {
-	if path, ok := tag.Lookup("path"); ok && len(strings.TrimSpace(path)) > 0 {
+	if path, ok := tag.Lookup("path"); ok && strings.TrimSpace(path) != "" {
 		parts := strings.Split(path, ",")
 		l.Path = parts[0]
 		l.Flat = slices.Contains(parts, "flat")

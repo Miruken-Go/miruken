@@ -384,7 +384,7 @@ func (c *CallbackBase) processResults(
 			}
 		}
 	case expandResults:
-		for _, val := range ([]any)(s) {
+		for _, val := range []any(s) {
 			if !addItem(val) {
 				break
 			}

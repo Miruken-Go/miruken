@@ -72,7 +72,7 @@ func (n *Named) Implied() bool {
 }
 
 func (n *Named) InitWithTag(tag reflect.StructTag) error {
-	if name, ok := tag.Lookup("name"); ok && len(strings.TrimSpace(name)) > 0 {
+	if name, ok := tag.Lookup("name"); ok && strings.TrimSpace(name) != "" {
 		*n = Named(name)
 		return nil
 	}

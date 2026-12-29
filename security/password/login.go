@@ -59,67 +59,80 @@ func (l *LoginModule) Constructor(
 
 func (l *LoginModule) Init(opts map[string]any) error {
 	for k, opt := range opts {
-		switch strings.ToLower(k) {
-		case "credentials":
-			var credentials Map
-			switch o := opt.(type) {
-			case map[string]any:
-				credentials = make(Map, len(o))
-				for u, p := range o {
-					username := strings.TrimSpace(u)
-					if username == "" {
-						return ErrInvalidUsername
-					}
-					if pwd, ok := p.(string); !ok {
-						return ErrInvalidPassword
-					} else {
-						pwd = strings.TrimSpace(pwd)
-						if pwd == "" {
-							return ErrInvalidPassword
-						}
-						credentials[username] = []byte(pwd)
-					}
-				}
-			case []any:
-				credentials = make(Map, len(o))
-				for _, userPasswords := range o {
-					if credential, ok := userPasswords.(map[string]any); !ok {
-						return ErrInvalidCredentialsOption
-					} else {
-						var username, password string
-						for pk, pv := range credential {
-							switch strings.ToLower(pk) {
-							case "username":
-								if u, ok := pv.(string); !ok {
-									return ErrInvalidUsername
-								} else {
-									username = u
-								}
-							case "password":
-								if p, ok := pv.(string); !ok {
-									return ErrInvalidPassword
-								} else {
-									password = p
-								}
-							}
-						}
-						username = strings.TrimSpace(username)
-						if username == "" {
-							return ErrInvalidUsername
-						}
-						password = strings.TrimSpace(password)
-						if password == "" {
-							return ErrInvalidPassword
-						}
-						credentials[username] = []byte(password)
-					}
-				}
-			default:
-				return ErrInvalidCredentialsOption
+		if !strings.EqualFold(k, "credentials") {
+			continue
+		}
+		credentials, err := readCredentials(opt)
+		if err != nil {
+			return err
+		}
+		l.verifiers = append(l.verifiers, credentials)
+	}
+	return nil
+}
+
+// readCredentials accepts passwords keyed by username, or a list of
+// username and password pairs.
+func readCredentials(opt any) (Map, error) {
+	switch o := opt.(type) {
+	case map[string]any:
+		credentials := make(Map, len(o))
+		for username, password := range o {
+			if err := addCredential(credentials, username, password); err != nil {
+				return nil, err
 			}
-			l.verifiers = append(l.verifiers, credentials)
+		}
+		return credentials, nil
+	case []any:
+		credentials := make(Map, len(o))
+		for _, pair := range o {
+			username, password, err := readPair(pair)
+			if err != nil {
+				return nil, err
+			}
+			if err := addCredential(credentials, username, password); err != nil {
+				return nil, err
+			}
+		}
+		return credentials, nil
+	default:
+		return nil, ErrInvalidCredentialsOption
+	}
+}
+
+func readPair(pair any) (username string, password any, err error) {
+	credential, ok := pair.(map[string]any)
+	if !ok {
+		return "", nil, ErrInvalidCredentialsOption
+	}
+	password = ""
+	for k, v := range credential {
+		switch strings.ToLower(k) {
+		case "username":
+			if username, ok = v.(string); !ok {
+				return "", nil, ErrInvalidUsername
+			}
+		case "password":
+			if _, ok = v.(string); !ok {
+				return "", nil, ErrInvalidPassword
+			}
+			password = v
 		}
 	}
+	return username, password, nil
+}
+
+func addCredential(credentials Map, username string, password any) error {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return ErrInvalidUsername
+	}
+	text, ok := password.(string)
+	text = strings.TrimSpace(text)
+	if !ok || text == "" {
+		return ErrInvalidPassword
+	}
+	credentials[username] = []byte(text)
 	return nil
 }
 
@@ -139,13 +152,14 @@ func (l *LoginModule) Login(
 
 	user := username.Name()
 	for _, verifier := range l.verifiers {
-		if verifier.VerifyPassword(user, password.Password()) {
-			l.user = principal.User(user)
-			l.password = password
-			subject.AddPrincipals(l.user)
-			subject.AddCredentials(l.password)
-			break
+		if !verifier.VerifyPassword(user, password.Password()) {
+			continue
 		}
+		l.user = principal.User(user)
+		l.password = password
+		subject.AddPrincipals(l.user)
+		subject.AddCredentials(l.password)
+		break
 	}
 
 	return nil

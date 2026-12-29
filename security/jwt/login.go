@@ -41,6 +41,7 @@ type (
 
 var (
 	ErrScopeNameRequired     = errors.New("scope name is required")
+	ErrInvalidIssuerOption   = errors.New("invalid issuer option")
 	ErrInvalidAudOption      = errors.New("invalid audience option")
 	ErrInvalidJwksOption     = errors.New("invalid jwks option")
 	ErrInvalidJwksURL        = errors.New("invalid jwks.uri option")
@@ -77,47 +78,54 @@ func (l *LoginModule) Constructor(
 
 func (l *LoginModule) Init(opts map[string]any) error {
 	for k, opt := range opts {
+		var err error
 		switch strings.ToLower(k) {
 		case "issuer":
-			if iss, ok := opt.(string); !ok {
-				return ErrInvalidAudOption
-			} else {
-				l.issuer = iss
-			}
+			err = readString(opt, &l.issuer, ErrInvalidIssuerOption)
 		case "audience":
-			if aud, ok := opt.(string); !ok {
-				return ErrInvalidAudOption
-			} else {
-				l.audience = aud
-			}
+			err = readString(opt, &l.audience, ErrInvalidAudOption)
 		case "jwks":
-			if jwks, ok := opt.(map[string]any); !ok {
-				return ErrInvalidJwksOption
-			} else {
-				for jk, jv := range jwks {
-					switch strings.ToLower(jk) {
-					case "uri":
-						if uri, ok := jv.(string); !ok {
-							return ErrInvalidJwksURL
-						} else {
-							l.jwksURI = uri
-						}
-					case "keys":
-						keys := map[string]any{"keys": jv}
-						js, err := json.Marshal(keys)
-						if err != nil {
-							return err
-						}
-
-						l.jwksJSON = js
-					}
-				}
-			}
+			err = l.initJwks(opt)
+		}
+		if err != nil {
+			return err
 		}
 	}
 	if (l.jwksURI == "") == (len(l.jwksJSON) == 0) {
 		return ErrJwksURLOrKeysRequired
 	}
+	return nil
+}
+
+// initJwks reads where the keys that verify a token come from.
+func (l *LoginModule) initJwks(opt any) error {
+	jwks, ok := opt.(map[string]any)
+	if !ok {
+		return ErrInvalidJwksOption
+	}
+	for k, v := range jwks {
+		switch strings.ToLower(k) {
+		case "uri":
+			if err := readString(v, &l.jwksURI, ErrInvalidJwksURL); err != nil {
+				return err
+			}
+		case "keys":
+			js, err := json.Marshal(map[string]any{"keys": v})
+			if err != nil {
+				return err
+			}
+			l.jwksJSON = js
+		}
+	}
+	return nil
+}
+
+func readString(opt any, into *string, invalid error) error {
+	text, ok := opt.(string)
+	if !ok {
+		return invalid
+	}
+	*into = text
 	return nil
 }
 
@@ -225,8 +233,9 @@ func claimPrincipals(claims jwt.MapClaims) ([]security.Principal, error) {
 // scopes reads a space separated string of scopes, or a list of them.
 func scopes(val any) ([]security.Principal, bool) {
 	if text, ok := val.(string); ok {
-		var found []security.Principal
-		for _, scope := range strings.Fields(text) {
+		fields := strings.Fields(text)
+		found := make([]security.Principal, 0, len(fields))
+		for _, scope := range fields {
 			found = append(found, Scope(scope))
 		}
 		return found, true

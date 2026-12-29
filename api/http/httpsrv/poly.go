@@ -177,8 +177,8 @@ func (a *PolyHandler) encodeResult(
 					return
 				}
 				header.Set("Content-Type", contentType)
-				if _, err := w.Write(b.Bytes()); err != nil {
-					a.logger.Error(err, "unable to write response")
+				if _, werr := w.Write(b.Bytes()); werr != nil {
+					a.logger.Error(werr, "unable to write response")
 					w.WriteHeader(http.StatusInternalServerError)
 				}
 				break

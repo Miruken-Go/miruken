@@ -33,7 +33,7 @@ func (m *SurrogateMapper) ReplaceOutcome(
 }
 
 func outcomeToSurrogate(outcome *validates.Outcome) Outcome {
-	var sur Outcome
+	var sur Outcome //nolint:prealloc // no fields must stay null, not []
 	for _, field := range outcome.Fields() {
 		var messages []string
 		var children Outcome

@@ -297,8 +297,8 @@ func (p *providesPolicy) NewCtorBinding(
 		if spec == nil {
 			binding.AddFilters(&Single{})
 		}
-		if err := initLifestyles(binding); err != nil {
-			return nil, err
+		if lerr := initLifestyles(binding); lerr != nil {
+			return nil, lerr
 		}
 	}
 	return binding, err
@@ -311,8 +311,8 @@ func (p *providesPolicy) NewMethodBinding(
 ) (Binding, error) {
 	binding, err := p.CovariantPolicy.NewMethodBinding(method, spec, key)
 	if err == nil {
-		if err := initLifestyles(binding); err != nil {
-			return nil, err
+		if lerr := initLifestyles(binding); lerr != nil {
+			return nil, lerr
 		}
 	}
 	return binding, err
@@ -325,8 +325,8 @@ func (p *providesPolicy) NewFuncBinding(
 ) (Binding, error) {
 	binding, err := p.CovariantPolicy.NewFuncBinding(fun, spec, key)
 	if err == nil {
-		if err := initLifestyles(binding); err != nil {
-			return nil, err
+		if lerr := initLifestyles(binding); lerr != nil {
+			return nil, lerr
 		}
 	}
 	return binding, err

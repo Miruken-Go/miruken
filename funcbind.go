@@ -110,7 +110,7 @@ func (f *funcCall) resolveArgs(
 		typ := f.argTypes[fromIndex+i]
 		if a, pa, err := arg.resolve(typ, ctx); err != nil {
 			return nil, nil, &UnresolvedArgError{arg, err}
-		} else if pa == nil {
+		} else if pa == nil { //nolint:gocritic // the first branch declares what the others use
 			if arg.flags()&bindingAsync == bindingAsync {
 				// Not a promise so lift
 				resolved[i] = reflect.ValueOf(promise.Lift(typ, a.Interface()))

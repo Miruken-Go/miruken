@@ -114,11 +114,11 @@ func (b *PartBuilder) Body(
 }
 
 func (b *PartBuilder) Build() Part {
-	part := b.part
-	if part.metadata == nil {
-		part.metadata = make(map[string]any)
+	built := b.part
+	if built.metadata == nil {
+		built.metadata = make(map[string]any)
 	}
-	return part
+	return built
 }
 
 // ReadPartsBuilder

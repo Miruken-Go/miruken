@@ -56,6 +56,9 @@ linters:
       min-len: 2
       min-occurrences: 3
     gocritic:
+      disabled-checks:
+        # Result types say what they are; naming them all adds noise.
+        - unnamedResult
       enabled-tags:
         - diagnostic
         - experimental
@@ -68,6 +71,14 @@ linters:
     govet:
       enable:
         - shadow
+    revive:
+      enable-default-rules: true
+      rules:
+        # Keep else where dropping it would widen a variable's scope.
+        - name: indent-error-flow
+          arguments: ["preserveScope"]
+        - name: superfluous-else
+          arguments: ["preserveScope"]
     nolintlint:
       require-explanation: true
       require-specific: true
@@ -90,7 +101,23 @@ linters:
         linters: [errcheck, goconst, dupl, gosec, tparallel, dogsled, ineffassign]
       - path: '(_test\.go$|(^|/)test/)'
         linters: [gocritic]
-        text: "importShadow"
+        text: "(importShadow|hugeParam|ptrToRefParam|paramTypeCombine|tooManyResultsChecker)"
+      - path: '(_test\.go$|(^|/)test/)'
+        linters: [staticcheck]
+        text: "SA4006"
+      - path: '(_test\.go$|(^|/)test/)'
+        linters: [govet]
+        text: "shadow"
+      - path: '(_test\.go$|(^|/)test/)'
+        linters: [unparam]
+      # These run callbacks by reflection or derive from a promise's own
+      # context, so there is none to pass along.
+      - path: '(^|/)(promise/promise|api/http/httpsrv/(poly|handler))\.go$'
+        linters: [contextcheck]
+      # Binding parsers share one signature whether or not they can fail.
+      - path: '(^|/)(arg|bind)\.go$'
+        linters: [unparam]
+        text: "is always nil"
     paths:
       # The event sourcing sketch is not finished.
       - (^|/)es/

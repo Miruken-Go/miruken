@@ -430,7 +430,7 @@ func (i *Installer) generateComponentSchema(
 	}
 	if name == "" {
 		if list {
-			if name = elemTyp.Name(); len(name) > 0 {
+			if name = elemTyp.Name(); name != "" {
 				name += "Array"
 			}
 		}
@@ -480,7 +480,7 @@ func (i *Installer) uniqueName(
 		if _, ok := ap.schemas[next]; !ok {
 			return next
 		}
-		id += 1
+		id++
 		next = name + strconv.Itoa(id)
 	}
 }

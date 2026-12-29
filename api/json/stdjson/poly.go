@@ -39,7 +39,7 @@ var (
 )
 
 func (c *typeContainer) typeInfo() *maps.Format {
-	if typeInfo := c.typInfo; len(typeInfo) > 0 {
+	if typeInfo := c.typInfo; typeInfo != "" {
 		return maps.To(typeInfo, nil)
 	}
 	return api.ToTypeInfo
@@ -137,8 +137,8 @@ func (c *typeContainer) UnmarshalJSON(data []byte) error {
 							trans:    c.trans,
 							composer: c.composer,
 						}
-						if err := dec.Decode(&tc); err != nil {
-							return fmt.Errorf("can't unmarshal array index %d: %w", i, err)
+						if derr := dec.Decode(&tc); derr != nil {
+							return fmt.Errorf("can't unmarshal array index %d: %w", i, derr)
 						}
 					}
 					internal.CopyIndirect(arr.Interface(), c.v)
