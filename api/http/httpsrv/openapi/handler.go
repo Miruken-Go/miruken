@@ -79,6 +79,8 @@ func Handler(docs map[string]*openapi3.T, enableCors bool) http.HandlerFunc {
 
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "    ")
-		_ = enc.Encode(v)
+		if err := enc.Encode(v); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 	}
 }

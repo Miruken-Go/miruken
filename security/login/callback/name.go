@@ -46,6 +46,6 @@ func (h NameHandler) Handle(
 	return miruken.NotHandled
 }
 
-func NewName(prompt string, defaultName string) *Name {
+func NewName(prompt, defaultName string) *Name {
 	return &Name{prompt: prompt, defaultName: defaultName}
 }

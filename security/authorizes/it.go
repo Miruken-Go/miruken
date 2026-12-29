@@ -115,13 +115,14 @@ func access(
 		return false, nil, result.Error()
 	} else if !result.Handled() {
 		return !requirePolicy, nil, nil
-	} else if r, pr := auth.Result(false); pr == nil {
-		return r == true, nil, nil
-	} else {
-		return false, promise.Then(pr, func(res any) bool {
-			return res == true
-		}), nil
 	}
+	r, pr := auth.Result(false)
+	if pr == nil {
+		return r == true, nil, nil
+	}
+	return false, promise.Then(pr, func(res any) bool {
+		return res == true
+	}), nil
 }
 
 var policy miruken.Policy = &miruken.ContravariantPolicy{}

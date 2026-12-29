@@ -112,13 +112,14 @@ func (p *PassThroughRouter) Pass(
 	}, routed Routed,
 	composer miruken.Handler,
 ) (any, miruken.HandleResult) {
-	if r, pr, err := Send[any](composer, routed.Message); err != nil {
+	r, pr, err := Send[any](composer, routed.Message)
+	if err != nil {
 		return nil, miruken.NotHandled.WithError(err)
-	} else if pr == nil {
-		return r, miruken.Handled
-	} else {
+	}
+	if pr != nil {
 		return pr, miruken.Handled
 	}
+	return r, miruken.Handled
 }
 
 // routesFilter

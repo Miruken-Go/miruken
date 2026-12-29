@@ -245,39 +245,39 @@ func mergeOutputAwait(
 	if pout == nil {
 		if len(out) > 0 {
 			// if function error (last output), panic
-			if err, ok := out[len(out)-1].(error); ok {
-				panic(err)
+			if awaitErr, ok := out[len(out)-1].(error); ok {
+				panic(awaitErr)
 			} else if pf, ok := out[0].(promise.Reflect); ok && !internal.IsNil(pf) {
 				// if first output is a promise. await and replace
-				if first, err := pf.AwaitAny(); err != nil {
-					panic(err)
-				} else {
-					oo := make([]any, len(out))
-					copy(oo, out)
-					oo[0] = first
-					return oo
+				first, firstErr := pf.AwaitAny()
+				if firstErr != nil {
+					panic(firstErr)
 				}
+				oo := make([]any, len(out))
+				copy(oo, out)
+				oo[0] = first
+				return oo
 			}
 		}
 		return out
 	}
 	// if promise, await and check output
-	if oo, err := pout.Await(); err != nil {
+	oo, err := pout.Await()
+	if err != nil {
 		panic(err)
-	} else if len(oo) > 0 {
+	}
+	if len(oo) > 0 {
 		// if function error (last output), panic
 		if err, ok := oo[len(oo)-1].(error); ok {
 			panic(err)
 		} else if pf, ok := oo[0].(promise.Reflect); ok && !internal.IsNil(pf) {
 			// if first output is a promise. await and replace
-			if first, err := pf.AwaitAny(); err != nil {
+			first, err := pf.AwaitAny()
+			if err != nil {
 				panic(err)
-			} else {
-				oo[0] = first
 			}
+			oo[0] = first
 		}
-		return oo
-	} else {
-		return oo
 	}
+	return oo
 }

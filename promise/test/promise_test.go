@@ -57,10 +57,10 @@ func TestPromise_Catch(t *testing.T) {
 }
 
 func TestPromise_Panic(t *testing.T) {
-	p1 := promise.New(nil, func(_ func(any), _ func(error), onCancel func(func())) {
+	p1 := promise.New(context.Background(), func(_ func(any), _ func(error), _ func(func())) {
 		panic("random error")
 	})
-	p2 := promise.New(nil, func(_ func(any), _ func(error), onCancel func(func())) {
+	p2 := promise.New(context.Background(), func(_ func(any), _ func(error), _ func(func())) {
 		panic(errExpected)
 	})
 
@@ -185,7 +185,7 @@ func TestRace_OnlyRejected(t *testing.T) {
 
 func TestPromise_CancelContext(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(time.Minute*10))
-	p1 := promise.New(ctx, func(_ func(any), _ func(error), onCancel func(func())) {})
+	p1 := promise.New(ctx, func(_ func(any), _ func(error), _ func(func())) {})
 	cancel()
 
 	val, err := p1.Await()
@@ -197,7 +197,7 @@ func TestPromise_CancelContext(t *testing.T) {
 }
 
 func TestPromise_Cancel(t *testing.T) {
-	p1 := promise.New(nil, func(_ func(any), _ func(error), onCancel func(func())) {})
+	p1 := promise.New(context.Background(), func(_ func(any), _ func(error), _ func(func())) {})
 	p1.Cancel()
 
 	val, err := p1.Await()
@@ -229,7 +229,7 @@ func TestPromise_Timeout(t *testing.T) {
 		resolve("Hello")
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond*10)
-	p2 := promise.New(ctx, func(_ func(any), _ func(error), onCancel func(func())) {})
+	p2 := promise.New(ctx, func(_ func(any), _ func(error), _ func(func())) {})
 	defer cancel()
 
 	val, err := p1.Await()

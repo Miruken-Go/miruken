@@ -104,12 +104,9 @@ func Publish(
 ) (p *promise.Promise[any], err error) {
 	stash := newStash(handler, message, "message")
 	defer recoverAsError("publish", &err)
-	if pv, err := handles.CommandAll(stash, message); err == nil {
-		return pv, nil
-	} else {
-		if _, ok := errors.AsType[*miruken.NotHandledError](err); ok {
-			return nil, nil
-		}
-		return pv, err
+	pv, err := handles.CommandAll(stash, message)
+	if _, ok := errors.AsType[*miruken.NotHandledError](err); ok {
+		return nil, nil
 	}
+	return pv, err
 }

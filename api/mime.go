@@ -31,13 +31,14 @@ func ParseMediaType(
 	mediaType string,
 	direction maps.Direction,
 ) (*maps.Format, error) {
-	if mt, params, err := mime.ParseMediaType(mediaType); err != nil {
+	mt, params, err := mime.ParseMediaType(mediaType)
+	if err != nil {
 		return nil, err
-	} else if direction == maps.DirectionTo {
-		return maps.To(mt, params), nil
-	} else {
-		return maps.From(mt, params), nil
 	}
+	if direction == maps.DirectionTo {
+		return maps.To(mt, params), nil
+	}
+	return maps.From(mt, params), nil
 }
 
 // FormatMediaType formats the maps.Format into a media type conforming

@@ -38,7 +38,7 @@ func (v *validator) addErrors(
 		var es govalidator.Errors
 		switch {
 		case errors.As(err, &e):
-			pathOutcome(outcome, e).AddError(e.Name, e)
+			pathOutcome(outcome, &e).AddError(e.Name, e)
 		case errors.As(err, &es):
 			v.addErrors(outcome, es)
 		default:
@@ -49,7 +49,7 @@ func (v *validator) addErrors(
 
 func pathOutcome(
 	outcome *validates.Outcome,
-	err govalidator.Error,
+	err *govalidator.Error,
 ) *validates.Outcome {
 	if path := err.Path; len(path) > 0 {
 		for _, field := range path {

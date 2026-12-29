@@ -72,11 +72,11 @@ func (l *MyLoginModule) Constructor(
 	case bool:
 		l.debug = d
 	case string:
-		if debug, err := strconv.ParseBool(d); err != nil {
+		debug, err := strconv.ParseBool(d)
+		if err != nil {
 			return err
-		} else {
-			l.debug = debug
 		}
+		l.debug = debug
 	default:
 		return fmt.Errorf(`unrecognized "debug" option: %v`, d)
 	}

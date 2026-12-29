@@ -320,11 +320,11 @@ func (b effectBinding) invoke(
 		}
 		if refIdx := b.refIdx; refIdx >= 0 {
 			if po, ok := out[refIdx].(promise.Reflect); ok && !internal.IsNil(po) {
-				if oa, oe := po.AwaitAny(); oe != nil {
+				oa, oe := po.AwaitAny()
+				if oe != nil {
 					panic(oe)
-				} else {
-					return oa
 				}
+				return oa
 			}
 		}
 		return nil

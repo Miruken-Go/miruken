@@ -209,7 +209,7 @@ func addPart(
 
 func extractMultipartParams(
 	src miruken.ConstraintSource,
-) (typ string, boundary, start string) {
+) (typ, boundary, start string) {
 	if format, ok := constraint.First[*maps.Format](src); ok {
 		if b, ok := format.Params()["boundary"]; ok {
 			boundary = b

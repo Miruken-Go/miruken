@@ -178,15 +178,17 @@ func (o *Outcome) parsePath(
 func (o *Outcome) parseIndexer(
 	path string,
 ) (index, rest string) {
-	if start := strings.IndexRune(path, '['); start != 0 {
+	start := strings.IndexRune(path, '[')
+	if start != 0 {
 		return "", path
-	} else if end := strings.IndexRune(path, ']'); end <= start {
-		panic("invalid property indexer")
-	} else {
-		if index := path[1:end]; index == "" {
-			panic("missing property index")
-		} else {
-			return index, strings.Trim(path[end+1:], ".")
-		}
 	}
+	end := strings.IndexRune(path, ']')
+	if end <= start {
+		panic("invalid property indexer")
+	}
+	index = path[1:end]
+	if index == "" {
+		panic("missing property index")
+	}
+	return index, strings.Trim(path[end+1:], ".")
 }

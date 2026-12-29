@@ -127,13 +127,14 @@ func (e *ExceptionFilter) Next(
 	if captured != nil {
 		captured.AddFilters(e)
 	}
-	if result, _, err := next.Pipe(); err != nil {
-		return result, nil, err
-	} else if _, ok := captured.(*BooC); ok {
-		return result, nil, errors.New("system shutdown")
-	} else {
+	result, _, err := next.Pipe()
+	if err != nil {
 		return result, nil, err
 	}
+	if _, ok := captured.(*BooC); ok {
+		return result, nil, errors.New("system shutdown")
+	}
+	return result, nil, err
 }
 
 func (a *AbortFilter) Order() int {

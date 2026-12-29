@@ -100,9 +100,11 @@ func (b *methodIntercept) Invoke(
 		WithParent(parent).
 		WithKey(typ)
 	resolves := builder.New(callback)
-	if result := ctx.Handle(resolves, true, nil); result.IsError() {
+	result := ctx.Handle(resolves, true, nil)
+	if result.IsError() {
 		return nil, nil, result.Error()
-	} else if _, p := resolves.Result(false); p != nil {
+	}
+	if _, p := resolves.Result(false); p != nil {
 		return nil, promise.Then(p, func(_ any) []any {
 			if !resolves.Succeeded() {
 				panic(&NotHandledError{callback})
@@ -112,11 +114,10 @@ func (b *methodIntercept) Invoke(
 			// call to Callback.Result().
 			return nil
 		}), nil
-	} else {
-		// Make the HandleResult the effective return to no
-		// additional results are added to the actual callback.
-		return []any{result}, nil, nil
 	}
+	// Make the HandleResult the effective return to no
+	// additional results are added to the actual callback.
+	return []any{result}, nil, nil
 }
 
 // CanDispatch is needed to prevent more than one method binding

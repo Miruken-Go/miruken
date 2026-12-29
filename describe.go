@@ -619,13 +619,13 @@ func (f *mutableHandlerFactory) Register(
 	if runtime := f.handlers[key]; runtime != nil {
 		return runtime, false, nil
 	}
-	if runtime, err := spec.newRuntime(f.bindingSpecFactory, f.observers); err == nil {
-		f.handlers[key] = runtime
-		f.observers.notify(runtimeRegisteredObserver, runtime, nil, nil)
-		return runtime, true, nil
-	} else {
+	runtime, err := spec.newRuntime(f.bindingSpecFactory, f.observers)
+	if err != nil {
 		return nil, false, err
 	}
+	f.handlers[key] = runtime
+	f.observers.notify(runtimeRegisteredObserver, runtime, nil, nil)
+	return runtime, true, nil
 }
 
 func (f HandlerRuntimeCreatedObserverFunc) HandlerRuntimeCreated(

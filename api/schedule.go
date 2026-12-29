@@ -169,14 +169,15 @@ func sendBatch(
 	handler miruken.Handler,
 	batch any,
 ) *promise.Promise[[]either.Monad[error, any]] {
-	if r, pr, err := Send[ScheduledResult](handler, batch); err != nil {
+	r, pr, err := Send[ScheduledResult](handler, batch)
+	if err != nil {
 		return promise.Reject[[]either.Monad[error, any]](err)
-	} else if pr != nil {
+	}
+	if pr != nil {
 		return promise.Then(pr,
 			func(result ScheduledResult) []either.Monad[error, any] {
 				return result.Responses
 			})
-	} else {
-		return promise.Resolve(r.Responses)
 	}
+	return promise.Resolve(r.Responses)
 }

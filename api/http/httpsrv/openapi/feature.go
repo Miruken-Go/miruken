@@ -439,35 +439,33 @@ func (i *Installer) generateComponentSchema(
 		}
 	}
 	name = i.uniqueName(ap, name)
-	if schema, ok := ap.components[typ]; !ok {
-		var err error
-		schema, err = ap.generator.NewSchemaRefForValue(component, ap.schemas)
-		if err == nil {
-			if list {
-				if es, _, _ := i.generateTypeSchema(ap, elemTyp, true); es != nil {
-					schema.Value.Items = es
-				}
-				schema = &openapi3.SchemaRef{
-					Value: openapi3.NewObjectSchema().
-						WithPropertyRef("@values", schema),
-				}
-			}
-			schema.Value.Example = component
-			schemaRef := &openapi3.SchemaRef{
-				Ref:   schemas + name,
-				Value: schema.Value,
-			}
-			ap.components[typ] = schemaRef
-			if shared {
-				ap.schemas[name] = schema
-				schema = schemaRef
-			}
-			return schema, name, true
-		}
-		return nil, "", false
-	} else {
+	if schema, ok := ap.components[typ]; ok {
 		return schema, name, false
 	}
+	schema, err := ap.generator.NewSchemaRefForValue(component, ap.schemas)
+	if err != nil {
+		return nil, "", false
+	}
+	if list {
+		if es, _, _ := i.generateTypeSchema(ap, elemTyp, true); es != nil {
+			schema.Value.Items = es
+		}
+		schema = &openapi3.SchemaRef{
+			Value: openapi3.NewObjectSchema().
+				WithPropertyRef("@values", schema),
+		}
+	}
+	schema.Value.Example = component
+	schemaRef := &openapi3.SchemaRef{
+		Ref:   schemas + name,
+		Value: schema.Value,
+	}
+	ap.components[typ] = schemaRef
+	if shared {
+		ap.schemas[name] = schema
+		schema = schemaRef
+	}
+	return schema, name, true
 }
 
 func (i *Installer) uniqueName(

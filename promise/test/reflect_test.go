@@ -43,7 +43,7 @@ func TestInspect(t *testing.T) {
 }
 
 func TestLift(t *testing.T) {
-	var p *promise.Promise[string] = promise.Lift(reflect.TypeFor[*promise.Promise[string]](), "Hello").(*promise.Promise[string])
+	p := promise.Lift(reflect.TypeFor[*promise.Promise[string]](), "Hello").(*promise.Promise[string])
 	require.NotNil(t, p)
 }
 

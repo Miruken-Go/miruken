@@ -556,11 +556,11 @@ func addMetadata(
 	if typ.Kind() != reflect.Pointer {
 		typ = reflect.PointerTo(typ)
 	}
-	if metadata, err := internal.NewWithTag(typ, tag); metadata != nil && err == nil {
+	metadata, err := internal.NewWithTag(typ, tag)
+	if metadata != nil && err == nil {
 		return owner.addMetadata(metadata)
-	} else {
-		return err
 	}
+	return err
 }
 
 const (

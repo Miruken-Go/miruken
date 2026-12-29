@@ -38,13 +38,11 @@ func Async(
 	ctx context.Context,
 	effect any,
 ) (miruken.Effect, error) {
-	if i, err := Ensure(effect); err != nil {
+	i, err := Ensure(effect)
+	if err != nil || i == nil {
 		return nil, err
-	} else if i == nil {
-		return nil, nil
-	} else {
-		return &asyncEffect{i, ctx}, nil
 	}
+	return &asyncEffect{i, ctx}, nil
 }
 
 // Ensure ensures the effect is a miruken.Effect.
