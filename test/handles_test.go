@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"reflect"
@@ -352,7 +353,7 @@ func (h *SimpleAsyncHandler) HandleBar(
 ) *promise.Promise[*Bar] {
 	bar.Inc()
 	return promise.Then(
-		promise.Delay[any](nil, time.Duration(bar.Count())*time.Millisecond),
+		promise.Delay[any](context.Background(), time.Duration(bar.Count())*time.Millisecond),
 		func(any) *Bar { return bar })
 }
 

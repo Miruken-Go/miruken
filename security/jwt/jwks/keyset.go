@@ -34,7 +34,7 @@ func (f *KeySet) At(
 		}
 	}
 
-	return promise.New(nil, func(resolve func(jwt.Keyfunc), reject func(error), _ func(func())) {
+	return promise.New(context.Background(), func(resolve func(jwt.Keyfunc), reject func(error), _ func(func())) {
 		jwks, err := keyfunc.NewDefaultOverrideCtx(
 			context.Background(), []string{jwksURI}, refreshOverride)
 		if err != nil {

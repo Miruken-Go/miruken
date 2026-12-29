@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -48,7 +49,7 @@ func (s *Service) LongCommand(
 ) *promise.Promise[LongCommand] {
 	duration := time.Duration(cmd) * time.Millisecond
 	logger.Info("executed long command", "duration", duration)
-	_, _ = promise.Delay[any](nil, duration).Await()
+	_, _ = promise.Delay[any](context.Background(), duration).Await()
 	return promise.Resolve(cmd + 1)
 }
 

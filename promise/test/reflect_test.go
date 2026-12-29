@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"runtime"
@@ -11,26 +12,26 @@ import (
 )
 
 func TestPromise_UnderlyingType(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
+	p1 := promise.New(context.Background(), func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	require.Equal(t, reflect.TypeFor[string](), p1.UnderlyingType())
 
-	p2 := promise.New(nil, func(resolve func(int), _ func(error), _ func(func())) {
+	p2 := promise.New(context.Background(), func(resolve func(int), _ func(error), _ func(func())) {
 		resolve(22)
 	})
 	require.Equal(t, reflect.TypeFor[int](), p2.UnderlyingType())
 }
 
 func TestInspect(t *testing.T) {
-	_ = promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
+	_ = promise.New(context.Background(), func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	ut, ok := promise.Inspect(reflect.TypeFor[*promise.Promise[string]]())
 	require.True(t, ok)
 	require.Equal(t, reflect.TypeFor[string](), ut)
 
-	_ = promise.New(nil, func(resolve func(int), _ func(error), _ func(func())) {
+	_ = promise.New(context.Background(), func(resolve func(int), _ func(error), _ func(func())) {
 		resolve(22)
 	})
 	ut, ok = promise.Inspect(reflect.TypeFor[*promise.Promise[int]]())
@@ -48,7 +49,7 @@ func TestLift(t *testing.T) {
 }
 
 func TestCoerce(t *testing.T) {
-	p := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
+	p := promise.New(context.Background(), func(resolve func(any), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	pc := promise.Coerce[string](p)
@@ -57,7 +58,7 @@ func TestCoerce(t *testing.T) {
 }
 
 func TestCoerce_Fail(t *testing.T) {
-	p := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
+	p := promise.New(context.Background(), func(resolve func(any), _ func(error), _ func(func())) {
 		resolve(22)
 	})
 	pc := promise.Coerce[string](p)
@@ -69,7 +70,7 @@ func TestCoerce_Fail(t *testing.T) {
 }
 
 func TestCoerceType(t *testing.T) {
-	p := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
+	p := promise.New(context.Background(), func(resolve func(any), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	pc := promise.CoerceType(reflect.TypeFor[*promise.Promise[string]](), p).(*promise.Promise[string])
@@ -78,7 +79,7 @@ func TestCoerceType(t *testing.T) {
 }
 
 func TestCoerceType_Fail(t *testing.T) {
-	p := promise.New(nil, func(resolve func(any), _ func(error), _ func(func())) {
+	p := promise.New(context.Background(), func(resolve func(any), _ func(error), _ func(func())) {
 		resolve(22)
 	})
 	pc := promise.CoerceType(reflect.TypeFor[*promise.Promise[string]](), p).(*promise.Promise[string])
@@ -89,7 +90,7 @@ func TestCoerceType_Fail(t *testing.T) {
 }
 
 func TestUnwrap_Resolve(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
+	p1 := promise.New(context.Background(), func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	p2 := promise.Unwrap(promise.Then(p1,
@@ -102,7 +103,7 @@ func TestUnwrap_Resolve(t *testing.T) {
 }
 
 func TestUnwrap_Reject(t *testing.T) {
-	p1 := promise.New(nil, func(resolve func(string), _ func(error), _ func(func())) {
+	p1 := promise.New(context.Background(), func(resolve func(string), _ func(error), _ func(func())) {
 		resolve("Hello")
 	})
 	p2 := promise.Unwrap(promise.Then(p1,

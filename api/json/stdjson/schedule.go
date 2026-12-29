@@ -15,11 +15,13 @@ type (
 func (s ScheduledResult) Original(composer miruken.Handler) (any, error) {
 	responses := make([]either.Monad[error, any], len(s))
 	for i, resp := range s {
-		if orig, err := resp.Original(composer); err != nil {
+		orig, err := resp.Original(composer)
+		if err != nil {
 			return nil, err
-		} else {
-			responses[i] = orig
 		}
+
+		responses[i] = orig
+
 	}
 	return &api.ScheduledResult{Responses: responses}, nil
 }

@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -121,7 +122,7 @@ func (s SendMail) Apply(
 }
 
 func (p PostMsg) Apply() (promise.Reflect, error) {
-	return promise.New(nil, func(
+	return promise.New(context.Background(), func(
 		resolve func(struct{}), _ func(error), _ func(func())) {
 		println(string(p.Data))
 		resolve(struct{}{})

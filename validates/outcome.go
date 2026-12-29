@@ -77,11 +77,13 @@ func (o *Outcome) Path(
 func (o *Outcome) RequirePath(
 	path string,
 ) *Outcome {
-	if parent, key := o.parsePath(path, true); parent == o {
+	parent, key := o.parsePath(path, true)
+	if parent == o {
 		return o.childPath(key, true)
-	} else {
-		return parent.RequirePath(key)
 	}
+
+	return parent.RequirePath(key)
+
 }
 
 func (o *Outcome) Error() string {

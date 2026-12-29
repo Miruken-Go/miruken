@@ -1,6 +1,7 @@
 package test
 
 import (
+	gocontext "context"
 	"errors"
 	"fmt"
 	"reflect"
@@ -199,7 +200,7 @@ func (p *SimpleAsyncProvider) ProvideFoo(
 	*provides.It,
 ) *promise.Promise[*Foo] {
 	p.foo.Inc()
-	return promise.Then(promise.Delay[any](nil, 5*time.Millisecond),
+	return promise.Then(promise.Delay[any](gocontext.Background(), 5*time.Millisecond),
 		func(any) *Foo { return &p.foo })
 }
 
@@ -215,7 +216,7 @@ func (p *ComplexAsyncProvider) Constructor(
 	},
 ) *promise.Promise[any] {
 	return promise.Then(
-		promise.Delay[any](nil, 2*time.Millisecond),
+		promise.Delay[any](gocontext.Background(), 2*time.Millisecond),
 		func(any) any {
 			p.bar.Inc()
 			return nil
@@ -250,7 +251,7 @@ func (p *AsyncArgProvider) Constructor(
 ) *promise.Promise[any] {
 	p.cp = cp
 	p.foo = foo
-	return promise.Delay[any](nil, 1*time.Millisecond)
+	return promise.Delay[any](gocontext.Background(), 1*time.Millisecond)
 }
 
 func (p *AsyncArgProvider) Init() {
@@ -259,14 +260,14 @@ func (p *AsyncArgProvider) Init() {
 
 func (p *AsyncArgProvider) InitAsync() *promise.Promise[any] {
 	p.foo.Inc()
-	return promise.Delay[any](nil, 1*time.Millisecond)
+	return promise.Delay[any](gocontext.Background(), 1*time.Millisecond)
 }
 
 func (p *AsyncArgProvider) ExplicitInit(
 	_ provides.Init,
 ) *promise.Promise[any] {
 	p.foo.Inc()
-	return promise.Delay[any](nil, 1*time.Millisecond)
+	return promise.Delay[any](gocontext.Background(), 1*time.Millisecond)
 }
 
 func (p *AsyncArgProvider) ProvideBar(

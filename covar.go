@@ -134,14 +134,16 @@ func (p *CovariantPolicy) NewMethodBinding(
 	spec *bindingSpec,
 	key any,
 ) (Binding, error) {
-	if args, k, err := validateCovariantFunc(method.Type, spec, key, 1); err != nil {
+	args, k, err := validateCovariantFunc(method.Type, spec, key, 1)
+	if err != nil {
 		return nil, &MethodBindingError{method, err}
-	} else {
-		return &MethodBinding{
-			newFuncCall(method.Func, args),
-			spec.bindingBase(), k, *method, spec.lt,
-		}, nil
 	}
+
+	return &MethodBinding{
+		newFuncCall(method.Func, args),
+		spec.bindingBase(), k, *method, spec.lt,
+	}, nil
+
 }
 
 func (p *CovariantPolicy) NewFuncBinding(
@@ -149,14 +151,16 @@ func (p *CovariantPolicy) NewFuncBinding(
 	spec *bindingSpec,
 	key any,
 ) (Binding, error) {
-	if args, k, err := validateCovariantFunc(fun.Type(), spec, key, 0); err != nil {
+	args, k, err := validateCovariantFunc(fun.Type(), spec, key, 0)
+	if err != nil {
 		return nil, &FuncBindingError{fun, err}
-	} else {
-		return &FuncBinding{
-			newFuncCall(fun, args),
-			spec.bindingBase(), k, spec.lt,
-		}, nil
 	}
+
+	return &FuncBinding{
+		newFuncCall(fun, args),
+		spec.bindingBase(), k, spec.lt,
+	}, nil
+
 }
 
 func validateCovariantFunc(

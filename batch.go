@@ -132,17 +132,19 @@ func (b *batchHandler) Complete(
 	}
 	batch := b.batch
 	b.batch = nil
-	if results := batch.Complete(b); len(promises) == 0 {
+	results := batch.Complete(b)
+	if len(promises) == 0 {
 		return results
-	} else {
-		return promise.Then(results, func(res []any) []any {
-			if _, err := promise.All(stdcontext.Background(), promises...).
-				Await(); err != nil {
-				panic(err)
-			}
-			return res
-		})
 	}
+
+	return promise.Then(results, func(res []any) []any {
+		if _, err := promise.All(stdcontext.Background(), promises...).
+			Await(); err != nil {
+			panic(err)
+		}
+		return res
+	})
+
 }
 
 func (b *noBatchHandler) Handle(

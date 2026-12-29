@@ -1,6 +1,7 @@
 package login
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -63,7 +64,7 @@ func (c *Context) Login(
 		return promise.Reject[security.Subject](Error{err})
 	}
 
-	return promise.New(nil, func(resolve func(security.Subject), reject func(error), _ func(func())) {
+	return promise.New(context.Background(), func(resolve func(security.Subject), reject func(error), _ func(func())) {
 		subject := security.NewSubject()
 		for i, mod := range c.modules {
 			err := mod.Login(subject, handler)
@@ -90,7 +91,7 @@ func (c *Context) Logout(
 		return promise.Reject[security.Subject](
 			Error{errors.New("login must succeed first")})
 	}
-	return promise.New(nil, func(resolve func(security.Subject), reject func(error), _ func(func())) {
+	return promise.New(context.Background(), func(resolve func(security.Subject), reject func(error), _ func(func())) {
 		for _, mod := range c.modules {
 			err := mod.Logout(subject, handler)
 			if err != nil {

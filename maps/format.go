@@ -211,11 +211,13 @@ func (f *Format) parse(format string) error {
 	}
 	if startsWith {
 		if endsWith {
-			if regex, err := regexp.Compile(format); err != nil {
+			regex, err := regexp.Compile(format)
+			if err != nil {
 				return fmt.Errorf("invalid format pattern: %w", err)
-			} else {
-				f.pattern = regex
 			}
+
+			f.pattern = regex
+
 			f.rule = FormatRulePattern
 		} else {
 			f.rule = FormatRuleStartsWith

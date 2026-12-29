@@ -1,6 +1,7 @@
 package maps
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 
@@ -218,7 +219,7 @@ func All[T any](
 	case 1:
 		return nil, promises[0].Return(target), nil
 	default:
-		return nil, promise.All(nil, promises...).Return(target), nil
+		return nil, promise.All(context.Background(), promises...).Return(target), nil
 	}
 }
 

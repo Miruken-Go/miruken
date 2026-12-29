@@ -152,22 +152,26 @@ func StashGetOrPutKey(
 	key any,
 	val any,
 ) (any, error) {
-	if v, ok := StashGetKey(handler, key); !ok {
+	v, ok := StashGetKey(handler, key)
+	if !ok {
 		return val, StashPutKey(handler, key, val)
-	} else {
-		return v, nil
 	}
+
+	return v, nil
+
 }
 
 func StashGetOrPut[T any](
 	handler miruken.Handler,
 	val T,
 ) (T, error) {
-	if v, ok := StashGet[T](handler); !ok {
+	v, ok := StashGet[T](handler)
+	if !ok {
 		return val, StashPut(handler, val)
-	} else {
-		return v, nil
 	}
+
+	return v, nil
+
 }
 
 func StashGetOrPutKeyFunc(
@@ -178,20 +182,24 @@ func StashGetOrPutKeyFunc(
 	if fun == nil {
 		panic("fun cannot be nil")
 	}
-	if v, ok := StashGetKey(handler, key); !ok {
-		if val, pv := fun(); pv != nil {
+	v, ok := StashGetKey(handler, key)
+	if !ok {
+		val, pv := fun()
+		if pv != nil {
 			return nil, promise.Then(pv, func(res any) any {
 				if err := StashPutKey(handler, key, res); err != nil {
 					panic(err)
 				}
 				return res
 			}), nil
-		} else {
-			return val, nil, StashPutKey(handler, key, val)
 		}
-	} else {
-		return v, nil, nil
+
+		return val, nil, StashPutKey(handler, key, val)
+
 	}
+
+	return v, nil, nil
+
 }
 
 func StashGetOrPutFunc[T any](
@@ -201,20 +209,24 @@ func StashGetOrPutFunc[T any](
 	if fun == nil {
 		panic("fun cannot be nil")
 	}
-	if v, ok := StashGet[T](handler); !ok {
-		if val, pv := fun(); pv != nil {
+	v, ok := StashGet[T](handler)
+	if !ok {
+		val, pv := fun()
+		if pv != nil {
 			return val, promise.Then(pv, func(res T) T {
 				if err := StashPut(handler, res); err != nil {
 					panic(err)
 				}
 				return res
 			}), nil
-		} else {
-			return val, nil, StashPut(handler, val)
 		}
-	} else {
-		return v, nil, nil
+
+		return val, nil, StashPut(handler, val)
+
 	}
+
+	return v, nil, nil
+
 }
 
 func StashDropKey(

@@ -184,12 +184,14 @@ func makeMiddlewareBinding(
 			}
 		}
 	}
-	if caller, err := miruken.MakeCaller(fun); err != nil {
+	caller, err := miruken.MakeCaller(fun)
+	if err != nil {
 		return nil, err
-	} else {
-		binding.caller = caller
-		return &binding, nil
 	}
+
+	binding.caller = caller
+	return &binding, nil
+
 }
 
 func (a *funMiddleware) ServeHTTP(

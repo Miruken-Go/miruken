@@ -119,11 +119,13 @@ func (n Next) Handle(
 	} else if !result.handled {
 		return nil, nil, &NotHandledError{callback}
 	}
-	if r, pr := cb.Result(greedy); pr != nil {
+	r, pr := cb.Result(greedy)
+	if pr != nil {
 		return nil, promise.Slice(pr), nil
-	} else {
-		return []any{r}, nil, nil
 	}
+
+	return []any{r}, nil, nil
+
 }
 
 func (n Next) Abort() ([]any, *promise.Promise[[]any], error) {
@@ -142,11 +144,13 @@ func (l FilterAdapter) Next(
 	ctx HandleContext,
 	provider FilterProvider,
 ) ([]any, *promise.Promise[[]any], error) {
-	if group, err := getFilterBinding(self); err == nil {
+	group, err := getFilterBinding(self)
+	if err == nil {
 		return group.invoke(self, ctx, next, provider)
-	} else {
-		return nil, nil, err
 	}
+
+	return nil, nil, err
+
 }
 
 type (

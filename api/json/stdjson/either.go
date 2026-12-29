@@ -20,23 +20,25 @@ type Either[L, R any] struct {
 func (s Either[L, R]) Original(
 	composer miruken.Handler,
 ) (any, error) {
-	if v, _, _, err := maps.Out[any](composer, s.Value, api.FromJSON); err != nil {
+	v, _, _, err := maps.Out[any](composer, s.Value, api.FromJSON)
+	if err != nil {
 		return nil, err
-	} else {
-		if sur, ok := v.(api.Surrogate); ok {
-			if v, err = sur.Original(composer); err != nil {
-				return nil, err
-			}
-		}
-		if s.Left {
-			if l, ok := v.(L); ok {
-				return either.Left(l), nil
-			}
-			return nil, fmt.Errorf("expected left of %s", reflect.TypeFor[L]())
-		}
-		if r, ok := v.(R); ok {
-			return either.Right(r), nil
-		}
-		return nil, fmt.Errorf("expected right of %s", reflect.TypeFor[R]())
 	}
+
+	if sur, ok := v.(api.Surrogate); ok {
+		if v, err = sur.Original(composer); err != nil {
+			return nil, err
+		}
+	}
+	if s.Left {
+		if l, ok := v.(L); ok {
+			return either.Left(l), nil
+		}
+		return nil, fmt.Errorf("expected left of %s", reflect.TypeFor[L]())
+	}
+	if r, ok := v.(R); ok {
+		return either.Right(r), nil
+	}
+	return nil, fmt.Errorf("expected right of %s", reflect.TypeFor[R]())
+
 }

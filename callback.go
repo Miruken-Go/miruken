@@ -1,6 +1,7 @@
 package miruken
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"sync"
@@ -139,7 +140,7 @@ func (c *CallbackBase) Result(
 					return c.ensureResult(many, true)
 				})
 			default:
-				return nil, promise.All(nil, promises...).
+				return nil, promise.All(context.Background(), promises...).
 					Then(func(any) any {
 						return c.ensureResult(many, true)
 					})
@@ -462,11 +463,13 @@ func unwrapResult(result any) any {
 		return nil
 	}
 	if pr, ok := result.(promise.Reflect); ok && !internal.IsNil(pr) {
-		if r, err := pr.AwaitAny(); err != nil {
+		r, err := pr.AwaitAny()
+		if err != nil {
 			panic(err)
-		} else {
-			result = r
 		}
+
+		result = r
+
 	}
 	return result
 }

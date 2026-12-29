@@ -2,6 +2,7 @@ package http
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -72,7 +73,7 @@ func (r *Router) Route(
 	}, options Options,
 	ctx miruken.HandleContext,
 ) *promise.Promise[any] {
-	return promise.New(nil, func(resolve func(any), reject func(error), _ func(func())) {
+	return promise.New(context.Background(), func(resolve func(any), reject func(error), _ func(func())) {
 		uri, err := r.resourceURI(routed, &options, &ctx)
 		if err != nil {
 			reject(fmt.Errorf("http router: %w", err))

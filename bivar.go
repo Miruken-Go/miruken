@@ -86,14 +86,16 @@ func (p *BivariantPolicy) NewMethodBinding(
 	spec *bindingSpec,
 	key any,
 ) (Binding, error) {
-	if args, k, err := validateBivariantFunc(method.Type, spec, key, 1); err != nil {
+	args, k, err := validateBivariantFunc(method.Type, spec, key, 1)
+	if err != nil {
 		return nil, &MethodBindingError{method, err}
-	} else {
-		return &MethodBinding{
-			newFuncCall(method.Func, args),
-			spec.bindingBase(), k, *method, spec.lt,
-		}, nil
 	}
+
+	return &MethodBinding{
+		newFuncCall(method.Func, args),
+		spec.bindingBase(), k, *method, spec.lt,
+	}, nil
+
 }
 
 func (p *BivariantPolicy) NewFuncBinding(
@@ -101,14 +103,16 @@ func (p *BivariantPolicy) NewFuncBinding(
 	spec *bindingSpec,
 	key any,
 ) (Binding, error) {
-	if args, k, err := validateBivariantFunc(fun.Type(), spec, key, 0); err != nil {
+	args, k, err := validateBivariantFunc(fun.Type(), spec, key, 0)
+	if err != nil {
 		return nil, &FuncBindingError{fun, err}
-	} else {
-		return &FuncBinding{
-			newFuncCall(fun, args),
-			spec.bindingBase(), k, spec.lt,
-		}, nil
 	}
+
+	return &FuncBinding{
+		newFuncCall(fun, args),
+		spec.bindingBase(), k, spec.lt,
+	}, nil
+
 }
 
 func validateBivariantFunc(

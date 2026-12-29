@@ -104,11 +104,13 @@ func (l *LoginModule) Init(opts map[string]any) error {
 						}
 					case "keys":
 						keys := map[string]any{"keys": jv}
-						if js, err := json.Marshal(keys); err != nil {
+						js, err := json.Marshal(keys)
+						if err != nil {
 							return err
-						} else {
-							l.jwksJSON = js
 						}
+
+						l.jwksJSON = js
+
 					}
 				}
 			}

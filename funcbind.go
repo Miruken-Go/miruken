@@ -1,6 +1,7 @@
 package miruken
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 
@@ -136,7 +137,7 @@ func (f *funcCall) resolveArgs(
 	case 1:
 		return nil, promises[0].Return(resolved), nil
 	default:
-		return nil, promise.All(nil, promises...).Return(resolved), nil
+		return nil, promise.All(context.Background(), promises...).Return(resolved), nil
 	}
 }
 
@@ -213,11 +214,13 @@ func mergeOutput(
 				panic(e)
 			} else if pf, ok := oo[0].(promise.Reflect); ok && !internal.IsNil(pf) {
 				// if first output is a promise. await and replace
-				if first, err := pf.AwaitAny(); err != nil {
+				first, err := pf.AwaitAny()
+				if err != nil {
 					panic(err)
-				} else {
-					oo[0] = first
 				}
+
+				oo[0] = first
+
 			}
 		}
 		return oo

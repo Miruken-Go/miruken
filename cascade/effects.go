@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"context"
+
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/api"
 	"github.com/miruken-go/miruken/v2/internal"
@@ -64,7 +66,7 @@ func (m *Messages) Apply(
 	case 1:
 		return promises[0], nil
 	default:
-		return promise.All(nil, promises...), nil
+		return promise.All(context.Background(), promises...), nil
 	}
 }
 

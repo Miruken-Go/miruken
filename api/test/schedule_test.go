@@ -35,15 +35,17 @@ type (
 func (s *StockQuoteHandler) Quote(
 	_ *handles.It, quote GetStockQuote,
 ) *promise.Promise[StockQuote] {
-	if symbol := quote.Symbol; symbol == "EX" {
+	symbol := quote.Symbol
+	if symbol == "EX" {
 		return promise.Reject[StockQuote](
 			errors.New("stock exchange is down"))
-	} else {
-		return promise.Resolve(StockQuote{
-			symbol,
-			(rand.Float64() * 10) + 1,
-		})
 	}
+
+	return promise.Resolve(StockQuote{
+		symbol,
+		(rand.Float64() * 10) + 1,
+	})
+
 }
 
 func (s *StockQuoteHandler) Sell(

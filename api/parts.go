@@ -191,12 +191,14 @@ func (b *ReadPartsBuilder) Build() PartContainer {
 func (b *WritePartsBuilder) MediaType(
 	mediaType string,
 ) *WritePartsBuilder {
-	if _, params, err := mime.ParseMediaType(mediaType); err != nil {
+	_, params, err := mime.ParseMediaType(mediaType)
+	if err != nil {
 		panic(fmt.Errorf("invalid media type %q: %w", mediaType, err))
-	} else {
-		b.container.mediaType = mediaType
-		b.container.boundary = params["boundary"]
 	}
+
+	b.container.mediaType = mediaType
+	b.container.boundary = params["boundary"]
+
 	return b
 }
 

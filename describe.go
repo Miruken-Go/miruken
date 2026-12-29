@@ -1,6 +1,7 @@
 package miruken
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"iter"
@@ -459,7 +460,7 @@ func processEffects(
 		}
 		return x.Erase(), nil
 	default:
-		x := promise.All(nil, ps...)
+		x := promise.All(context.Background(), ps...)
 		if await {
 			_, err := x.Await()
 			return nil, err

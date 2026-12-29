@@ -142,11 +142,13 @@ func makeHandlerBinding(
 			continue
 		}
 	}
-	if caller, err := miruken.MakeCaller(fun); err != nil {
+	caller, err := miruken.MakeCaller(fun)
+	if err != nil {
 		return nil, err
-	} else {
-		return handlerBinding(caller), nil
 	}
+
+	return handlerBinding(caller), nil
+
 }
 
 type (

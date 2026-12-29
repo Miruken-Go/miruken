@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"sync"
 
 	"github.com/miruken-go/miruken/v2"
@@ -56,7 +57,7 @@ func (s *Scheduler) Concurrent(
 	_ *handles.It, concurrent ConcurrentBatch,
 	composer miruken.Handler,
 ) *promise.Promise[ScheduledResult] {
-	return promise.New(nil, func(resolve func(ScheduledResult), _ func(error), _ func(func())) {
+	return promise.New(context.Background(), func(resolve func(ScheduledResult), _ func(error), _ func(func())) {
 		requests := concurrent.Requests
 		responses := make([]either.Monad[error, any], len(requests))
 
@@ -80,7 +81,7 @@ func (s *Scheduler) Sequential(
 	_ *handles.It, sequential SequentialBatch,
 	composer miruken.Handler,
 ) *promise.Promise[ScheduledResult] {
-	return promise.New(nil, func(resolve func(ScheduledResult), _ func(error), _ func(func())) {
+	return promise.New(context.Background(), func(resolve func(ScheduledResult), _ func(error), _ func(func())) {
 		requests := sequential.Requests
 		var responses []either.Monad[error, any]
 

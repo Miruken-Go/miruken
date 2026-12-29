@@ -1,6 +1,7 @@
 package miruken
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"reflect"
@@ -104,7 +105,7 @@ func (c *CascadeEffect) Apply(
 	case 1:
 		return promises[0], nil
 	default:
-		return promise.All(nil, promises...), nil
+		return promise.All(context.Background(), promises...), nil
 	}
 }
 
@@ -237,50 +238,52 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 		if method.Name != "Apply" {
 			continue
 		}
-		if lateApplyType := method.Type; lateApplyType.NumIn() < 1 || lateApplyType.NumOut() > 2 {
+		lateApplyType := method.Type
+		if lateApplyType.NumIn() < 1 || lateApplyType.NumOut() > 2 {
 			break
-		} else {
-			// Output can be promise, error or both with error last
-			refIdx, errIdx := -1, -1
-			numOut := lateApplyType.NumOut()
-			for i := range numOut {
-				out := lateApplyType.Out(i)
-				if out.AssignableTo(promiseReflectType) {
-					if i != 0 {
-						continue
-					}
-					refIdx = i
-				} else if out.AssignableTo(internal.ErrorType) {
-					if i != numOut-1 {
-						continue
-					}
-					errIdx = i
-				} else {
+		}
+
+		// Output can be promise, error or both with error last
+		refIdx, errIdx := -1, -1
+		numOut := lateApplyType.NumOut()
+		for i := range numOut {
+			out := lateApplyType.Out(i)
+			if out.AssignableTo(promiseReflectType) {
+				if i != 0 {
 					continue
 				}
-			}
-			skip := 1 // skip receiver
-			numArgs := lateApplyType.NumIn()
-			binding := effectBinding{refIdx: refIdx, errIdx: errIdx}
-			for i := 1; i < 2 && i < numArgs; i++ {
-				if lateApplyType.In(i) == handleCtxType {
-					if binding.ctxIdx > 0 {
-						return nil, &MethodBindingError{&method,
-							fmt.Errorf("effect: %v duplicate HandleContext arg at index %v and %v",
-								typ, binding.ctxIdx, i)}
-					}
-					binding.ctxIdx = i
-					skip++
+				refIdx = i
+			} else if out.AssignableTo(internal.ErrorType) {
+				if i != numOut-1 {
+					continue
 				}
+				errIdx = i
+			} else {
+				continue
 			}
-			args := make([]arg, numArgs-skip)
-			if err := buildDependencies(lateApplyType, skip, numArgs, args, 0); err != nil {
-				err = fmt.Errorf("effect: %v %q: %w", typ, method.Name, err)
-				return nil, &MethodBindingError{&method, err}
-			}
-			binding.funcCall = newFuncCall(method.Func, args)
-			return &binding, nil
 		}
+		skip := 1 // skip receiver
+		numArgs := lateApplyType.NumIn()
+		binding := effectBinding{refIdx: refIdx, errIdx: errIdx}
+		for i := 1; i < 2 && i < numArgs; i++ {
+			if lateApplyType.In(i) == handleCtxType {
+				if binding.ctxIdx > 0 {
+					return nil, &MethodBindingError{&method,
+						fmt.Errorf("effect: %v duplicate HandleContext arg at index %v and %v",
+							typ, binding.ctxIdx, i)}
+				}
+				binding.ctxIdx = i
+				skip++
+			}
+		}
+		args := make([]arg, numArgs-skip)
+		if err := buildDependencies(lateApplyType, skip, numArgs, args, 0); err != nil {
+			err = fmt.Errorf("effect: %v %q: %w", typ, method.Name, err)
+			return nil, &MethodBindingError{&method, err}
+		}
+		binding.funcCall = newFuncCall(method.Func, args)
+		return &binding, nil
+
 	}
 	return nil, nil
 }

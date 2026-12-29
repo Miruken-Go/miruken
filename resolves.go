@@ -26,13 +26,15 @@ func (r *Resolves) acceptResult(
 	result any,
 	composer Handler,
 ) HandleResult {
-	if greedy := r.greedy; !greedy && r.succeeded {
+	greedy := r.greedy
+	if !greedy && r.succeeded {
 		return Handled
-	} else {
-		hr := DispatchCallback(result, r.Trigger(), greedy, composer)
-		r.succeeded = r.succeeded || hr.handled
-		return hr
 	}
+
+	hr := DispatchCallback(result, r.Trigger(), greedy, composer)
+	r.succeeded = r.succeeded || hr.handled
+	return hr
+
 }
 
 // ResolvesBuilder

@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -105,21 +106,23 @@ func (e *EmailBatcher) CompleteBatch(
 	if messages == nil {
 		messages = []string{}
 	}
-	if r, pr, err := api.Send[any](composer, SendEmail(messages)); err != nil {
+	r, pr, err := api.Send[any](composer, SendEmail(messages))
+	if err != nil {
 		return nil, nil, err
-	} else {
-		if promises := e.promises; len(promises) > 0 {
-			return nil, promise.Then(promise.All(nil, promises...), func([]any) any {
-				if pr != nil {
-					if r, err = pr.Await(); err != nil {
-						panic(err)
-					}
-				}
-				return r
-			}), nil
-		}
-		return r, pr, nil
 	}
+
+	if promises := e.promises; len(promises) > 0 {
+		return nil, promise.Then(promise.All(context.Background(), promises...), func([]any) any {
+			if pr != nil {
+				if r, err = pr.Await(); err != nil {
+					panic(err)
+				}
+			}
+			return r
+		}), nil
+	}
+	return r, pr, nil
+
 }
 
 type BatchTestSuite struct {

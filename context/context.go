@@ -654,9 +654,11 @@ func (f ChangedObserverFunc) ContextChanged(
 }
 
 var PublishFromRoot miruken.BuilderFunc = func(handler miruken.Handler) miruken.Handler {
-	if context, _, ok, err := provides.Type[*Context](handler); !ok || err != nil {
+	context, _, ok, err := provides.Type[*Context](handler)
+	if !ok || err != nil {
 		panic("root context could not be found")
-	} else {
-		return miruken.Publish.BuildUp(context.Root())
 	}
+
+	return miruken.Publish.BuildUp(context.Root())
+
 }

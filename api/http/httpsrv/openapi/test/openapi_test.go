@@ -84,13 +84,15 @@ func (p *PlayerHandler) CreatePlayer(
 func (p *PlayerHandler) UpdatePlayer(
 	_ *handles.It, update UpdatePlayer,
 ) *promise.Promise[PlayerResult] {
-	if player, ok := p.store[update.ID]; !ok {
+	player, ok := p.store[update.ID]
+	if !ok {
 		nf := fmt.Errorf("player with id %v not found", update.ID)
 		return promise.Reject[PlayerResult](nf)
-	} else {
-		player.Version++
-		return promise.Resolve(PlayerResult{player.ID, player.Version})
 	}
+
+	player.Version++
+	return promise.Resolve(PlayerResult{player.ID, player.Version})
+
 }
 
 type OpenAPITestSuite struct {
