@@ -3,8 +3,10 @@
 package main
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -49,6 +51,38 @@ func TestGoMod(t *testing.T) {
 		"replace github.com/o/r/v2 => ../\n"
 	if got := goMod([]byte(src), names, 2); string(got) != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Go forbids this once paths carry a major version, so it would only surface
+// when moving to 2.0.0.
+func TestNestedModulesKeepOutOfRootInternal(t *testing.T) {
+	const internal = `"github.com/miruken-go/miruken/internal`
+	nested := map[string]bool{}
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.Name() == "go.mod" && filepath.Dir(path) != ".." &&
+			!strings.Contains(filepath.ToSlash(path), "testdata/") {
+			nested[filepath.Dir(path)] = true
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for dir := range nested {
+		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || !strings.HasSuffix(path, ".go") {
+				return err
+			}
+			src, err := os.ReadFile(path)
+			if err == nil && strings.Contains(string(src), internal) {
+				t.Errorf("%s imports the root module's internal package", path)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
