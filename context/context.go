@@ -36,14 +36,14 @@ type (
 		parent    *Context
 		state     State
 		children  slices2.Safe[miruken.Traversing]
-		observers atomic.Pointer[map[contextObserverType][]Observer]
+		observers atomic.Pointer[map[contextObserverType][]*observation]
 		lock      sync.Mutex
 	}
 
 	// ContextualBase is a base implementation for Contextual.
 	ContextualBase struct {
 		ctx       *Context
-		observers map[contextualObserverType][]Observer
+		observers map[contextualObserverType][]*observation
 		lock      sync.RWMutex
 		scoped    bool // observed by a Scoped lifestyle
 	}
@@ -93,16 +93,16 @@ func (c *Context) NewChild() *Context {
 		parent: c,
 		state:  StateActive,
 	}
-	child.observers.Store(&map[contextObserverType][]Observer{
+	child.observers.Store(&map[contextObserverType][]*observation{
 		contextEndingObserver: {
-			EndingObserverFunc(func(ctx *Context, reason any) {
+			{EndingObserverFunc(func(ctx *Context, reason any) {
 				c.notify(contextChildEndingObserver, ctx, reason)
-			})},
+			})}},
 		contextEndedObserver: {
-			EndedObserverFunc(func(ctx *Context, reason any) {
+			{EndedObserverFunc(func(ctx *Context, reason any) {
 				c.removeChild(ctx)
 				c.notify(contextChildEndedObserver, ctx, reason)
-			})},
+			})}},
 	})
 	child.ResetHandlers(miruken.NewProvider(child))
 	c.children.Append(child)
@@ -182,6 +182,7 @@ func (c *Context) Observe(observer Observer) miruken.Disposable {
 			obs.ContextEnding(c, ReasonAlreadyEnded)
 		case StateActive:
 			obsType |= contextEndingObserver
+		default:
 		}
 	}
 	if obs, ok := observer.(EndedObserver); ok {
@@ -190,6 +191,7 @@ func (c *Context) Observe(observer Observer) miruken.Disposable {
 			obs.ContextEnded(c, ReasonAlreadyEnded)
 		case StateActive:
 			obsType |= contextEndedObserver
+		default:
 		}
 	}
 	if _, ok := observer.(ChildEndingObserver); ok {
@@ -198,9 +200,10 @@ func (c *Context) Observe(observer Observer) miruken.Disposable {
 	if _, ok := observer.(ChildEndedObserver); ok {
 		obsType |= contextChildEndedObserver
 	}
-	c.addObserver(obsType, observer)
+	registered := &observation{observer}
+	c.addObserver(obsType, registered)
 	return miruken.DisposableFunc(func() {
-		c.removeObserver(obsType, observer)
+		c.removeObserver(obsType, registered)
 	})
 }
 
@@ -250,7 +253,7 @@ func (c *Context) removeChild(childCtx *Context) {
 
 func (c *Context) addObserver(
 	obsType contextObserverType,
-	observer Observer,
+	registered *observation,
 ) {
 	if obsType == contextNoneObserver {
 		return
@@ -258,20 +261,20 @@ func (c *Context) addObserver(
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	observers := c.observers.Load()
-	var obs map[contextObserverType][]Observer
+	var obs map[contextObserverType][]*observation
 	if observers != nil {
-		obs = make(map[contextObserverType][]Observer, len(*observers))
+		obs = make(map[contextObserverType][]*observation, len(*observers))
 		for k, v := range *observers {
-			os := make([]Observer, len(v))
+			os := make([]*observation, len(v))
 			copy(os, v)
 			obs[k] = os
 		}
 	} else {
-		obs = map[contextObserverType][]Observer{}
+		obs = map[contextObserverType][]*observation{}
 	}
 	for ot := contextEndingObserver; ot < contextAllObserver; ot <<= 1 {
 		if obsType&ot == ot {
-			obs[ot] = append(obs[ot], observer)
+			obs[ot] = append(obs[ot], registered)
 		}
 	}
 	c.observers.Store(&obs)
@@ -279,7 +282,7 @@ func (c *Context) addObserver(
 
 func (c *Context) removeObserver(
 	obsType contextObserverType,
-	observer Observer,
+	registered *observation,
 ) {
 	if obsType == contextNoneObserver {
 		return
@@ -288,23 +291,13 @@ func (c *Context) removeObserver(
 	defer c.lock.Unlock()
 	observers := c.observers.Load()
 	if observers != nil {
-		obs := make(map[contextObserverType][]Observer, len(*observers))
+		obs := make(map[contextObserverType][]*observation, len(*observers))
 		for k, v := range *observers {
-			var os []Observer
-			if obsType&k == k {
-				for i, o := range v {
-					if o == observer {
-						os = make([]Observer, len(v)-1)
-						copy(os, v[:i])
-						copy(os[i:], v[i+1:])
-						obs[k] = os
-						break
-					}
-				}
+			if i := slices.Index(v, registered); obsType&k == k && i >= 0 {
+				obs[k] = slices.Concat(v[:i], v[i+1:])
+			} else {
+				obs[k] = v
 			}
-			os = make([]Observer, len(v))
-			copy(os, v)
-			obs[k] = os
 		}
 		c.observers.Store(&obs)
 	}
@@ -320,19 +313,19 @@ func (c *Context) notify(
 			switch obsType {
 			case contextEndingObserver:
 				for _, obs := range obs {
-					obs.(EndingObserver).ContextEnding(ctx, reason)
+					obs.observer.(EndingObserver).ContextEnding(ctx, reason)
 				}
 			case contextEndedObserver:
 				for _, obs := range obs {
-					obs.(EndedObserver).ContextEnded(ctx, reason)
+					obs.observer.(EndedObserver).ContextEnded(ctx, reason)
 				}
 			case contextChildEndingObserver:
 				for _, obs := range obs {
-					obs.(ChildEndingObserver).ChildContextEnding(ctx, reason)
+					obs.observer.(ChildEndingObserver).ChildContextEnding(ctx, reason)
 				}
 			case contextChildEndedObserver:
 				for _, obs := range obs {
-					obs.(ChildEndedObserver).ChildContextEnded(ctx, reason)
+					obs.observer.(ChildEndedObserver).ChildContextEnded(ctx, reason)
 				}
 			default:
 			}
@@ -434,31 +427,32 @@ func (c *ContextualBase) Observe(
 	if _, ok := observer.(ChangedObserver); ok {
 		obsType |= contextualChangedObserver
 	}
-	c.addObserver(obsType, observer)
+	registered := &observation{observer}
+	c.addObserver(obsType, registered)
 	return miruken.DisposableFunc(func() {
-		c.removeObserver(obsType, observer)
+		c.removeObserver(obsType, registered)
 	})
 }
 
 func (c *ContextualBase) addObserver(
 	obsType contextualObserverType,
-	observer Observer,
+	registered *observation,
 ) {
 	if obsType == contextualNoneObserver {
 		return
 	}
 	c.lock.Lock()
 	defer c.lock.Unlock()
-	if o, ok := observer.(*instanceObserver); ok {
+	if o, ok := registered.observer.(*instanceObserver); ok {
 		o.deferred = true
 		c.scoped = true
 	}
 	if c.observers == nil {
-		c.observers = make(map[contextualObserverType][]Observer)
+		c.observers = make(map[contextualObserverType][]*observation)
 	}
 	for typ := contextualChangingObserver; typ < contextualAllObserver; typ <<= 1 {
 		if obsType&typ == typ {
-			c.observers[typ] = append(c.observers[typ], observer)
+			c.observers[typ] = append(c.observers[typ], registered)
 		}
 	}
 }
@@ -467,7 +461,7 @@ func (c *ContextualBase) addObserver(
 // The lock must be held.
 func (c *ContextualBase) takeDetached(detached *[]*instanceObserver) {
 	for _, obs := range c.observers[contextualChangingObserver] {
-		if o, ok := obs.(*instanceObserver); ok && o.pending {
+		if o, ok := obs.observer.(*instanceObserver); ok && o.pending {
 			o.pending = false
 			*detached = append(*detached, o)
 		}
@@ -485,7 +479,7 @@ func releaseDetached(
 
 func (c *ContextualBase) removeObserver(
 	obsType contextualObserverType,
-	observer Observer,
+	registered *observation,
 ) {
 	if obsType == contextualNoneObserver {
 		return
@@ -498,7 +492,7 @@ func (c *ContextualBase) removeObserver(
 		}
 		if observers, ok := c.observers[typ]; ok && len(observers) > 0 {
 			for i, obs := range observers {
-				if obs == observer {
+				if obs == registered {
 					copy(observers[i:], observers[i+1:])
 					observers[len(observers)-1] = nil
 					c.observers[typ] = observers[:len(observers)-1]
@@ -519,11 +513,11 @@ func (c *ContextualBase) notify(
 		switch obsType {
 		case contextualChangingObserver:
 			for _, obs := range observers {
-				obs.(ChangingObserver).ContextChanging(contextual, oldCtx, newCtx)
+				obs.observer.(ChangingObserver).ContextChanging(contextual, oldCtx, newCtx)
 			}
 		case contextualChangedObserver:
 			for _, obs := range observers {
-				obs.(ChangedObserver).ContextChanged(contextual, oldCtx, *newCtx)
+				obs.observer.(ChangedObserver).ContextChanged(contextual, oldCtx, *newCtx)
 			}
 		default:
 		}
@@ -535,6 +529,10 @@ func (c *ContextualBase) notify(
 type (
 	// Observer is a generic Context observer.
 	Observer = any
+
+	// observation is one registration of an Observer.  Removal compares
+	// registrations, since observers such as funcs cannot be compared.
+	observation struct{ observer Observer }
 
 	// EndingObserver reports Context is ending.
 	EndingObserver interface {
