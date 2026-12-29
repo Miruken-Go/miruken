@@ -125,7 +125,6 @@ func (n Next) Handle(
 	}
 
 	return []any{r}, nil, nil
-
 }
 
 func (n Next) Abort() ([]any, *promise.Promise[[]any], error) {
@@ -150,7 +149,6 @@ func (l FilterAdapter) Next(
 	}
 
 	return nil, nil, err
-
 }
 
 type (
@@ -489,11 +487,12 @@ func (n *filterBinding) invoke(
 		cb := ctx.Callback
 		if src := cb.Source(); src != nil {
 			srcTyp := reflect.TypeOf(src)
-			if srcTyp.AssignableTo(applyTo) {
+			switch {
+			case srcTyp.AssignableTo(applyTo):
 				initArgs = []any{filter, src, next}
-			} else if (srcTyp.Kind() == reflect.Pointer) && srcTyp.Elem().AssignableTo(applyTo) {
+			case (srcTyp.Kind() == reflect.Pointer) && srcTyp.Elem().AssignableTo(applyTo):
 				initArgs = []any{filter, reflect.ValueOf(src).Elem().Interface(), next}
-			} else {
+			default:
 				return next(nil, true)
 			}
 		} else if reflect.TypeOf(cb).AssignableTo(applyTo) {

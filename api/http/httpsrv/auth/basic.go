@@ -15,14 +15,14 @@ type Basic struct {
 
 func (b Basic) Accept(
 	r *http.Request,
-) (miruken.Handler, error, bool) {
+) (miruken.Handler, bool, error) {
 	if user, pass, ok := r.BasicAuth(); ok {
 		return miruken.AddHandlers(
 			callback.NameHandler{Name: user},
 			callback.PasswordHandler{Password: []byte(pass)},
-		), nil, true
+		), true, nil
 	}
-	return nil, nil, false
+	return nil, false, nil
 }
 
 func (b Basic) Challenge(

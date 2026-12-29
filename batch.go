@@ -144,7 +144,6 @@ func (b *batchHandler) Complete(
 		}
 		return res
 	})
-
 }
 
 func (b *noBatchHandler) Handle(

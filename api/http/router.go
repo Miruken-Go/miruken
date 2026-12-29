@@ -111,9 +111,7 @@ func (r *Router) Route(
 			reject(fmt.Errorf("http router: %w", err))
 			return
 		}
-		defer func(body io.ReadCloser) {
-			_ = body.Close()
-		}(res.Body)
+		defer func() { _ = res.Body.Close() }()
 
 		if code := res.StatusCode; code < 200 || code >= 300 {
 			var err error
@@ -183,7 +181,7 @@ func (r *Router) decodeError(
 			if err, ok := payload.(error); ok {
 				return err
 			}
-			return &api.MalformedErrorError{Culprit: payload}
+			return &api.MalformedPayloadError{Culprit: payload}
 		}
 	}
 	return nil
@@ -202,7 +200,8 @@ func (r *Router) resourceURI(
 	} else if path = options.ProcessPath; path == "" {
 		path = "process"
 	}
-	return url.JoinPath(routed.Route, path)
+	// The path is configured by the application, not taken from a request.
+	return url.JoinPath(routed.Route, path) //nolint:gosec // G125
 }
 
 // Client returns a Policy to use the supplied http.Client.

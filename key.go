@@ -30,21 +30,23 @@ func (k Key) Resolve(
 	if result, pr, err2 := p.Resolve(ctx, false); err2 != nil {
 		err = fmt.Errorf("key: unable to resolve dependency %q: %w", k, err2)
 	} else if pr == nil {
-		if result != nil {
+		switch {
+		case result != nil:
 			v = reflect.ValueOf(result)
-		} else if dep.Optional() {
+		case dep.Optional():
 			v = reflect.Zero(typ)
-		} else {
+		default:
 			err = fmt.Errorf("key: unable to resolve dependency %q", k)
 		}
 	} else {
 		pv = promise.Then(pr, func(res any) reflect.Value {
 			var val reflect.Value
-			if res != nil {
+			switch {
+			case res != nil:
 				val = reflect.ValueOf(res)
-			} else if dep.Optional() {
+			case dep.Optional():
 				val = reflect.Zero(typ)
-			} else {
+			default:
 				panic(fmt.Errorf("key: unable to resolve dependency %q", k))
 			}
 			return val

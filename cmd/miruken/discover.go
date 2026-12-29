@@ -443,11 +443,12 @@ func (d *discovery) callbackName(t types.Type) string {
 		return ""
 	}
 	var base types.Type
-	if types.Implements(t, d.callback) {
+	switch {
+	case types.Implements(t, d.callback):
 		base = derefType(t)
-	} else if types.Implements(types.NewPointer(t), d.callback) {
+	case types.Implements(types.NewPointer(t), d.callback):
 		base = t
-	} else {
+	default:
 		return ""
 	}
 	if n, ok := types.Unalias(base).(*types.Named); ok && n.Obj().Pkg() != nil {

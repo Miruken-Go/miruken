@@ -45,7 +45,6 @@ func (s *StockQuoteHandler) Quote(
 		symbol,
 		(rand.Float64() * 10) + 1,
 	})
-
 }
 
 func (s *StockQuoteHandler) Sell(

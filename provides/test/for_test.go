@@ -237,13 +237,14 @@ func (suite *ForTestSuite) TestFor() {
 		suite.NotNil(cluster)
 		work := cluster.Work()
 		suite.True(strings.HasPrefix(work, "Cluster: "))
-		if strings.HasSuffix(work, "ApiService") {
+		switch {
+		case strings.HasSuffix(work, "ApiService"):
 			suite.Equal("Cluster: default for ApiService", work)
-		} else if strings.Contains(work, "ApiService1") {
+		case strings.Contains(work, "ApiService1"):
 			suite.Equal("Cluster: Client1 for ApiService1", work)
-		} else if strings.Contains(work, "ApiService2") {
+		case strings.Contains(work, "ApiService2"):
 			suite.Equal("Cluster: Client2 for ApiService2", work)
-		} else if strings.Contains(work, "ApiService3") {
+		case strings.Contains(work, "ApiService3"):
 			suite.Equal("Cluster: Client3 for ApiService3", work)
 		}
 	})

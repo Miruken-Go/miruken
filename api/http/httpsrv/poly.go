@@ -114,13 +114,14 @@ func (a *PolyHandler) acceptRequest(
 		return
 	}
 	path := r.RequestURI
-	if path == "/process" || strings.HasPrefix(path, "/process/") {
+	switch {
+	case path == "/process" || strings.HasPrefix(path, "/process/"):
 		accepted = true
 		publish = false
-	} else if path == "/publish" || strings.HasPrefix(path, "/publish/") {
+	case path == "/publish" || strings.HasPrefix(path, "/publish/"):
 		accepted = true
 		publish = false
-	} else {
+	default:
 		http.Error(w, "404 not found", http.StatusNotFound)
 	}
 	return

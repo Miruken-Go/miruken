@@ -10,7 +10,7 @@ import (
 type (
 	effectGroup struct {
 		effects []miruken.Effect
-		ctx     context.Context
+		ctx     context.Context //nolint:containedctx // scoped to this value
 	}
 )
 

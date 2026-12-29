@@ -304,7 +304,7 @@ func (c *CallbackBase) ensureResult(many, expand bool) any {
 	c.mu.Lock()
 	if c.result == nil {
 		c.result = computed
-		if !(c.written || internal.IsNil(c.target)) {
+		if !c.written && !internal.IsNil(c.target) {
 			if many {
 				internal.CopySliceIndirect(results, c.target)
 			} else if computed != nil {
@@ -328,7 +328,7 @@ func (c *CallbackBase) includeResult(
 	}
 	if pr, ok := result.(promise.Reflect); ok && !internal.IsNil(pr) {
 		pp := pr.Then(func(res any) any {
-			if !(strict || internal.IsNil(res)) {
+			if !strict && !internal.IsNil(res) {
 				// Squash list into expando result
 				if isSliceOrArray(res) {
 					r, _ := c.processResults(true, res, composer)
@@ -469,7 +469,6 @@ func unwrapResult(result any) any {
 		}
 
 		result = r
-
 	}
 	return result
 }

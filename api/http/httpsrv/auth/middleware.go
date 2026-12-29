@@ -16,7 +16,7 @@ import (
 type (
 	// Scheme binds an http request to a login flow.
 	Scheme interface {
-		Accept(*http.Request) (miruken.Handler, error, bool)
+		Accept(*http.Request) (miruken.Handler, bool, error)
 		Challenge(http.ResponseWriter, *http.Request, error) int
 	}
 
@@ -89,7 +89,7 @@ func (a *Authentication) ServeHTTP(
 ) {
 	for _, flow := range a.options.flows {
 		scheme := flow.scheme
-		if ch, err, ok := scheme.Accept(r); ok {
+		if ch, ok, err := scheme.Accept(r); ok {
 			if err != nil {
 				sc := scheme.Challenge(w, r, err)
 				w.WriteHeader(sc)

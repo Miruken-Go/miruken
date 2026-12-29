@@ -21,7 +21,6 @@ func (s ScheduledResult) Original(composer miruken.Handler) (any, error) {
 		}
 
 		responses[i] = orig
-
 	}
 	return &api.ScheduledResult{Responses: responses}, nil
 }

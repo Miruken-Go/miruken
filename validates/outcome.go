@@ -9,7 +9,7 @@ import (
 
 type (
 	// Outcome captures structured validation errors.
-	Outcome struct {
+	Outcome struct { //nolint:errname // a domain concept that is also an error
 		errors map[string][]error
 	}
 )
@@ -83,7 +83,6 @@ func (o *Outcome) RequirePath(
 	}
 
 	return parent.RequirePath(key)
-
 }
 
 func (o *Outcome) Error() string {

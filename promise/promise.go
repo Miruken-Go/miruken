@@ -18,7 +18,7 @@ type (
 
 	base struct {
 		err      error
-		ctx      context.Context
+		ctx      context.Context //nolint:containedctx // scoped to this value
 		cancel   context.CancelFunc
 		onCancel []func()
 		ch       chan struct{}
@@ -172,7 +172,7 @@ func (p *Promise[T]) doCancel() {
 	for _, onCancel := range p.onCancel {
 		func() {
 			defer func() {
-				recover() // ignore any panics
+				_ = recover() // ignore any panics
 			}()
 			onCancel()
 		}()

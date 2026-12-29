@@ -28,13 +28,13 @@ type (
 		TypeFieldValue string
 	}
 
-	// MalformedErrorError reports an invalid error payload.
-	MalformedErrorError struct {
+	// MalformedPayloadError reports an invalid error payload.
+	MalformedPayloadError struct {
 		Culprit any
 	}
 )
 
-func (e *MalformedErrorError) Error() string {
+func (e *MalformedPayloadError) Error() string {
 	return fmt.Sprintf("malformed error: %T", e.Culprit)
 }
 
@@ -58,6 +58,8 @@ func newStash(
 
 // recoverAsError converts a panic raised while a message is handled into
 // an error.  It must be deferred directly so that recover is effective.
+//
+//nolint:gocritic // err is an out parameter
 func recoverAsError(operation string, err *error) {
 	if r := recover(); r != nil {
 		if e, ok := r.(error); ok {

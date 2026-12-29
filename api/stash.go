@@ -158,7 +158,6 @@ func StashGetOrPutKey(
 	}
 
 	return v, nil
-
 }
 
 func StashGetOrPut[T any](
@@ -171,7 +170,6 @@ func StashGetOrPut[T any](
 	}
 
 	return v, nil
-
 }
 
 func StashGetOrPutKeyFunc(
@@ -195,11 +193,9 @@ func StashGetOrPutKeyFunc(
 		}
 
 		return val, nil, StashPutKey(handler, key, val)
-
 	}
 
 	return v, nil, nil
-
 }
 
 func StashGetOrPutFunc[T any](
@@ -222,11 +218,9 @@ func StashGetOrPutFunc[T any](
 		}
 
 		return val, nil, StashPut(handler, val)
-
 	}
 
 	return v, nil, nil
-
 }
 
 func StashDropKey(

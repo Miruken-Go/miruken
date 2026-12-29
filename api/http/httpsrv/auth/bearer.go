@@ -16,12 +16,12 @@ type Bearer struct {
 
 func (b Bearer) Accept(
 	r *http.Request,
-) (miruken.Handler, error, bool) {
+) (miruken.Handler, bool, error) {
 	auth := r.Header.Get("Authorization")
 	if strings.HasPrefix(auth, "Bearer ") {
-		return callback.NameHandler{Name: auth[7:]}, nil, true
+		return callback.NameHandler{Name: auth[7:]}, true, nil
 	}
-	return nil, nil, false
+	return nil, false, nil
 }
 
 func (b Bearer) Challenge(

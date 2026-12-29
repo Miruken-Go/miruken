@@ -91,7 +91,7 @@ func (suite *PipelineTestSuite) TestPipeline() {
 				_, _ = fmt.Fprint(w, "Hello")
 			},
 		)
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -106,7 +106,7 @@ func (suite *PipelineTestSuite) TestPipeline() {
 				_, _ = fmt.Fprint(w, "Hello")
 			}, &Logger{logr.Discard()},
 		)
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -121,7 +121,7 @@ func (suite *PipelineTestSuite) TestPipeline() {
 				_, _ = fmt.Fprint(w, "Hello")
 			}, AddHeader("X-Test", "World"),
 		)
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()
@@ -138,7 +138,7 @@ func (suite *PipelineTestSuite) TestPipeline() {
 					_, _ = fmt.Fprint(w, "Hello")
 				}, httpsrv.M[*Logger](),
 			)
-			req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -153,7 +153,7 @@ func (suite *PipelineTestSuite) TestPipeline() {
 					_, _ = fmt.Fprint(w, "Hello")
 				}, httpsrv.M[LoggerDyn](),
 			)
-			req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+			req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
 			resp := w.Result()
@@ -170,7 +170,7 @@ func (suite *PipelineTestSuite) TestPipeline() {
 			}, httpsrv.M[LoggerDyn](),
 			AddHeader("X-Test", "Goodbye"),
 		)
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
 		resp := w.Result()

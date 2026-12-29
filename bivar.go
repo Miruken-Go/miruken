@@ -95,7 +95,6 @@ func (p *BivariantPolicy) NewMethodBinding(
 		newFuncCall(method.Func, args),
 		spec.bindingBase(), k, *method, spec.lt,
 	}, nil
-
 }
 
 func (p *BivariantPolicy) NewFuncBinding(
@@ -112,7 +111,6 @@ func (p *BivariantPolicy) NewFuncBinding(
 		newFuncCall(fun, args),
 		spec.bindingBase(), k, spec.lt,
 	}, nil
-
 }
 
 func validateBivariantFunc(

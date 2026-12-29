@@ -248,17 +248,18 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 		numOut := lateApplyType.NumOut()
 		for i := range numOut {
 			out := lateApplyType.Out(i)
-			if out.AssignableTo(promiseReflectType) {
+			switch {
+			case out.AssignableTo(promiseReflectType):
 				if i != 0 {
 					continue
 				}
 				refIdx = i
-			} else if out.AssignableTo(internal.ErrorType) {
+			case out.AssignableTo(internal.ErrorType):
 				if i != numOut-1 {
 					continue
 				}
 				errIdx = i
-			} else {
+			default:
 				continue
 			}
 		}
@@ -283,7 +284,6 @@ func newEffectBinding(typ reflect.Type) (*effectBinding, error) {
 		}
 		binding.funcCall = newFuncCall(method.Func, args)
 		return &binding, nil
-
 	}
 	return nil, nil
 }

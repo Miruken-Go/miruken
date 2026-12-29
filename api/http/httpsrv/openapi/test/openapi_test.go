@@ -92,7 +92,6 @@ func (p *PlayerHandler) UpdatePlayer(
 
 	player.Version++
 	return promise.Resolve(PlayerResult{player.ID, player.Version})
-
 }
 
 type OpenAPITestSuite struct {

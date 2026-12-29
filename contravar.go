@@ -85,7 +85,6 @@ func (p *ContravariantPolicy) NewMethodBinding(
 		newFuncCall(method.Func, args),
 		spec.bindingBase(), k, *method, spec.lt,
 	}, nil
-
 }
 
 func (p *ContravariantPolicy) NewFuncBinding(
@@ -102,7 +101,6 @@ func (p *ContravariantPolicy) NewFuncBinding(
 		newFuncCall(fun, args),
 		spec.bindingBase(), k, spec.lt,
 	}, nil
-
 }
 
 //goland:noinspection DuplicatedCode

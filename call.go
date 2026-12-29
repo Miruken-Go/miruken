@@ -35,5 +35,4 @@ func MakeCaller(fun any) (CallerFunc, error) {
 		fun := newFuncCall(val, args[len(initArgs):])
 		return fun.Invoke(HandleContext{Composer: handler}, initArgs...)
 	}, nil
-
 }

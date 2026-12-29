@@ -22,9 +22,10 @@ func Handler(prefix string, docs map[string]*openapi3.T, config *openapi.Config)
 	server := http.StripPrefix(prefix, http.FileServer(http.FS(dir)))
 	h := openapi.Handler(docs, false)
 	return func(rw http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "openapi.json") {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "openapi.json"):
 			h(rw, r)
-		} else if strings.HasSuffix(r.URL.Path, "swagger-initializer.js") {
+		case strings.HasSuffix(r.URL.Path, "swagger-initializer.js"):
 			rw.Header().Set("Content-Type", "application/javascript")
 			_, _ = rw.Write([]byte(`window.onload = function() {
   //<editor-fold desc="Changeable Configuration Block">
@@ -80,7 +81,7 @@ func Handler(prefix string, docs map[string]*openapi3.T, config *openapi.Config)
 			_, _ = rw.Write([]byte(`	
   //</editor-fold>
 };`))
-		} else {
+		default:
 			server.ServeHTTP(rw, r)
 		}
 	}

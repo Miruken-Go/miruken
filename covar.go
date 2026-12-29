@@ -143,7 +143,6 @@ func (p *CovariantPolicy) NewMethodBinding(
 		newFuncCall(method.Func, args),
 		spec.bindingBase(), k, *method, spec.lt,
 	}, nil
-
 }
 
 func (p *CovariantPolicy) NewFuncBinding(
@@ -160,7 +159,6 @@ func (p *CovariantPolicy) NewFuncBinding(
 		newFuncCall(fun, args),
 		spec.bindingBase(), k, spec.lt,
 	}, nil
-
 }
 
 func validateCovariantFunc(
@@ -182,20 +180,21 @@ func validateCovariantFunc(
 
 	for i := range numOut {
 		out := funType.Out(i)
-		if out.AssignableTo(internal.ErrorType) {
+		switch {
+		case out.AssignableTo(internal.ErrorType):
 			if i != numOut-1 {
 				err = errors.Join(err, fmt.Errorf(
 					"covariant: error found at index %v must be last return", i))
 			}
-		} else if out.AssignableTo(handleResType) {
+		case out.AssignableTo(handleResType):
 			if i != numOut-1 {
 				err = errors.Join(err, fmt.Errorf(
 					"covariant: HandleResult found at index %v must be last return", i))
 			}
-		} else if resIdx >= 0 {
+		case resIdx >= 0:
 			err = errors.Join(err, fmt.Errorf(
 				"covariant: effective return at index %v conflicts with index %v", i, resIdx))
-		} else {
+		default:
 			resIdx = i
 			if key == nil {
 				if lt, ok := promise.Inspect(out); ok {

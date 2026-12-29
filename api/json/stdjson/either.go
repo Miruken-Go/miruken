@@ -40,5 +40,4 @@ func (s Either[L, R]) Original(
 		return either.Right(r), nil
 	}
 	return nil, fmt.Errorf("expected right of %s", reflect.TypeFor[R]())
-
 }

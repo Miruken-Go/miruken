@@ -62,6 +62,9 @@ linters:
         - opinionated
         - performance
         - style
+    exhaustive:
+      # A default case says the rest were considered.
+      default-signifies-exhaustive: true
     govet:
       enable:
         - shadow
@@ -84,7 +87,7 @@ linters:
       # Tests assert on results rather than check every error, and repeat
       # values and shapes on purpose.
       - path: '(_test\.go$|(^|/)test/)'
-        linters: [errcheck, goconst, dupl]
+        linters: [errcheck, goconst, dupl, gosec, tparallel, dogsled, ineffassign]
       - path: '(_test\.go$|(^|/)test/)'
         linters: [gocritic]
         text: "importShadow"

@@ -287,6 +287,7 @@ func Reentrant(filter FilterFunc) BuilderFunc {
 	}
 }
 
+//nolint:gocritic // incoming is an out parameter
 func tryInitializeComposer(
 	incoming *Handler,
 	receiver Handler,

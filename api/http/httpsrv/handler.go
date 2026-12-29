@@ -148,7 +148,6 @@ func makeHandlerBinding(
 	}
 
 	return handlerBinding(caller), nil
-
 }
 
 type (

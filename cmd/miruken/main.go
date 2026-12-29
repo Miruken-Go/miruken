@@ -79,7 +79,8 @@ func emit(f Feature, path string, stdout bool) error {
 			return nil
 		}
 	}
-	if err := os.WriteFile(path, data, 0o660); err != nil {
+	// Generated source is meant to be shared, like any other source file.
+	if err := os.WriteFile(path, data, 0o660); err != nil { //nolint:gosec // G306
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "miruken: wrote %s\n", path)

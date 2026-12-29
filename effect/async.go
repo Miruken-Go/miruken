@@ -10,7 +10,7 @@ import (
 type (
 	asyncEffect struct {
 		effect miruken.Effect
-		ctx    context.Context
+		ctx    context.Context //nolint:containedctx // scoped to this value
 	}
 )
 

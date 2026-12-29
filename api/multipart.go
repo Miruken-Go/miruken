@@ -79,12 +79,13 @@ func (m *MultipartMapper) Read(
 			}
 		}
 
-		if addPart {
+		switch {
+		case addPart:
 			if key != "" {
 				reader := bytes.NewReader(body)
 				rpb.AddPart(key, pb.Body(reader).Build())
 			}
-		} else if len(body) > 0 {
+		case len(body) > 0:
 			late, _, _, err := maps.Out[Late](composer, body, maps.From(ct, nil))
 			if err != nil {
 				return msg, err
@@ -99,7 +100,7 @@ func (m *MultipartMapper) Read(
 				main = pb.Body(payload).Build()
 				rpb.MainPart(main)
 			}
-		} else {
+		default:
 			main = pb.Build()
 			rpb.MainPart(main)
 		}

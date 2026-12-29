@@ -110,7 +110,6 @@ func (l *LoginModule) Init(opts map[string]any) error {
 						}
 
 						l.jwksJSON = js
-
 					}
 				}
 			}

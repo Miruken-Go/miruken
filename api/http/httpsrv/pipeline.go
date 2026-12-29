@@ -191,7 +191,6 @@ func makeMiddlewareBinding(
 
 	binding.caller = caller
 	return &binding, nil
-
 }
 
 func (a *funMiddleware) ServeHTTP(

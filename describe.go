@@ -685,7 +685,7 @@ func (b *HandlerRuntimeFactoryBuilder) Build() HandlerRuntimeFactory {
 		BindingParserFunc(parseConstraints),
 	)
 	parsers = append(parsers, b.parsers...)
-	factory.bindingSpecFactory.parsers = parsers
+	factory.parsers = parsers
 	return factory
 }
 

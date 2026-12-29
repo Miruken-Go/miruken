@@ -34,7 +34,6 @@ func (r *Resolves) acceptResult(
 	hr := DispatchCallback(result, r.Trigger(), greedy, composer)
 	r.succeeded = r.succeeded || hr.handled
 	return hr
-
 }
 
 // ResolvesBuilder

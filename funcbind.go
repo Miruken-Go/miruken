@@ -220,7 +220,6 @@ func mergeOutput(
 				}
 
 				oo[0] = first
-
 			}
 		}
 		return oo

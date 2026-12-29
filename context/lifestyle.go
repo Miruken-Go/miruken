@@ -115,11 +115,12 @@ func (s *scoped) Next(
 ) (out []any, po *promise.Promise[[]any], err error) {
 	key := ctx.Callback.(*provides.It).Key()
 	context, abort, err := getContext(key, ctx, provider)
-	if err != nil {
+	switch {
+	case err != nil:
 		return nil, nil, err
-	} else if abort {
+	case abort:
 		return next.Abort()
-	} else if context == nil {
+	case context == nil:
 		return nil, nil, nil
 	}
 
@@ -188,11 +189,12 @@ func (s *scopedCovar) Next(
 ) (out []any, po *promise.Promise[[]any], err error) {
 	key := ctx.Callback.(*provides.It).Key()
 	context, abort, err := getContext(key, ctx, provider)
-	if err != nil {
+	switch {
+	case err != nil:
 		return nil, nil, err
-	} else if abort {
+	case abort:
 		return next.Abort()
-	} else if context == nil {
+	case context == nil:
 		return nil, nil, nil
 	}
 
@@ -393,13 +395,14 @@ func getContext(
 		return nil, false, nil
 	}
 	context, _, ok, err := provides.Type[*Context](ctx)
-	if err != nil {
+	switch {
+	case err != nil:
 		return nil, false, err
-	} else if !ok || context == nil {
+	case !ok || context == nil:
 		return nil, true, nil
-	} else if context.State() != StateActive {
+	case context.State() != StateActive:
 		return nil, false, ErrScopeInactiveContext
-	} else if rooted {
+	case rooted:
 		context = context.Root()
 	}
 

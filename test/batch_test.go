@@ -122,7 +122,6 @@ func (e *EmailBatcher) CompleteBatch(
 		}), nil
 	}
 	return r, pr, nil
-
 }
 
 type BatchTestSuite struct {

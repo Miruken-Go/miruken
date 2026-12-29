@@ -40,7 +40,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 					},
 				},
 				}}).Basic())
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		req.SetBasicAuth("user", "password")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
@@ -64,7 +64,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 					},
 				},
 				}}).Basic())
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		req.SetBasicAuth("user", "password")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
@@ -86,7 +86,7 @@ func (suite *MiddlewareTestSuite) TestHandler() {
 					},
 				},
 				}}).Basic().Required())
-		req := httptest.NewRequest(http.MethodGet, "http://hello.com", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://hello.com", http.NoBody)
 		req.SetBasicAuth("user", "foo")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
