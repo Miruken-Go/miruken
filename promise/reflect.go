@@ -17,13 +17,40 @@ type (
 
 	internal interface {
 		Reflect
+		origin() *base
 		lift(result any)
 		coerce(promise Reflect)
 	}
 )
 
+// Context returns a context which is done when the promise is canceled.
+//
+// Asked of a pending promise, it is a child of the promise's context, which
+// holds it until that context ends.
 func (p *Promise[T]) Context() context.Context {
-	return p.ctx
+	parent := p.ctx
+	if parent == nil || p.succeeded() {
+		return parent
+	}
+	ctx, cancel := context.WithCancel(parent)
+	p.OnCancel(cancel)
+	return ctx
+}
+
+// succeeded reports whether the promise has settled without being canceled.
+func (p *Promise[T]) succeeded() bool {
+	if ch := p.ch; ch != nil {
+		select {
+		case <-ch:
+		default:
+			return false
+		}
+	}
+	return !p.canceled
+}
+
+func (p *Promise[T]) origin() *base {
+	return &p.base
 }
 
 func (p *Promise[T]) UnderlyingType() reflect.Type {
@@ -36,18 +63,15 @@ func (p *Promise[T]) Then(
 	if res == nil {
 		panic("res cannot be nil")
 	}
-	executor := func(resolve func(any), reject func(error), _ func(func())) {
+	return derive(&p.base, func(d *base, resolve func(any), reject func(error)) {
 		result, err := p.Await()
+		d.follow(&p.base)
 		if err != nil {
 			reject(err)
 			return
 		}
 		resolve(res(result))
-	}
-	if p.ch == nil {
-		return newSync(p.ctx, executor)
-	}
-	return New(p.ctx, executor)
+	})
 }
 
 func (p *Promise[T]) Catch(
@@ -56,18 +80,15 @@ func (p *Promise[T]) Catch(
 	if rej == nil {
 		panic("rej cannot be nil")
 	}
-	executor := func(resolve func(any), reject func(error), _ func(func())) {
+	return derive(&p.base, func(d *base, resolve func(any), reject func(error)) {
 		result, err := p.Await()
+		d.follow(&p.base)
 		if err != nil {
 			reject(rej(err))
 			return
 		}
 		resolve(result)
-	}
-	if p.ch == nil {
-		return newSync(p.ctx, executor)
-	}
-	return New(p.ctx, executor)
+	})
 }
 
 func (p *Promise[T]) AwaitAny() (any, error) {
@@ -85,7 +106,7 @@ func (p *Promise[T]) coerce(
 		p.ch = make(chan struct{})
 	}
 	if p.ctx == nil {
-		p.ctx, p.cancel = context.WithCancel(context.Background())
+		p.ctx = context.Background()
 	}
 	promise.Then(func(result any) any {
 		var t T
@@ -120,19 +141,38 @@ func Lift(typ reflect.Type, result any) Reflect {
 func Coerce[T any](
 	promise Reflect,
 ) *Promise[T] {
-	return New(promise.Context(), func(resolve func(T), reject func(error), _ func(func())) {
+	await := func(d *base, resolve func(T), reject func(error)) {
 		data, err := promise.AwaitAny()
-		if err != nil {
-			reject(err)
-		} else {
-			if data != nil {
-				resolve(data.(T))
-			} else {
-				var t T
-				resolve(t)
-			}
+		if source, ok := promise.(internal); ok {
+			d.follow(source.origin())
 		}
-	})
+		switch {
+		case err != nil:
+			reject(err)
+		case data != nil:
+			resolve(data.(T))
+		default:
+			var t T
+			resolve(t)
+		}
+	}
+	// A new promise, even from a settled one, is awaited asynchronously.
+	var ctx context.Context
+	if source, ok := promise.(internal); ok {
+		ctx = source.origin().ctx
+	} else {
+		ctx = promise.Context()
+	}
+	p := &Promise[T]{}
+	p.ch = make(chan struct{})
+	if p.ctx = ctx; p.ctx == nil {
+		p.ctx = context.Background()
+	}
+	go func() {
+		defer p.handlePanic()
+		await(&p.base, p.resolve, p.reject)
+	}()
+	return p
 }
 
 func CoerceType(

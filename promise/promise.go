@@ -17,12 +17,15 @@ type (
 	}
 
 	base struct {
-		err      error
+		err error
+		// ctx is the context the promise was made with, not a child of it.
+		// A child would be held by a cancelable parent until the parent ended.
 		ctx      context.Context //nolint:containedctx // scoped to this value
-		cancel   context.CancelFunc
 		onCancel []func()
 		ch       chan struct{}
 		once     sync.Once
+		canceled bool // set before ch is closed
+		doomed   bool // the promise this was made from was canceled
 	}
 )
 
@@ -40,7 +43,7 @@ func New[T any](
 
 	p := &Promise[T]{}
 	p.ch = make(chan struct{})
-	p.ctx, p.cancel = context.WithCancel(ctx)
+	p.ctx = ctx
 
 	go func() {
 		defer p.handlePanic()
@@ -53,56 +56,58 @@ func New[T any](
 }
 
 func Then[A, B any](p *Promise[A], resolve func(A) B) *Promise[B] {
-	executor := func(internalResolve func(B), reject func(error), _ func(func())) {
+	return derive(&p.base, func(d *base, internalResolve func(B), reject func(error)) {
 		result, err := p.Await()
+		d.follow(&p.base)
 		if err != nil {
 			reject(err)
 		} else {
 			internalResolve(resolve(result))
 		}
-	}
-	if p.ch == nil {
-		return newSync(p.ctx, executor)
-	}
-	return New(p.ctx, executor)
+	})
 }
 
 func Catch[T any](p *Promise[T], reject func(err error) error) *Promise[T] {
-	executor := func(resolve func(T), internalReject func(error), _ func(func())) {
+	return derive(&p.base, func(d *base, resolve func(T), internalReject func(error)) {
 		result, err := p.Await()
+		d.follow(&p.base)
 		if err != nil {
 			internalReject(reject(err))
 		} else {
 			resolve(result)
 		}
-	}
-	if p.ch == nil {
-		return newSync(p.ctx, executor)
-	}
-	return New(p.ctx, executor)
+	})
 }
 
-// newSync runs executor on the calling goroutine instead of spawning one.
-// Only safe when the caller has already proven executor cannot block —
-// i.e. every resolve/reject call inside it is synchronous. The resulting
-// promise's ch stays nil (permanently settled), but ctx/cancel are still
-// set up via context.WithCancel so an already-canceled parent context is
-// still honored by resolve/reject's existing cancellation check. Because
-// once is already spent by the time this returns, ch == nil no longer
-// implies ctx == nil for promises produced this way — Cancel() on such a
-// promise is a safe no-op (once already consumed), not a nil p.cancel panic.
-func newSync[T any](
-	ctx context.Context,
-	executor func(resolve func(T), reject func(error), onCancel func(func())),
-) (p *Promise[T]) {
-	if ctx == nil {
-		ctx = context.Background()
+// derive makes a promise from source, sharing its context.  Canceling source
+// cancels it too, once run has seen that through follow.
+//
+// When source is permanently settled, run cannot block, so it runs on the
+// calling goroutine.  ch stays nil, marking the result settled as well.
+func derive[T any](
+	source *base,
+	run func(derived *base, resolve func(T), reject func(error)),
+) *Promise[T] {
+	p := &Promise[T]{}
+	if p.ctx = source.ctx; p.ctx == nil {
+		p.ctx = context.Background()
 	}
-	p = &Promise[T]{}
-	p.ctx, p.cancel = context.WithCancel(ctx)
-	defer p.handlePanic()
-	executor(p.resolve, p.reject, func(f func()) { p.OnCancel(f) })
+	execute := func() {
+		defer p.handlePanic()
+		run(&p.base, p.resolve, p.reject)
+	}
+	if source.ch == nil {
+		execute()
+	} else {
+		p.ch = make(chan struct{})
+		go execute()
+	}
 	return p
+}
+
+// follow records whether source, which must have been awaited, was canceled.
+func (b *base) follow(source *base) {
+	b.doomed = source.canceled
 }
 
 // OnCancel registers fun to run if the promise is canceled.  It runs at once
@@ -124,7 +129,10 @@ func (p *Promise[T]) OnCancel(fun func()) *Promise[T] {
 }
 
 func (p *Promise[T]) Cancel() {
-	p.once.Do(p.doCancel)
+	// Without a channel the promise was settled when it was made.
+	if p.ch != nil {
+		p.once.Do(p.doCancel)
+	}
 }
 
 func (p *Promise[T]) Await() (T, error) {
@@ -160,12 +168,9 @@ func (p *Promise[T]) resolve(value T) {
 
 func (p *Promise[T]) reject(err error) {
 	p.once.Do(func() {
-		// check if the context is canceled
-		if ctx := p.ctx; ctx != nil {
-			if ctx.Err() != nil {
-				p.doCancel()
-				return
-			}
+		if p.doomed || p.ctx != nil && p.ctx.Err() != nil {
+			p.doCancel()
+			return
 		}
 		p.err = err
 		if ch := p.ch; ch != nil {
@@ -175,8 +180,15 @@ func (p *Promise[T]) reject(err error) {
 }
 
 func (p *Promise[T]) doCancel() {
-	p.cancel()
-	p.err = CanceledError{context.Cause(p.ctx)}
+	var cause error
+	if p.ctx != nil {
+		cause = context.Cause(p.ctx)
+	}
+	if cause == nil {
+		cause = context.Canceled
+	}
+	p.err = CanceledError{cause}
+	p.canceled = true
 	if ch := p.ch; ch != nil {
 		close(ch)
 	}

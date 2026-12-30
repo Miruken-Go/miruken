@@ -44,6 +44,10 @@ are described on the
 ### Fixed
 
 - The HTTP router no longer sends a request after failing to encode it.
+- A promise made from a cancelable context no longer holds memory until that
+  context ends.
+- `Promise.Cancel` no longer panics on a promise from `Resolve`, `Reject` or
+  `Defer`.
 - A multipart part without a `Content-Type` is read as `text/plain` instead of
   panicking, and a malformed one is an error.
 - An unexpected validator failure is returned as an error instead of panicking.
