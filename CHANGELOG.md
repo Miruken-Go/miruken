@@ -24,6 +24,8 @@ are described on the
 
 - A singleton or scoped provider that returned nil, or did not handle a
   request, was never asked again. Only an instance is remembered now.
+- `jwks.KeySet` remembered only the first address, so every other address was
+  fetched on each use and left a background refresh running.
 - **Dispatch could permanently skip handler methods.**  When a method was found
   through an interface or `any`, the one which answered the first callback of a
   type was where every later one started.  A server whose first message had an
