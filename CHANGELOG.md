@@ -11,6 +11,8 @@ are described on the
 
 ### Added
 
+- `promise.Recover` handles the failure of a promise, giving a value in its
+  place or another error.
 - `httpsrv.Options.MaxBodyBytes` limits the body of an API request.  It is
   10 MB unless set, and a larger body is answered with 413.  It was unlimited,
   which a negative value restores.
@@ -22,6 +24,8 @@ are described on the
 
 ### Fixed
 
+- `BestEffort` and `Notify` ignored a declined request only when the handler
+  was synchronous.
 - `GetBatch` ignored its tags.
 - Resolving a batcher by type returned nothing until the batch had one, and
   could return a batcher of another type.

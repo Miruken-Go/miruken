@@ -107,22 +107,23 @@ func (c *callSemantics) Handle(
 	}
 	if c.semantics.IsSpecified(SemanticBestEffort) &&
 		c.semantics.HasOption(SemanticBestEffort) {
-		if result := c.Handler.Handle(callback, greedy, composer); result.IsError() {
-			var notHandledError *NotHandledError
-			var rejectedError *RejectedError
-			switch err := result.Error(); {
-			case errors.As(err, &notHandledError):
-				return Handled
-			case errors.As(err, &rejectedError):
-				return Handled
-			default:
-				return result
-			}
-		} else {
-			return Handled
+		if cb, ok := callback.(interface{ allowDeclined() }); ok {
+			cb.allowDeclined()
 		}
+		result := c.Handler.Handle(callback, greedy, composer)
+		if result.IsError() && !declined(result.Error()) {
+			return result
+		}
+		return Handled
 	}
 	return c.Handler.Handle(callback, greedy, composer)
+}
+
+// declined reports whether err says that no handler accepted a request.
+func declined(err error) bool {
+	var notHandledError *NotHandledError
+	var rejectedError *RejectedError
+	return errors.As(err, &notHandledError) || errors.As(err, &rejectedError)
 }
 
 func GetSemantics(handler Handler) *CallbackSemantics {

@@ -78,6 +78,23 @@ func Catch[T any](p *Promise[T], reject func(err error) error) *Promise[T] {
 	})
 }
 
+// Recover handles the failure of p.  recovery may supply a value in its place,
+// or return an error to reject the result.
+func Recover[T any](p *Promise[T], recovery func(err error) (T, error)) *Promise[T] {
+	return derive(&p.base, func(d *base, resolve func(T), reject func(error)) {
+		result, err := p.Await()
+		d.follow(&p.base)
+		if err != nil {
+			result, err = recovery(err)
+		}
+		if err != nil {
+			reject(err)
+		} else {
+			resolve(result)
+		}
+	})
+}
+
 // derive makes a promise from source, sharing its context.  Canceling source
 // cancels it too, once run has seen that through follow.
 //

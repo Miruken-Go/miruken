@@ -67,6 +67,7 @@ type (
 		async         atomic.Bool // true once a promise result is added
 		written       bool        // beside async so the two share a word
 		distinct      bool        // an instance is collected only once
+		bestEffort    bool        // a declined async result is not a failure
 		result        any
 		results       []any
 		target        any
@@ -222,6 +223,9 @@ func (c *CallbackBase) AddResult(
 			}
 			return nil
 		})
+		if c.bestEffort {
+			p = c.ignoreIfDeclined(p, idx)
+		}
 		c.mu.Lock()
 		c.promises = append(c.promises, p)
 		c.result = nil
@@ -235,6 +239,31 @@ func (c *CallbackBase) AddResult(
 		return accept.acceptResult(result, composer)
 	}
 	return Handled
+}
+
+// allowDeclined makes a promise which fails only because the request was
+// declined count as no result, as BestEffort requires.
+func (c *CallbackBase) allowDeclined() {
+	c.bestEffort = true
+}
+
+// ignoreIfDeclined recovers p, discarding the result at idx, when p fails
+// because the request was declined.
+func (c *CallbackBase) ignoreIfDeclined(
+	p *promise.Promise[any],
+	idx int,
+) *promise.Promise[any] {
+	return promise.Recover(p, func(err error) (any, error) {
+		if !declined(err) {
+			return nil, err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if idx < len(c.results) {
+			c.results[idx] = nil
+		}
+		return nil, nil
+	})
 }
 
 func (c *CallbackBase) ReceiveResult(
