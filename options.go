@@ -62,6 +62,7 @@ func (o *Option[T]) ValueOrDefault(val T) T {
 
 func (o *Option[T]) SetValue(val T) {
 	o.val = val
+	o.set = true
 }
 
 func (o *Option[T]) MergeFrom(option any) bool {
@@ -252,7 +253,7 @@ func (o FromOptions) Resolve(
 	options = reflect.New(typ)
 	if GetOptionsInto(ctx, options.Interface()) {
 		if typ.Kind() == reflect.Pointer {
-			return options, nil, nil
+			return options.Elem(), nil, nil
 		}
 		return reflect.Indirect(options), nil, nil
 	}

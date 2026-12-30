@@ -35,6 +35,8 @@ are described on the
 
 ### Fixed
 
+- A handler taking options by pointer with `FromOptions` panicked.
+- `Option.SetValue` did not mark the option as set, so the value was ignored.
 - `BestEffort` and `Notify` ignored a declined request only when the handler
   was synchronous.
 - `either.Seq` discarded a left value in its first argument.
