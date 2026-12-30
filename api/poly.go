@@ -166,10 +166,6 @@ func (e *UnknownTypeIDError) Error() string {
 	return fmt.Sprintf("unknown type id %q: %s", e.TypeID, e.Cause.Error())
 }
 
-func (e *UnknownTypeIDError) Unwrap() error {
-	return e.Cause
-}
-
 var (
 	staticTypeMap = map[string]any{
 		"bool":           new(bool),

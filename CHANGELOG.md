@@ -20,6 +20,8 @@ are described on the
   through an interface or `any`, the one which answered the first callback of a
   type was where every later one started.  A server whose first message had an
   unknown `@type` decoded every later message as a map until restarted.
+- An unknown `@type` is reported by name, instead of as `EOF`.
+  `api.UnknownTypeIDError` no longer unwraps to the error which caused it.
 - A handler which requires principals, such as `principal.Role`, now grants
   access to a subject holding them.  It denied every subject.
 - When a handler or provider answers with a type other than the one asked for,
