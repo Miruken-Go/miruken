@@ -2,6 +2,11 @@
 # Needs Go, the .NET 11 SDK (for GitVersion) and git.
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
+GORELEASE := go run golang.org/x/exp/cmd/gorelease@v0.0.0-20261221221335-b60be12c2001
+
+# How long "make fuzz" searches with each fuzz test.
+FUZZTIME ?= 60s
 
 # Every module in the repository; testdata fixtures are not modules of it.
 MODULES := $(shell find . \( -name testdata -o -name node_modules -o -name '.?*' \) -prune -o -name go.mod -print | xargs -n1 dirname | sed 's|^\./||' | sort)
@@ -14,7 +19,7 @@ LINT_FLAGS ?= --max-issues-per-linter=0 --max-same-issues=0
 export DO_NOT_TRACK := 1
 
 .DEFAULT_GOAL := ci
-.PHONY: ci build vet test lint lint-new tidy update version release release-dry-run release-notes major
+.PHONY: ci build vet test vuln apicheck fuzz cover lint lint-new tidy update version release release-dry-run release-notes major
 
 ci: build vet test
 
@@ -27,6 +32,30 @@ vet:
 test:
 	@cd scripts && go test -count=1 major.go major_test.go
 	@set -e; for m in $(MODULES); do echo "==> test $$m"; (cd $$m && go test -race -count=1 ./...); done
+
+# Known vulnerabilities in the code and dependencies actually used.
+vuln:
+	@set -e; for m in $(MODULES); do echo "==> vuln $$m"; (cd $$m && $(GOVULNCHECK) ./...); done
+
+# Changes to the public API since the last release.  It reports, and fails only
+# if it cannot run.  Commit first; it needs a clean checkout.
+apicheck:
+	@set -e; for m in $(MODULES); do echo "==> apicheck $$m"; \
+		(cd $$m && out=$$(GOWORK=off $(GORELEASE) 2>&1) || true; echo "$$out"; \
+		echo "$$out" | grep -q '^# summary') ; \
+	done
+
+# Search for input which makes a decoder panic.  A failure is saved under
+# testdata/fuzz, where "make test" then runs it.
+fuzz:
+	go test ./api/test -run '^$$' -fuzz '^FuzzDecodeMessage$$' -fuzztime $(FUZZTIME)
+	go test ./api/test -run '^$$' -fuzz '^FuzzReadMultipart$$' -fuzztime $(FUZZTIME)
+
+# Statement coverage of the root module, leaving out es/ and the tests.
+cover:
+	@go test -count=1 -coverprofile=coverage.out \
+		-coverpkg=$$(go list ./... | grep -vE '/es($$|/)|/test($$|s)|/testdata' | paste -sd, -) ./... >/dev/null
+	@go tool cover -func=coverage.out | tail -1
 
 # Every issue in every module.  golangci-lint otherwise hides repeats and
 # stops at 50 per linter.  It fails while any issue remains.

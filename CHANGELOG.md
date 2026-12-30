@@ -23,6 +23,8 @@ are described on the
   or by the `start` parameter.  Every other field is an ordinary part.  The
   first field is no longer taken as the main part.
 - `api.NewStash` returns a `miruken.Handler` instead of a `*Stash`.
+- `Scheduler.Sequential` and `http.Router.Route` take a `context.Context`.
+- `setup.Options` can no longer be compared with `==`.
 - Global filters no longer run on lookups answered by a `Stash` from
   `api.NewStash`, as they don't for values added with `miruken.With`.
 

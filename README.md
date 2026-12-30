@@ -51,6 +51,19 @@ constructor of a singleton, which would keep the first caller's.
 - **After a release**, don't ask for a version before its tag exists: the Go
   proxy remembers "not found" for up to 30 minutes.
 
+## Quality checks
+
+| Command | What it does |
+|---|---|
+| `make lint` | Static analysis of every module |
+| `make vuln` | Known vulnerabilities in what the code uses |
+| `make apicheck` | Public API changes since the last release |
+| `make fuzz` | Searches for input which makes a decoder panic |
+| `make cover` | Statement coverage |
+
+CI runs the first three on every push, and vulnerability checks and fuzzing
+weekly.  `make test` also limits the allocations of the main dispatch paths.
+
 ## Build
 
 GitHub Actions runs these same targets.  You need Go (see `go.mod`), the .NET 11
