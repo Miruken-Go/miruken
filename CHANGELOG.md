@@ -37,6 +37,9 @@ are described on the
 
 - A handler taking options by pointer with `FromOptions` panicked.
 - `Option.SetValue` did not mark the option as set, so the value was ignored.
+- `HandleResult.OrBlock` returned not handled when its block handled the
+  request, and dropped the error of a handled result.
+- `HandleResult.AndBlock` now takes a block, which it runs only if needed.
 - `BestEffort` and `Notify` ignored a declined request only when the handler
   was synchronous.
 - `either.Seq` discarded a left value in its first argument.

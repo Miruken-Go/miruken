@@ -141,19 +141,12 @@ func (r HandleResult) Or(other HandleResult) HandleResult {
 	return NotHandled.WithError(err)
 }
 
+// OrBlock is Or, evaluating block only if r is not handled.
 func (r HandleResult) OrBlock(block HandleResultBlock) HandleResult {
 	if r.handled {
-		if r.stop {
-			return HandledAndStop
-		}
-		return Handled
+		return r
 	}
-	other := block()
-	err := combineErrors(r, other)
-	if r.stop || other.stop {
-		return NotHandledAndStop.WithError(err)
-	}
-	return NotHandled.WithError(err)
+	return r.Or(block())
 }
 
 func (r HandleResult) And(other HandleResult) HandleResult {
@@ -172,20 +165,12 @@ func (r HandleResult) And(other HandleResult) HandleResult {
 	return NotHandled.WithError(err)
 }
 
-func (r HandleResult) AndBlock(other HandleResult) HandleResult {
-	err := combineErrors(r, other)
-	if r.handled && other.handled {
-		if r.stop || other.stop {
-			return HandledAndStop.WithError(err)
-		}
-		return Handled.WithError(err)
+// AndBlock is And, evaluating block only if r is handled.
+func (r HandleResult) AndBlock(block HandleResultBlock) HandleResult {
+	if !r.handled {
+		return r
 	}
-
-	if r.stop || other.stop {
-		return NotHandledAndStop.WithError(err)
-	}
-
-	return NotHandled.WithError(err)
+	return r.And(block())
 }
 
 func combineErrors(r1, r2 HandleResult) error {
