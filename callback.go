@@ -64,10 +64,10 @@ type (
 	CallbackBase struct {
 		mu            sync.Mutex
 		async         atomic.Bool // true once a promise result is added
+		written       bool        // beside async so the two share a word
 		result        any
 		results       []any
 		target        any
-		written       bool
 		promises      []*promise.Promise[any]
 		accept        resultAcceptor
 		acceptPromise AcceptPromiseResultFunc

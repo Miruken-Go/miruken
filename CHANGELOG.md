@@ -20,6 +20,8 @@ are described on the
   access to a subject holding them.  It denied every subject.
 - When a handler or provider answers with a type other than the one asked for,
   the panic now says both types instead of being a `reflect.Set` one.
+- Publishing no longer gives a handler the same message twice when one of its
+  own provider methods, such as one returning `any`, could answer for it.
 
 ## 2.2.1
 
