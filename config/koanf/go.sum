@@ -14,8 +14,8 @@ github.com/knadh/koanf/providers/file v1.2.1 h1:bEWbtQwYrA+W2DtdBrQWyXqJaJSG3KrP
 github.com/knadh/koanf/providers/file v1.2.1/go.mod h1:bp1PM5f83Q+TOUu10J/0ApLBd9uIzg+n9UgthfY+nRA=
 github.com/knadh/koanf/v2 v2.4.1 h1:MK2JDkLy4UGzEUkW1CCCKQftd9+M+NX8hAZ2axbf/jo=
 github.com/knadh/koanf/v2 v2.4.1/go.mod h1:gRb40VRAbd4iJMYYD5IxZ6hfuopFcXBpc9bbQpZwo28=
-github.com/miruken-go/miruken/v2 v2.1.0 h1:FerHHJABY0Ywxpl9MRlJwrAQ5B6Q3s6WGCNiddHga0c=
-github.com/miruken-go/miruken/v2 v2.1.0/go.mod h1:bxyGE4649S/IJO5EMH2DQJvIW4xOwW9kFwjDDfxqCGg=
+github.com/miruken-go/miruken/v2 v2.2.0 h1:s4GQE+eLlGnRV2fJJgnIhLopU6POJBL+codJ6EkcHHE=
+github.com/miruken-go/miruken/v2 v2.2.0/go.mod h1:bxyGE4649S/IJO5EMH2DQJvIW4xOwW9kFwjDDfxqCGg=
 github.com/mitchellh/copystructure v1.2.0 h1:vpKXTN4ewci03Vljg/q9QvCGUDttBOGBIa15WveJJGw=
 github.com/mitchellh/copystructure v1.2.0/go.mod h1:qLl+cE2AmVv+CoeAwDPye/v+N2HKCj9FbZEVFJRxO9s=
 github.com/mitchellh/reflectwalk v1.0.2 h1:G2LzWKi524PWgd3mLHV8Y5k7s6XUvT0Gef6zxSIeXaQ=

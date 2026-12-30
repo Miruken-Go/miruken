@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/MicahParks/keyfunc/v3 v3.9.2
 	github.com/golang-jwt/jwt/v5 v5.4.0
-	github.com/miruken-go/miruken/v2 v2.1.0
+	github.com/miruken-go/miruken/v2 v2.2.0
 	github.com/stretchr/testify v1.12.1
 )
 
