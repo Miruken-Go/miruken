@@ -114,6 +114,50 @@ func (b *SlowBootstrap) Shutdown(
 	})
 }
 
+// StuckStartup starts only when the startup deadline has passed.  A short
+// delay is not enough: on a busy machine it can finish before the deadline
+// is noticed.
+type StuckStartup struct{}
+
+func (b *StuckStartup) Constructor() {}
+
+func (b *StuckStartup) Startup(
+	ctx context.Context, _ miruken.Handler,
+) *promise.Promise[struct{}] {
+	return untilDone(ctx)
+}
+
+func (b *StuckStartup) Shutdown(
+	context.Context,
+) *promise.Promise[struct{}] {
+	return promise.Empty()
+}
+
+// StuckShutdown shuts down only when the shutdown deadline has passed.
+type StuckShutdown struct{}
+
+func (b *StuckShutdown) Constructor() {}
+
+func (b *StuckShutdown) Startup(
+	context.Context, miruken.Handler,
+) *promise.Promise[struct{}] {
+	return promise.Empty()
+}
+
+func (b *StuckShutdown) Shutdown(
+	ctx context.Context,
+) *promise.Promise[struct{}] {
+	return untilDone(ctx)
+}
+
+// untilDone returns a promise that only ends when ctx cancels it.
+func untilDone(ctx context.Context) *promise.Promise[struct{}] {
+	return promise.New(ctx, func(
+		func(struct{}), func(error), func(func()),
+	) {
+	})
+}
+
 type MyInstaller struct {
 	count int
 }
@@ -259,7 +303,8 @@ func (suite *SetupTestSuite) TestSetup() {
 
 	suite.Run("Bootstrap", func() {
 		suite.Run("Startup Timeout", func() {
-			ctx, err := setup.New(TestFeature).
+			ctx, err := setup.New().
+				Specs(&StuckStartup{}).
 				Options(setup.Options{StartupTimeout: time.Millisecond}).
 				Context()
 			suite.Nil(ctx)
@@ -270,7 +315,8 @@ func (suite *SetupTestSuite) TestSetup() {
 
 		suite.Run("Shutdown Timeout", func() {
 			var failure error
-			ctx, err := setup.New(TestFeature).
+			ctx, err := setup.New().
+				Specs(&StuckShutdown{}).
 				Options(setup.Options{
 					ShutdownTimeout: time.Millisecond,
 					ShutdownFailed:  func(err error) { failure = err },

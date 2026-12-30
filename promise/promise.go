@@ -105,9 +105,20 @@ func newSync[T any](
 	return p
 }
 
+// OnCancel registers fun to run if the promise is canceled.  It runs at once
+// if the promise already was.
 func (p *Promise[T]) OnCancel(fun func()) *Promise[T] {
-	if fun != nil {
+	if fun == nil {
+		return p
+	}
+	onCancelLock.Lock()
+	canceled := isCanceled(p.onCancel)
+	if !canceled {
 		p.onCancel = append(p.onCancel, fun)
+	}
+	onCancelLock.Unlock()
+	if canceled {
+		runOnCancel(fun)
 	}
 	return p
 }
@@ -169,14 +180,32 @@ func (p *Promise[T]) doCancel() {
 	if ch := p.ch; ch != nil {
 		close(ch)
 	}
-	for _, onCancel := range p.onCancel {
-		func() {
-			defer func() {
-				_ = recover() // ignore any panics
-			}()
-			onCancel()
-		}()
+	onCancelLock.Lock()
+	registered := p.onCancel
+	p.onCancel = canceledMarker
+	onCancelLock.Unlock()
+	for _, fun := range registered {
+		runOnCancel(fun)
 	}
+}
+
+// onCancelLock guards every Promise.onCancel.  One lock serves them all since
+// only cancellation takes it, and it keeps a Promise from growing.
+var onCancelLock sync.Mutex
+
+// canceledMarker replaces the callbacks of a canceled promise.  OnCancel never
+// registers a nil func, so no list of callbacks looks like it.
+var canceledMarker = []func(){nil}
+
+func isCanceled(registered []func()) bool {
+	return len(registered) == 1 && registered[0] == nil
+}
+
+func runOnCancel(fun func()) {
+	defer func() {
+		_ = recover() // ignore any panics
+	}()
+	fun()
 }
 
 func (p *Promise[T]) handlePanic() {
