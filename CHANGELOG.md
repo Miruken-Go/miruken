@@ -22,6 +22,9 @@ are described on the
 
 ### Fixed
 
+- `GetBatch` ignored its tags.
+- Resolving a batcher by type returned nothing until the batch had one, and
+  could return a batcher of another type.
 - Type names found by `GoPolymorphism` were remembered for the whole process.
   Each setup now remembers its own.
 - A singleton or scoped provider that returned nil, or did not handle a

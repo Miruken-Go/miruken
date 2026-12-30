@@ -50,6 +50,25 @@ func (b *batch) ShouldBatch(tag any) bool {
 	return ok
 }
 
+// batcher returns the batcher of type typ, adding one if the batch has none.
+// An interface cannot be constructed, so it only finds an existing batcher.
+func (b *batch) batcher(typ reflect.Type) (any, bool) {
+	for _, handler := range b.Handlers() {
+		if reflect.TypeOf(handler).AssignableTo(typ) {
+			return handler, true
+		}
+	}
+	if typ.Kind() == reflect.Interface {
+		return nil, false
+	}
+	batcher, err := internal.NewWithTag(typ, "")
+	if err != nil {
+		return nil, false
+	}
+	b.AppendHandlers(batcher)
+	return batcher, true
+}
+
 func (b *batch) Complete(
 	composer Handler,
 ) *promise.Promise[[]any] {
@@ -79,7 +98,6 @@ func (b *noBatch) CanBatch() bool {
 
 func (b *batchHandler) NoConstructor() {}
 
-//nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (b *batchHandler) Handle(
 	callback any,
 	greedy bool,
@@ -99,13 +117,7 @@ func (b *batchHandler) Handle(
 				}
 			} else if typ.Implements(batchingType) {
 				if batch := b.batch; batch != nil {
-					for _, h := range batch.Handlers() {
-						if _, ok := h.(batching); ok {
-							return cb.ReceiveResult(h, true, composer)
-						}
-					}
-					if batcher, err := internal.NewWithTag(typ, ""); err != nil {
-						batch.AppendHandlers(batcher)
+					if batcher, ok := batch.batcher(typ); ok {
 						return cb.ReceiveResult(batcher, true, composer)
 					}
 				}
@@ -217,21 +229,18 @@ var NoBatch BuilderFunc = func(handler Handler) Handler {
 	return &noBatchHandler{handler}
 }
 
+// GetBatch returns the batcher of type TB in the current batch, adding one if
+// needed.  It returns the zero value when there is no batch, or the batch was
+// not started for every one of the tags.
 func GetBatch[TB batching](handler Handler, tags ...any) TB {
 	var tb TB
 	if batch, _, ok, err := Resolve[*batch](handler); ok && err == nil && batch != nil {
 		for _, tag := range tags {
 			if !batch.ShouldBatch(tag) {
-				break
+				return tb
 			}
 		}
-		for _, handler := range batch.Handlers() {
-			if batcher, ok := handler.(TB); ok {
-				return batcher
-			}
-		}
-		if batcher, err := internal.NewWithTag(reflect.TypeFor[TB](), ""); err == nil {
-			batch.AppendHandlers(batcher)
+		if batcher, ok := batch.batcher(reflect.TypeFor[TB]()); ok {
 			return batcher.(TB)
 		}
 	}
