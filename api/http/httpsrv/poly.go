@@ -23,6 +23,17 @@ import (
 	"github.com/timewasted/go-accept-headers"
 )
 
+// Options configure how requests are served.  Set them for every request
+// with setup.Builder.Options, or for some with miruken.Options in middleware.
+type Options struct {
+	// MaxBodyBytes is the largest request body a PolyHandler reads.  Zero
+	// means DefaultMaxBodyBytes and a negative value means no limit.
+	MaxBodyBytes int64
+}
+
+// DefaultMaxBodyBytes limits a request body unless Options say otherwise.
+const DefaultMaxBodyBytes int64 = 10 << 20
+
 // PolyHandler is a Handler for processing polymorphic http requests.
 type PolyHandler struct {
 	logger logr.Logger
@@ -50,6 +61,8 @@ func (a *PolyHandler) ServeHTTP(
 		return
 	}
 
+	limitBody(w, r, h)
+
 	h = miruken.BuildUp(h, api.Polymorphic, provides.With(r.Context()))
 
 	msg, _, _, err := maps.Out[api.Message](h, r.Body, from)
@@ -59,6 +72,8 @@ func (a *PolyHandler) ServeHTTP(
 		fallback := http.StatusBadRequest
 		if _, ok := errors.AsType[promise.PanicError](err); ok {
 			fallback = http.StatusInternalServerError
+		} else if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			fallback = http.StatusRequestEntityTooLarge
 		}
 		a.encodeDecodeError(err, fallback, w, h)
 		return
@@ -98,6 +113,22 @@ func (a *PolyHandler) ServeHTTP(
 		} else {
 			a.encodeError(err, 0, w, h)
 		}
+	}
+}
+
+// limitBody stops the body of r being read past the limit.
+func limitBody(
+	w http.ResponseWriter,
+	r *http.Request,
+	h miruken.Handler,
+) {
+	options, _ := miruken.GetOptions[Options](h)
+	limit := options.MaxBodyBytes
+	if limit == 0 {
+		limit = DefaultMaxBodyBytes
+	}
+	if limit > 0 {
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
 }
 

@@ -9,6 +9,12 @@ are described on the
 
 ## Unreleased
 
+### Added
+
+- `httpsrv.Options.MaxBodyBytes` limits the body of an API request.  It is
+  10 MB unless set, and a larger body is answered with 413.  It was unlimited,
+  which a negative value restores.
+
 ### Removed
 
 - `authorizes.Builder.WithSubject`, which had no effect.  Policies receive the
