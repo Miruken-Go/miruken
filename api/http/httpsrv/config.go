@@ -42,7 +42,7 @@ func New(
 // ListenAndServe creates and starts an http.Server with the provided configuration.
 func ListenAndServe(
 	handler http.Handler,
-	_ *Config,
+	config *Config,
 ) error {
-	return New(handler, nil).ListenAndServe()
+	return New(handler, config).ListenAndServe()
 }

@@ -31,6 +31,14 @@ are described on the
 - Resolving all of a type returns each instance once.  A handler which also
   provides that type, or two providers answering with one pointer, could return
   it several times.  Equal values and repeats within a provided list are kept.
+- A server handler or middleware with a dependency which is resolved
+  asynchronously is now waited for.  The response was sent empty and the
+  handler ran afterwards, racing with the server.
+- The server logs why it answered 500 for a handler or middleware.
+- `httpsrv.ListenAndServe` uses the `Config` it is given.  It was ignored.
+- A function or method with the wrong parameters is no longer accepted as a
+  server handler, only to fail on every request.  Nor is middleware which
+  declares `next` after a dependency.
 
 ## 2.2.1
 

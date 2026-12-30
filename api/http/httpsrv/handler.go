@@ -134,12 +134,14 @@ func makeHandlerBinding(
 	fun reflect.Value,
 	idx int,
 ) (handlerBinding, error) {
-	if typ.NumIn() < 2 || typ.NumOut() > 0 {
+	if typ.NumIn() < idx+2 || typ.NumOut() > 0 {
 		return nil, nil
 	}
+	// The response and request come first, though either may be asked for
+	// as an interface it implements.
 	for i := range 2 {
-		if typ.In(i+idx) != handlerFuncType.In(i) {
-			continue
+		if !handlerFuncType.In(i).AssignableTo(typ.In(i + idx)) {
+			return nil, nil
 		}
 	}
 	caller, err := miruken.MakeCaller(fun)
@@ -251,7 +253,7 @@ func (a *funHandler) ServeHTTP(
 ) {
 	a.serve(w, r, func(c miruken.Handler) {
 		if err := a.binding.invoke(c, w, r); err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
+			fail(w, err)
 		}
 	})
 }
@@ -319,7 +321,7 @@ func (a *dynResHandler) ServeHTTP(
 ) {
 	a.serve(w, c, func(h any) {
 		if err := a.binding.invoke(c, h, w, r); err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
+			fail(w, err)
 		}
 	})
 }
@@ -329,7 +331,9 @@ func (b handlerBinding) invoke(
 	initArgs ...any,
 ) error {
 	_, pr, err := b(c, initArgs...)
-	if err != nil && pr != nil {
+	// Wait for a handler whose dependencies were not ready, or it would run
+	// after the response has been sent.
+	if err == nil && pr != nil {
 		_, err = pr.Await()
 	}
 	return err

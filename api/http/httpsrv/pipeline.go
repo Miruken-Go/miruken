@@ -167,7 +167,7 @@ func makeMiddlewareBinding(
 	fun reflect.Value,
 	idx int,
 ) (*middlewareBinding, error) {
-	if typ.NumIn() < 2 || typ.NumOut() > 0 {
+	if typ.NumIn() < idx+2 || typ.NumOut() > 0 {
 		return nil, nil
 	}
 	binding := middlewareBinding{}
@@ -176,12 +176,19 @@ func makeMiddlewareBinding(
 		typ.In(idx+1) != middlewareFuncType.In(1) {
 		return nil, nil
 	}
+	// The composer and next are passed by position, directly after the
+	// request.  Dependencies follow them.
+	direct := true
 	for i := 2 + idx; i < numArgs; i++ {
-		for j := 2; j < middlewareFuncType.NumIn(); j++ {
-			if typ.In(i) == middlewareFuncType.In(j) {
-				binding.argIndexes = append(binding.argIndexes, j)
-				break
-			}
+		switch arg := typ.In(i); {
+		case direct && arg == middlewareFuncType.In(2):
+			binding.argIndexes = append(binding.argIndexes, 2)
+		case direct && arg == middlewareFuncType.In(3):
+			binding.argIndexes = append(binding.argIndexes, 3)
+		case arg == middlewareFuncType.In(3):
+			return nil, nil
+		default:
+			direct = false
 		}
 	}
 	caller, err := miruken.MakeCaller(fun)
@@ -200,7 +207,7 @@ func (a *funMiddleware) ServeHTTP(
 	n func(miruken.Handler),
 ) {
 	if err := a.binding.invoke(h, n, w, r); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		fail(w, err)
 	}
 }
 
@@ -259,7 +266,7 @@ func (a *dynMiddleware) ServeHTTP(
 		}
 	}
 	if err := a.binding.invoke(h, n, middleware, w, r); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		fail(w, err)
 	}
 }
 
@@ -277,10 +284,16 @@ func (b middlewareBinding) invoke(
 		}
 	}
 	_, pr, err := b.caller(h, initArgs...)
-	if err != nil && pr != nil {
+	if err == nil && pr != nil {
 		_, err = pr.Await()
 	}
 	return err
+}
+
+// fail answers a request which could not be served, and logs why.
+func fail(w http.ResponseWriter, err error) {
+	log.Printf("httpsrv: %v", err)
+	w.WriteHeader(http.StatusInternalServerError)
 }
 
 func handlePanic(w http.ResponseWriter, _ *http.Request) {
