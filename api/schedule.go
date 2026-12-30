@@ -77,15 +77,24 @@ func (s *Scheduler) Concurrent(
 	})
 }
 
+// Sequential runs the requests in turn, stopping at the first failure or when
+// caller is canceled.
+//
+//nolint:revive // handler parameter order
 func (s *Scheduler) Sequential(
 	_ *handles.It, sequential SequentialBatch,
 	composer miruken.Handler,
+	caller context.Context,
 ) *promise.Promise[ScheduledResult] {
-	return promise.New(context.Background(), func(resolve func(ScheduledResult), _ func(error), _ func(func())) {
+	return promise.New(caller, func(resolve func(ScheduledResult), reject func(error), _ func(func())) {
 		requests := sequential.Requests
 		var responses []either.Monad[error, any]
 
 		for _, request := range requests {
+			if err := caller.Err(); err != nil {
+				reject(err)
+				return
+			}
 			response, success := process(request, composer)
 			responses = append(responses, response)
 			if !success {

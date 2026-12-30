@@ -62,6 +62,9 @@ func (f PolicyFunc) Apply(
 	return f(req, composer, next)
 }
 
+// Route sends routed to its http address.
+//
+//nolint:revive,contextcheck // handler parameter order
 func (r *Router) Route(
 	_ *struct {
 		handles.It
@@ -72,8 +75,9 @@ func (r *Router) Route(
 		args.FromOptions
 	}, options Options,
 	ctx miruken.HandleContext,
+	caller context.Context,
 ) *promise.Promise[any] {
-	return promise.New(context.Background(), func(resolve func(any), reject func(error), _ func(func())) {
+	return promise.New(caller, func(resolve func(any), reject func(error), _ func(func())) {
 		uri, err := r.resourceURI(routed, &options, &ctx)
 		if err != nil {
 			reject(fmt.Errorf("http router: %w", err))
@@ -99,7 +103,7 @@ func (r *Router) Route(
 			return
 		}
 
-		req, err := http.NewRequest(http.MethodPost, uri, &b)
+		req, err := http.NewRequestWithContext(caller, http.MethodPost, uri, &b)
 		if err != nil {
 			reject(fmt.Errorf("http router: %w", err))
 			return

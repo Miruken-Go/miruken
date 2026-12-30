@@ -29,6 +29,9 @@ are described on the
 ### Added
 
 - `setup.Options.ShutdownFailed` is told when a `Bootstrap` fails to shut down.
+- A handler or provider may take a `context.Context`.  It is the one supplied
+  with `provides.With`, or `context.Background()`.  Cancelling it aborts a
+  routed HTTP request and stops a sequential batch.
 
 ### Changed
 

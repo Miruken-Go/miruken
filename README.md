@@ -3,6 +3,22 @@ Core Miruken
 
     go get github.com/miruken-go/miruken/v2
 
+## Cancellation
+
+Supply a `context.Context` to a call, and any handler or provider it reaches can
+ask for it.  Without one they get `context.Background()`.
+
+```go
+h := miruken.BuildUp(handler, provides.With(ctx))
+_, err := api.Post(h, order)
+
+func (o *Orders) Place(_ *handles.It, order PlaceOrder, ctx context.Context) error
+```
+
+HTTP handlers already receive the request's context.  Cancelling also aborts a
+routed HTTP request and stops a sequential batch.  Don't take a context in the
+constructor of a singleton, which would keep the first caller's.
+
 ## Common tasks
 
 | Task | Where | Command |

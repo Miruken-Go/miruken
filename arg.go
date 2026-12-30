@@ -1,6 +1,7 @@
 package miruken
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"reflect"
@@ -233,12 +234,22 @@ func (r *defaultDependencyResolver) Resolve(
 		builder.WithConstraints(spec.constraints...)
 	}
 	p := builder.Build()
+	// A handler asking for a context.Context is given the background one when
+	// none is supplied, unless it asked for a particular one.
+	background := typ == goContextType &&
+		(dep.spec == nil || len(dep.spec.constraints) == 0)
 	if result, pr, err2 := p.Resolve(ctx, many); err2 != nil {
 		err = fmt.Errorf("arg: unable to resolve dependency %v: %w", typ, err2)
 	} else if pr == nil {
+		if result == nil && background {
+			result = context.Background()
+		}
 		v, err = resolveResult(result, typ, many, dep.Optional())
 	} else {
 		pv = promise.Then(pr, func(res any) reflect.Value {
+			if res == nil && background {
+				res = context.Background()
+			}
 			val, err := resolveResult(res, typ, many, dep.Optional())
 			if err != nil {
 				panic(err)
@@ -401,3 +412,5 @@ var (
 	handleCtxType   = reflect.TypeFor[HandleContext]()
 	depResolverType = reflect.TypeFor[DependencyResolver]()
 )
+
+var goContextType = reflect.TypeFor[context.Context]()
