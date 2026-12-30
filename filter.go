@@ -296,8 +296,9 @@ type (
 	}
 )
 
-// noFilters is the shared, non-nil, empty result of orderFilters.
-var noFilters = []providedFilter{}
+// noFilters is the shared empty result of orderFilters.  It must not be nil,
+// which callers read as a rejected binding.
+var noFilters = make([]providedFilter, 0)
 
 //nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func orderFilters(
