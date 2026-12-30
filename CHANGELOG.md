@@ -22,6 +22,8 @@ are described on the
 
 ### Fixed
 
+- Type names found by `GoPolymorphism` were remembered for the whole process.
+  Each setup now remembers its own.
 - A singleton or scoped provider that returned nil, or did not handle a
   request, was never asked again. Only an instance is remembered now.
 - `jwks.KeySet` remembered only the first address, so every other address was

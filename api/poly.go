@@ -25,7 +25,12 @@ type (
 	}
 
 	// GoPolymorphism provides type information using GO types names.
-	GoPolymorphism struct{}
+	GoPolymorphism struct {
+		// types holds the types found by name.  Each setup has its own
+		// GoPolymorphism, so setups do not see each other's types.
+		types atomic.Pointer[map[string]any]
+		lock  sync.Mutex
+	}
 
 	// UnknownTypeIDError reports an invalid type discriminator.
 	UnknownTypeIDError struct {
@@ -127,7 +132,7 @@ func (m *GoPolymorphism) Dynamic(
 	ctx miruken.HandleContext,
 ) any {
 	if key, ok := create.Key().(string); ok {
-		if types := dynamicTypeMap.Load(); types != nil {
+		if types := m.types.Load(); types != nil {
 			if proto, ok := (*types)[key]; ok {
 				return proto
 			}
@@ -143,9 +148,9 @@ func (m *GoPolymorphism) Dynamic(
 			}
 		}
 		if proto != nil {
-			dynamicTypeLock.Lock()
-			defer dynamicTypeLock.Unlock()
-			types := dynamicTypeMap.Load()
+			m.lock.Lock()
+			defer m.lock.Unlock()
+			types := m.types.Load()
 			if types != nil {
 				if cached, ok := (*types)[key]; ok {
 					return cached
@@ -155,7 +160,7 @@ func (m *GoPolymorphism) Dynamic(
 				types = &map[string]any{}
 			}
 			(*types)[key] = proto
-			dynamicTypeMap.Store(types)
+			m.types.Store(types)
 			return proto
 		}
 	}
@@ -199,7 +204,4 @@ var (
 		"[]string":       new([]string),
 		"[]interface {}": new([]any),
 	}
-
-	dynamicTypeLock sync.Mutex
-	dynamicTypeMap  = atomic.Pointer[map[string]any]{}
 )
