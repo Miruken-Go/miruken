@@ -118,6 +118,6 @@ func DispatchCallback(
 		return NotHandled
 	}
 	var builder HandlesBuilder
-	return builder.WithCallback(callback).New().
+	return builder.WithCallback(callback).Build().
 		Dispatch(handler, greedy, composer)
 }

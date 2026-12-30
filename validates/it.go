@@ -147,7 +147,7 @@ func (b *Builder) ForSource(
 	return b
 }
 
-func (b *Builder) New() *It {
+func (b *Builder) Build() *It {
 	return &It{
 		CallbackBase: b.CallbackBase(),
 		source:       b.source,
@@ -166,7 +166,7 @@ func Constraints(
 	var builder Builder
 	builder.ForSource(source).
 		WithConstraints(constraints...)
-	val := builder.New()
+	val := builder.Build()
 	if result := handler.Handle(val, true, nil); result.IsError() {
 		err = result.Error()
 	} else if !result.Handled() {

@@ -26,7 +26,7 @@ func (k Key) Resolve(
 	ctx HandleContext,
 ) (v reflect.Value, pv *promise.Promise[reflect.Value], err error) {
 	var builder ProvidesBuilder
-	p := builder.WithKey(string(k)).New()
+	p := builder.WithKey(string(k)).Build()
 	if result, pr, err2 := p.Resolve(ctx, false); err2 != nil {
 		err = fmt.Errorf("key: unable to resolve dependency %q: %w", k, err2)
 	} else if pr == nil {

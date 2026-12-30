@@ -112,7 +112,7 @@ func (n Next) Handle(
 		cb = c
 	} else {
 		var builder HandlesBuilder
-		cb = builder.WithCallback(callback).New()
+		cb = builder.WithCallback(callback).Build()
 	}
 	if result := composer.Handle(cb, greedy, nil); result.IsError() {
 		return nil, nil, result.Error()
@@ -178,7 +178,7 @@ func (f *filterSpecProvider) Filters(
 ) ([]Filter, error) {
 	spec := f.spec
 	var builder ProvidesBuilder
-	p := builder.WithKey(spec.typ).New()
+	p := builder.WithKey(spec.typ).Build()
 	resolve, pr, err := p.Resolve(composer, false)
 	if err != nil {
 		return nil, err

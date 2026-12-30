@@ -45,9 +45,9 @@ func (b *ResolvesBuilder) WithGreedy(
 	return b
 }
 
-func (b *ResolvesBuilder) New(callback Callback) *Resolves {
+func (b *ResolvesBuilder) Build(callback Callback) *Resolves {
 	resolves := &Resolves{
-		Provides: b.WithTrigger(callback).Build(),
+		Provides: b.WithTrigger(callback).BuildValue(),
 		greedy:   b.greedy,
 	}
 	resolves.setAcceptor(resolves)

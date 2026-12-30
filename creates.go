@@ -58,7 +58,7 @@ func (b *CreatesBuilder) WithKey(
 	return b
 }
 
-func (b *CreatesBuilder) New() *Creates {
+func (b *CreatesBuilder) Build() *Creates {
 	return &Creates{
 		CallbackBase: b.CallbackBase(),
 		key:          b.key,
@@ -87,7 +87,7 @@ func CreateKey[T any](
 	builder.WithKey(key).
 		IntoTarget(&target).
 		WithConstraints(constraints...)
-	creates := builder.New()
+	creates := builder.Build()
 	if result := handler.Handle(creates, false, nil); result.IsError() {
 		err = result.Error()
 	} else if !result.handled {
@@ -113,7 +113,7 @@ func CreateAll[T any](
 	builder.WithKey(reflect.TypeFor[T]()).
 		IntoTarget(&target).
 		WithConstraints(constraints...)
-	creates := builder.New()
+	creates := builder.Build()
 	if result := handler.Handle(creates, true, nil); result.IsError() {
 		err = result.Error()
 	} else if result.handled {

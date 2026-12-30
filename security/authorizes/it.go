@@ -74,7 +74,7 @@ func (b *Builder) WithSubject(
 	return b
 }
 
-func (b *Builder) New() *It {
+func (b *Builder) Build() *It {
 	return &It{
 		CallbackBase: b.CallbackBase(),
 		action:       b.action,
@@ -110,7 +110,7 @@ func access(
 	var builder Builder
 	builder.ForAction(action).
 		WithConstraints(constraints...)
-	auth := builder.New()
+	auth := builder.Build()
 	if result := handler.Handle(auth, false, nil); result.IsError() {
 		return false, nil, result.Error()
 	} else if !result.Handled() {

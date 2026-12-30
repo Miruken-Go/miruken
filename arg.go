@@ -232,7 +232,7 @@ func (r *defaultDependencyResolver) Resolve(
 	if spec := dep.spec; spec != nil {
 		builder.WithConstraints(spec.constraints...)
 	}
-	p := builder.New()
+	p := builder.Build()
 	if result, pr, err2 := p.Resolve(ctx, many); err2 != nil {
 		err = fmt.Errorf("arg: unable to resolve dependency %v: %w", typ, err2)
 	} else if pr == nil {

@@ -89,7 +89,7 @@ func (b *Builder) FromSource(
 	return b
 }
 
-func (b *Builder) New() *It {
+func (b *Builder) Build() *It {
 	return &It{
 		CallbackBase: b.CallbackBase(),
 		key:          b.key,
@@ -111,7 +111,7 @@ func Out[T any](
 	builder.FromSource(source).
 		IntoTarget(&target).
 		WithConstraints(constraints...)
-	m = builder.New()
+	m = builder.Build()
 	if result := handler.Handle(m, false, nil); result.IsError() {
 		err = result.Error()
 	} else if !result.Handled() {
@@ -144,7 +144,7 @@ func Into[T any](
 	} else {
 		builder.IntoTarget(target)
 	}
-	m = builder.New()
+	m = builder.Build()
 	if result := handler.Handle(m, false, nil); result.IsError() {
 		err = result.Error()
 	} else if !result.Handled() {
@@ -168,7 +168,7 @@ func Key[T any](
 	builder.WithKey(key).
 		IntoTarget(&target).
 		WithConstraints(constraints...)
-	m = builder.New()
+	m = builder.Build()
 	if result := handler.Handle(m, false, nil); result.IsError() {
 		err = result.Error()
 	} else if !result.Handled() {
@@ -200,7 +200,7 @@ func All[T any](
 		builder.FromSource(ts.Index(i).Interface()).
 			IntoTarget(&target[i]).
 			WithConstraints(constraints...)
-		m := builder.New()
+		m := builder.Build()
 		if result := handler.Handle(m, false, nil); result.IsError() {
 			return nil, nil, result.Error()
 		} else if !result.Handled() {

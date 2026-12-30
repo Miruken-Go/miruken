@@ -192,7 +192,7 @@ func (b *ProvidesBuilder) WithConstraints(
 	return b.CallbackBuilder.WithConstraints(cs...)
 }
 
-func (b *ProvidesBuilder) Build() Provides {
+func (b *ProvidesBuilder) BuildValue() Provides {
 	return Provides{
 		CallbackBase: b.CallbackBase(),
 		key:          b.key,
@@ -203,7 +203,7 @@ func (b *ProvidesBuilder) Build() Provides {
 	}
 }
 
-func (b *ProvidesBuilder) New() *Provides {
+func (b *ProvidesBuilder) Build() *Provides {
 	p := &Provides{
 		CallbackBase: b.CallbackBase(),
 		key:          b.key,
@@ -240,7 +240,7 @@ func ResolveKey[T any](
 	builder.WithConstraints(constraints...)
 	builder.WithKey(key).
 		IntoTarget(&target)
-	p := builder.New()
+	p := builder.Build()
 	if result := handler.Handle(p, false, nil); result.IsError() {
 		err = result.Error()
 	} else if result.handled {
@@ -270,7 +270,7 @@ func ResolveAll[T any](
 	builder.WithConstraints(constraints...)
 	builder.WithKey(reflect.TypeFor[T]()).
 		IntoTarget(&target)
-	p := builder.New()
+	p := builder.Build()
 	if result := handler.Handle(p, true, nil); result.IsError() {
 		err = result.Error()
 	} else if result.handled {

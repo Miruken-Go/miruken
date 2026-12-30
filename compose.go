@@ -29,7 +29,7 @@ func (c *Composition) Dispatch(
 		return DispatchCallback(handler, cb, greedy, composer)
 	}
 	var builder HandlesBuilder
-	return builder.WithCallback(c).New().
+	return builder.WithCallback(c).Build().
 		Dispatch(handler, greedy, composer)
 }
 

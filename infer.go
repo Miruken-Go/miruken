@@ -99,7 +99,7 @@ func (b *methodIntercept) Invoke(
 		WithGreedy(ctx.Greedy).
 		WithParent(parent).
 		WithKey(typ)
-	resolves := builder.New(callback)
+	resolves := builder.Build(callback)
 	result := ctx.Handle(resolves, true, nil)
 	if result.IsError() {
 		return nil, nil, result.Error()

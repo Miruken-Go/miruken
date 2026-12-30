@@ -74,7 +74,7 @@ func (b *AppliesBuilder) WithEvent(
 	return b
 }
 
-func (b *AppliesBuilder) New() *Applies {
+func (b *AppliesBuilder) Build() *Applies {
 	return &Applies{
 		CallbackBase: b.CallbackBase(),
 		event:        b.event,
@@ -91,7 +91,7 @@ func Apply(
 		panic("handler cannot be nil")
 	}
 	var builder AppliesBuilder
-	applies := builder.WithEvent(event).New()
+	applies := builder.WithEvent(event).Build()
 	if result := handler.Handle(applies, false, nil); result.IsError() {
 		return result.Error()
 	} else if !result.Handled() {
