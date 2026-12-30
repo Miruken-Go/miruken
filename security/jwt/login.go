@@ -18,7 +18,15 @@ import (
 
 type (
 	// LoginModule authenticates a subject from a JWT (JSON Web Token).
+	// Its options are:
+	//
+	//	issuer    the required "iss" of a token
+	//	audience  the required "aud" of a token
+	//	jwks      where the keys come from, as "uri" or "keys"
+	//	expiry    "optional" accepts a token without "exp", which never
+	//	          expires.  By default a token must have one.
 	LoginModule struct {
+		noExpiry   bool
 		issuer     string
 		audience   string
 		jwksURI    string
@@ -43,6 +51,9 @@ var (
 	ErrScopeNameRequired     = errors.New("scope name is required")
 	ErrInvalidIssuerOption   = errors.New("invalid issuer option")
 	ErrInvalidAudOption      = errors.New("invalid audience option")
+	ErrInvalidExpiryOption   = errors.New(`invalid expiry option, expected "required" or "optional"`)
+	ErrIssuerRequired        = errors.New("option issuer is required")
+	ErrAudienceRequired      = errors.New("option audience is required")
 	ErrInvalidJwksOption     = errors.New("invalid jwks option")
 	ErrInvalidJwksURL        = errors.New("invalid jwks.uri option")
 	ErrJwksURLOrKeysRequired = errors.New("option jwks.uri or jwks.keys is required")
@@ -86,13 +97,38 @@ func (l *LoginModule) Init(opts map[string]any) error {
 			err = readString(opt, &l.audience, ErrInvalidAudOption)
 		case "jwks":
 			err = l.initJwks(opt)
+		case "expiry":
+			err = l.initExpiry(opt)
 		}
 		if err != nil {
 			return err
 		}
 	}
+	if l.issuer == "" {
+		return ErrIssuerRequired
+	}
+	if l.audience == "" {
+		return ErrAudienceRequired
+	}
 	if (l.jwksURI == "") == (len(l.jwksJSON) == 0) {
 		return ErrJwksURLOrKeysRequired
+	}
+	return nil
+}
+
+// initExpiry reads whether a token must expire.
+func (l *LoginModule) initExpiry(opt any) error {
+	var expiry string
+	if err := readString(opt, &expiry, ErrInvalidExpiryOption); err != nil {
+		return err
+	}
+	switch strings.ToLower(expiry) {
+	case "required":
+		l.noExpiry = false
+	case "optional":
+		l.noExpiry = true
+	default:
+		return ErrInvalidExpiryOption
 	}
 	return nil
 }
@@ -147,8 +183,13 @@ func (l *LoginModule) Login(
 		return err
 	}
 
-	token, err := jwt.Parse(tokenStr, keys,
-		jwt.WithIssuer(l.issuer), jwt.WithAudience(l.audience))
+	checks := []jwt.ParserOption{
+		jwt.WithIssuer(l.issuer), jwt.WithAudience(l.audience),
+	}
+	if !l.noExpiry {
+		checks = append(checks, jwt.WithExpirationRequired())
+	}
+	token, err := jwt.Parse(tokenStr, keys, checks...)
 	if err != nil {
 		return err
 	} else if !token.Valid {

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
+	"maps"
 	"math/big"
 	"testing"
 	"time"
@@ -22,28 +23,46 @@ import (
 // login signs the claims with a throwaway key and logs in with the token.
 func signIn(t *testing.T, claims gojwt.MapClaims) (security.Subject, error) {
 	t.Helper()
+	return signInWith(t, claims, nil)
+}
+
+// signInWith also adds module options, and leaves out the omitted claims.
+func signInWith(
+	t *testing.T,
+	claims gojwt.MapClaims,
+	options map[string]any,
+	omit ...string,
+) (security.Subject, error) {
+	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 
 	claims["iss"], claims["aud"] = "issuer", "audience"
-	claims["exp"] = time.Now().Add(time.Minute).Unix()
+	if _, ok := claims["exp"]; !ok {
+		claims["exp"] = time.Now().Add(time.Minute).Unix()
+	}
+	for _, claim := range omit {
+		delete(claims, claim)
+	}
 	token := gojwt.NewWithClaims(gojwt.SigningMethodRS256, claims)
 	token.Header["kid"] = "test"
 	signed, err := token.SignedString(key)
 	require.NoError(t, err)
 
 	encode := base64.RawURLEncoding.EncodeToString
+	moduleOptions := map[string]any{
+		"issuer":   "issuer",
+		"audience": "audience",
+		"jwks": map[string]any{"keys": []any{map[string]any{
+			"kty": "RSA", "kid": "test", "alg": "RS256",
+			"n": encode(key.N.Bytes()),
+			"e": encode(big.NewInt(int64(key.E)).Bytes()),
+		}}},
+	}
+	maps.Copy(moduleOptions, options)
 	flow, err := login.NewFlow(login.Flow{{
-		Module: "login.jwt",
-		Options: map[string]any{
-			"issuer":   "issuer",
-			"audience": "audience",
-			"jwks": map[string]any{"keys": []any{map[string]any{
-				"kty": "RSA", "kid": "test", "alg": "RS256",
-				"n": encode(key.N.Bytes()),
-				"e": encode(big.NewInt(int64(key.E)).Bytes()),
-			}}},
-		},
+		Module:  "login.jwt",
+		Options: moduleOptions,
 	}})
 	require.NoError(t, err)
 

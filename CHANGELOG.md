@@ -26,6 +26,13 @@ are described on the
 - `authorizes.Builder.WithSubject`, which had no effect.  Policies receive the
   subject as a dependency.
 
+### Changed
+
+- JWT login rejects a token without an expiry. The module option
+  `expiry: optional` accepts one.
+- The JWT module now fails to start without `issuer` and `audience`. Any
+  issuer was accepted before when none was configured.
+
 ### Fixed
 
 - `BestEffort` and `Notify` ignored a declined request only when the handler
