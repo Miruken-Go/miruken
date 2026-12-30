@@ -3,8 +3,8 @@ package httpsrv
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/textproto"
 	"runtime"
@@ -18,6 +18,7 @@ import (
 	"github.com/miruken-go/miruken/v2/internal"
 	"github.com/miruken-go/miruken/v2/internal/seq"
 	"github.com/miruken-go/miruken/v2/maps"
+	"github.com/miruken-go/miruken/v2/promise"
 	"github.com/miruken-go/miruken/v2/provides"
 	"github.com/timewasted/go-accept-headers"
 )
@@ -53,7 +54,13 @@ func (a *PolyHandler) ServeHTTP(
 
 	msg, _, _, err := maps.Out[api.Message](h, r.Body, from)
 	if err != nil {
-		a.encodeError(err, http.StatusUnsupportedMediaType, w, h)
+		// The body could not be decoded, which is the client's mistake
+		// unless decoding panicked.
+		fallback := http.StatusBadRequest
+		if _, ok := errors.AsType[promise.PanicError](err); ok {
+			fallback = http.StatusInternalServerError
+		}
+		a.encodeDecodeError(err, fallback, w, h)
 		return
 	}
 
@@ -202,8 +209,32 @@ func (a *PolyHandler) encodeError(
 			return
 		}
 	}
+	a.writeError(err, http.StatusInternalServerError, w, handler)
+}
+
+// encodeDecodeError reports that the request could not be decoded.
+func (a *PolyHandler) encodeDecodeError(
+	err error,
+	fallback int,
+	w http.ResponseWriter,
+	handler miruken.Handler,
+) {
+	if _, ok := errors.AsType[*miruken.NotHandledError](err); ok {
+		w.WriteHeader(http.StatusUnsupportedMediaType)
+		return
+	}
+	a.writeError(err, fallback, w, handler)
+}
+
+// writeError writes err with the status mapped for it, or else fallback.
+func (a *PolyHandler) writeError(
+	err error,
+	fallback int,
+	w http.ResponseWriter,
+	handler miruken.Handler,
+) {
 	w.Header().Set("Content-Type", api.ToJSON.Name())
-	statusCode := http.StatusInternalServerError
+	statusCode := fallback
 	handler = miruken.BuildUp(handler, miruken.BestEffort)
 	if sc, _, _, e := maps.Out[int](handler, err, toStatusCode); sc != 0 && e == nil {
 		statusCode = sc
@@ -236,12 +267,18 @@ func formatAccept(a accept.Accept) *maps.Format {
 func (a *PolyHandler) handlePanic(w http.ResponseWriter) {
 	if r := recover(); r != nil {
 		err, _ := r.(error)
+		if err == nil {
+			err = promise.PanicError{Value: r}
+		}
 		buf := make([]byte, 2048)
 		n := runtime.Stack(buf, false)
 		buf = buf[:n]
-		msg := fmt.Sprintf("%v", r)
-		a.logger.Error(err, "recovering from http panic", "stack", string(buf))
-		http.Error(w, msg, http.StatusInternalServerError)
+		if a.logger.GetSink() == nil {
+			slog.Error("recovering from http panic", "error", err, "stack", string(buf))
+		} else {
+			a.logger.Error(err, "recovering from http panic", "stack", string(buf))
+		}
+		http.Error(w, "500 internal server error", http.StatusInternalServerError)
 	}
 }
 

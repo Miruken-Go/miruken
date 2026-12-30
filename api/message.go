@@ -62,10 +62,10 @@ func newStash(
 //nolint:gocritic // err is an out parameter
 func recoverAsError(operation string, err *error) {
 	if r := recover(); r != nil {
-		if e, ok := r.(error); ok {
-			*err = e
+		if _, ok := r.(error); ok {
+			*err = promise.Recovered(r)
 		} else {
-			*err = fmt.Errorf("%s: panic: %v", operation, r)
+			*err = fmt.Errorf("%s: panic: %w", operation, promise.Recovered(r))
 		}
 	}
 }

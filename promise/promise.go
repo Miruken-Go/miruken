@@ -2,7 +2,6 @@ package promise
 
 import (
 	"context"
-	"fmt"
 	"sync"
 )
 
@@ -221,16 +220,8 @@ func runOnCancel(fun func()) {
 }
 
 func (p *Promise[T]) handlePanic() {
-	err := recover()
-	if err == nil {
-		return
-	}
-
-	switch v := err.(type) {
-	case error:
-		p.reject(v)
-	default:
-		p.reject(fmt.Errorf("%+v", v))
+	if r := recover(); r != nil {
+		p.reject(Recovered(r))
 	}
 }
 

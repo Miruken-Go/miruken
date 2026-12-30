@@ -28,6 +28,8 @@ are described on the
 
 ### Added
 
+- `promise.PanicError` marks a recovered panic which was not a deliberate error,
+  and `promise.Recovered` makes the error for one.
 - `setup.Options.ShutdownFailed` is told when a `Bootstrap` fails to shut down.
 - A handler or provider may take a `context.Context`.  It is the one supplied
   with `provides.With`, or `context.Background()`.  Cancelling it aborts a
@@ -46,6 +48,9 @@ are described on the
 
 ### Fixed
 
+- An HTTP response no longer carries the details of a panic.  They are logged,
+  and the client is told "internal server error".
+- A request body which cannot be decoded is answered with 400 instead of 500.
 - A message posted to `/publish` is published to every handler.  It was sent
   to one, and was an error when none handled it.
 - The HTTP router no longer sends a request after failing to encode it.

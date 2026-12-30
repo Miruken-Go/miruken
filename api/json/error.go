@@ -2,10 +2,14 @@ package json
 
 import (
 	"errors"
+	"log/slog"
 
+	"github.com/go-logr/logr"
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/api"
+	"github.com/miruken-go/miruken/v2/args"
 	"github.com/miruken-go/miruken/v2/maps"
+	"github.com/miruken-go/miruken/v2/promise"
 	"github.com/miruken-go/miruken/v2/validates"
 )
 
@@ -87,9 +91,25 @@ func (m *SurrogateMapper) ReplaceError(
 		maps.It
 		maps.Format `to:"application/json"`
 	}, err error,
+	_ *struct{ args.Optional }, logger logr.Logger,
 	ctx miruken.HandleContext,
 ) ([]byte, error) {
-	sur := Error{err.Error()}
+	message := err.Error()
+	// What panicked is logged here, and not sent to whoever called.
+	if _, ok := errors.AsType[promise.PanicError](err); ok {
+		logPanic(logger, err)
+		message = "internal server error"
+	}
+	sur := Error{message}
 	js, _, _, err := maps.Out[[]byte](ctx, sur, api.ToJSON)
 	return js, err
+}
+
+// logPanic logs err with logger, or the default one when none is configured.
+func logPanic(logger logr.Logger, err error) {
+	if logger.GetSink() == nil {
+		slog.Error("recovered from a panic", "error", err)
+	} else {
+		logger.Error(err, "recovered from a panic")
+	}
 }

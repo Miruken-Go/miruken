@@ -66,7 +66,8 @@ func TestPromise_Panic(t *testing.T) {
 
 	val, err := p1.Await()
 	require.Error(t, err)
-	require.Equal(t, errors.New("random error"), err)
+	require.EqualError(t, err, "random error")
+	require.ErrorAs(t, err, new(promise.PanicError))
 	require.Nil(t, val)
 
 	val, err = p2.Await()
