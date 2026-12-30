@@ -7,7 +7,7 @@ heading and publishes the section as the release notes.  Releases before 2.2.0
 are described on the
 [releases page](https://github.com/Miruken-Go/miruken/releases).
 
-## Unreleased
+## 2.2.0
 
 ### Breaking changes
 
