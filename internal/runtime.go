@@ -136,11 +136,20 @@ func CopyIndirect(src, target any) {
 	} else {
 		if st := srcVal.Type(); st.Kind() == reflect.Pointer && st.Elem() == typ {
 			srcVal = reflect.Indirect(srcVal)
-		} else if !st.AssignableTo(typ) && st.ConvertibleTo(typ) {
-			srcVal = srcVal.Convert(typ)
-		} else if typ.Kind() == reflect.Slice {
-			if sv, ok := CoerceSlice(srcVal, typ.Elem()); ok {
-				srcVal = sv
+		} else {
+			assignable := st.AssignableTo(typ)
+			if !assignable && st.ConvertibleTo(typ) {
+				srcVal = srcVal.Convert(typ)
+			} else {
+				if typ.Kind() == reflect.Slice {
+					if sv, ok := CoerceSlice(srcVal, typ.Elem()); ok {
+						srcVal, assignable = sv, true
+					}
+				}
+				if !assignable {
+					panic(fmt.Sprintf("miruken: asked for %v but a handler "+
+						"or provider answered with %v", typ, st))
+				}
 			}
 		}
 		val.Set(srcVal)

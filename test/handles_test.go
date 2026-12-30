@@ -1090,7 +1090,7 @@ func (suite *HandlesTestSuite) TestHandles() {
 			suite.Run("Mismatch", func() {
 				defer func() {
 					if r := recover(); r != nil {
-						suite.Equal("reflect.Set: value of type *test.Foo is not assignable to type int", r)
+						suite.Equal("miruken: asked for int but a handler or provider answered with *test.Foo", r)
 					} else {
 						suite.Fail("Expected error")
 					}

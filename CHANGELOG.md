@@ -18,6 +18,8 @@ are described on the
 
 - A handler which requires principals, such as `principal.Role`, now grants
   access to a subject holding them.  It denied every subject.
+- When a handler or provider answers with a type other than the one asked for,
+  the panic now says both types instead of being a `reflect.Set` one.
 
 ## 2.2.1
 
