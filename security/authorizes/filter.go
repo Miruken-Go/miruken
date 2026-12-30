@@ -123,12 +123,23 @@ func checkBindingPrincipals(
 ) bool {
 	for _, m := range binding.Metadata() {
 		if p, ok := m.(security.Principal); ok {
-			if !principal.All(subject, p) {
+			if !principal.All(subject, declared(p)) {
 				return false
 			}
 		}
 	}
 	return true
+}
+
+// declared returns p as a subject holds it.  A binding keeps what its handler
+// declares by pointer, and a pointer never equals the value it points to.
+func declared(p security.Principal) security.Principal {
+	if v := reflect.ValueOf(p); v.Kind() == reflect.Pointer && v.Elem().Comparable() {
+		if value, ok := v.Elem().Interface().(security.Principal); ok {
+			return value
+		}
+	}
+	return p
 }
 
 var filters = []miruken.Filter{filter{}}

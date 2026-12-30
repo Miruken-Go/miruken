@@ -7,6 +7,13 @@ heading and publishes the section as the release notes.  Releases before 2.2.0
 are described on the
 [releases page](https://github.com/Miruken-Go/miruken/releases).
 
+## Unreleased
+
+### Fixed
+
+- A handler which requires principals, such as `principal.Role`, now grants
+  access to a subject holding them.  It denied every subject.
+
 ## 2.2.1
 
 ### Changed
