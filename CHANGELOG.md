@@ -16,6 +16,10 @@ are described on the
 
 ### Fixed
 
+- **Dispatch could permanently skip handler methods.**  When a method was found
+  through an interface or `any`, the one which answered the first callback of a
+  type was where every later one started.  A server whose first message had an
+  unknown `@type` decoded every later message as a map until restarted.
 - A handler which requires principals, such as `principal.Role`, now grants
   access to a subject holding them.  It denied every subject.
 - When a handler or provider answers with a type other than the one asked for,

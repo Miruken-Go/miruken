@@ -133,10 +133,19 @@ func (b *indexedBindingList) reduce(
 				needsIndex = true
 			}
 		}
+		// The first binding whose key matches, which is where later lookups
+		// may start.  Those before it can never match this key, whereas those
+		// after it can be passed over by one callback and answer the next.
+		var first *list.Element
 		for elem != nil {
 			binding := elem.Value.(Binding)
+			if needsIndex && first == nil {
+				if matches, _ := policy.MatchesKey(binding.Key(), key, false); matches {
+					first = elem
+				}
+			}
 			if result, done = reducer(binding, result); done {
-				if needsIndex {
+				if needsIndex && first != nil {
 					// Since interfaces implemented by a type are implied
 					// and cannot be enumerated, we need to dynamically index
 					// the binding for future lookups.
@@ -147,11 +156,11 @@ func (b *indexedBindingList) reduce(
 					if dynIndex != nil {
 						if _, ok := (*dynIndex)[key]; !ok {
 							di := maps.Clone(*dynIndex)
-							di[key] = elem
+							di[key] = first
 							dynIndex = &di
 						}
 					} else {
-						dynIndex = &map[any]*list.Element{key: elem}
+						dynIndex = &map[any]*list.Element{key: first}
 					}
 					b.dynIndex.Store(dynIndex)
 					b.dynLock.Unlock()
