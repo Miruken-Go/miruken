@@ -9,6 +9,12 @@ are described on the
 
 ## Unreleased
 
+### Changed
+
+- The `WWW-Authenticate` header no longer tells the client why authentication
+  failed.  Its `error_description` is "authentication failed", and the
+  authentication middleware logs the cause.
+
 ### Fixed
 
 - Invalid output is no longer accepted when an asynchronous output validator
@@ -17,6 +23,9 @@ are described on the
   asynchronous output validator accepts it.
 - Reading a multipart message without `api.Polymorphic` no longer silently
   drops its main part.
+- Quotes in `WWW-Authenticate` values are escaped.
+- `auth.WriteWWWAuthenticateHeader` no longer panics on a `login.Error` without
+  a cause.
 
 ## 2.2.0
 

@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -92,6 +91,7 @@ func (a *Authentication) ServeHTTP(
 		scheme := flow.scheme
 		if ch, ok, err := scheme.Accept(r); ok {
 			if err != nil {
+				log.Printf("auth: %v", err)
 				sc := scheme.Challenge(w, r, err)
 				w.WriteHeader(sc)
 				return
@@ -117,6 +117,7 @@ func (a *Authentication) ServeHTTP(
 					return
 				}
 			} else {
+				log.Printf("auth: %v", err)
 				statusCode := scheme.Challenge(w, r, err)
 				w.WriteHeader(statusCode)
 				return
@@ -136,6 +137,8 @@ func (a *Authentication) ServeHTTP(
 
 // WriteWWWAuthenticateHeader writes the `WWW-Authenticate`
 // http response header for the supplied scheme.
+// An err is described only as a failed authentication, since what went wrong
+// is not for the client.  Supply an "error_description" param to say more.
 func WriteWWWAuthenticateHeader(
 	w http.ResponseWriter,
 	scheme string,
@@ -148,43 +151,30 @@ func WriteWWWAuthenticateHeader(
 	}
 	var h strings.Builder
 	h.WriteString(scheme)
-	if realm != "" {
-		h.WriteString(" realm=\"")
-		h.WriteString(realm)
-		h.WriteString("\"")
-	}
-	for k, v := range params {
+	write := func(name, value string) {
 		if h.Len() > len(scheme) {
 			h.WriteString(",")
 		}
 		h.WriteString(" ")
-		h.WriteString(k)
+		h.WriteString(name)
 		h.WriteString("=\"")
-		h.WriteString(v)
+		h.WriteString(quoted.Replace(value))
 		h.WriteString("\"")
 	}
-	if _, ok := params["error_description"]; !ok {
-		if err != nil {
-			if h.Len() > len(scheme) {
-				h.WriteString(",")
-			}
-			var errDesc string
-			var le login.Error
-			switch {
-			case errors.As(err, &le):
-				errDesc = le.Cause.Error()
-			default:
-				errDesc = le.Error()
-			}
-			if errDesc != "" {
-				h.WriteString(" error_description=\"")
-				h.WriteString(errDesc)
-				h.WriteString("\"")
-			}
-		}
+	if realm != "" {
+		write("realm", realm)
+	}
+	for k, v := range params {
+		write(k, v)
+	}
+	if _, ok := params["error_description"]; !ok && err != nil {
+		write("error_description", "authentication failed")
 	}
 	w.Header().Add("WWW-Authenticate", h.String())
 }
+
+// quoted escapes what would end a quoted string (RFC 9110).
+var quoted = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 
 // WithFlowAlias starts a new authentication flow builder
 // with an alias to a login flow.
