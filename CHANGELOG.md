@@ -35,6 +35,8 @@ are described on the
 
 ### Fixed
 
+- `koanf.ConvertSlices` could drop the named keys of a map that also had
+  numbered ones, and panicked on a negative number.
 - A handler taking options by pointer with `FromOptions` panicked.
 - `Option.SetValue` did not mark the option as set, so the value was ignored.
 - `HandleResult.OrBlock` returned not handled when its block handled the

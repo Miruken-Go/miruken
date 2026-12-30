@@ -40,9 +40,9 @@ func MergeStrict(src, dest map[string]any) error {
 	return maps.MergeStrict(src, dest)
 }
 
-// ConvertSlices converts maps with all integral keys into a
-// slice with corresponding indices.
-// returns the slice and true if successful
+// ConvertSlices converts maps whose keys are all indices into slices with
+// the corresponding elements, including the maps nested in m.  It returns the
+// slice and true if every key of m is an index.
 func ConvertSlices(m map[string]any) (any, bool) {
 	var (
 		invalid bool
@@ -54,21 +54,24 @@ func ConvertSlices(m map[string]any) (any, bool) {
 				v, m[k] = cs, cs
 			}
 		}
-		if !invalid {
-			if i, err := strconv.Atoi(k); err == nil {
-				if slice == nil {
-					slice = make([]any, len(m))
-				}
-				if i >= len(slice) {
-					ns := make([]any, i+1)
-					copy(ns, slice)
-					slice = ns
-				}
-				slice[i] = v
-			} else if slice != nil {
-				invalid = true
-			}
+		if invalid {
+			continue
 		}
+		i, err := strconv.Atoi(k)
+		if err != nil || i < 0 {
+			// One named key keeps the whole map, whatever order it is seen.
+			invalid = true
+			continue
+		}
+		if slice == nil {
+			slice = make([]any, len(m))
+		}
+		if i >= len(slice) {
+			ns := make([]any, i+1)
+			copy(ns, slice)
+			slice = ns
+		}
+		slice[i] = v
 	}
 	if slice != nil && !invalid {
 		return slice, true
