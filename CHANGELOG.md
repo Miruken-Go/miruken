@@ -46,6 +46,8 @@ are described on the
 
 ### Fixed
 
+- A message posted to `/publish` is published to every handler.  It was sent
+  to one, and was an error when none handled it.
 - The HTTP router no longer sends a request after failing to encode it.
 - A promise made from a cancelable context no longer holds memory until that
   context ends.

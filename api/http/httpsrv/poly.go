@@ -120,7 +120,7 @@ func (a *PolyHandler) acceptRequest(
 		publish = false
 	case path == "/publish" || strings.HasPrefix(path, "/publish/"):
 		accepted = true
-		publish = false
+		publish = true
 	default:
 		http.Error(w, "404 not found", http.StatusNotFound)
 	}
