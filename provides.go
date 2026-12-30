@@ -194,7 +194,7 @@ func (b *ProvidesBuilder) WithConstraints(
 
 func (b *ProvidesBuilder) BuildValue() Provides {
 	return Provides{
-		CallbackBase: b.CallbackBase(),
+		CallbackBase: b.distinctBase(),
 		key:          b.key,
 		explicit:     b.explicit,
 		parent:       b.parent,
@@ -205,7 +205,7 @@ func (b *ProvidesBuilder) BuildValue() Provides {
 
 func (b *ProvidesBuilder) Build() *Provides {
 	p := &Provides{
-		CallbackBase: b.CallbackBase(),
+		CallbackBase: b.distinctBase(),
 		key:          b.key,
 		explicit:     b.explicit,
 		parent:       b.parent,

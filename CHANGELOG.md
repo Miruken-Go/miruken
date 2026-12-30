@@ -22,6 +22,9 @@ are described on the
   the panic now says both types instead of being a `reflect.Set` one.
 - Publishing no longer gives a handler the same message twice when one of its
   own provider methods, such as one returning `any`, could answer for it.
+- Resolving all of a type returns each instance once.  A handler which also
+  provides that type, or two providers answering with one pointer, could return
+  it several times.  Equal values and repeats within a provided list are kept.
 
 ## 2.2.1
 

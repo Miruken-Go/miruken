@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -65,6 +66,7 @@ type (
 		mu            sync.Mutex
 		async         atomic.Bool // true once a promise result is added
 		written       bool        // beside async so the two share a word
+		distinct      bool        // an instance is collected only once
 		result        any
 		results       []any
 		target        any
@@ -211,6 +213,9 @@ func (c *CallbackBase) AddResult(
 			} else {
 				c.mu.Lock()
 				if l := len(c.results); l > idx {
+					if c.distinct && c.holds(res) {
+						res = nil
+					}
 					c.results[idx] = res
 				}
 				c.mu.Unlock()
@@ -341,7 +346,18 @@ func (c *CallbackBase) includeResult(
 			pp = accept(pp)
 		}
 		return c.AddResult(pp, composer)
-	} else if strict {
+	}
+	// Checked here, and not in AddResult, so that an instance repeated
+	// within a provided list is kept.
+	if c.distinct {
+		c.mu.Lock()
+		held := c.holds(result)
+		c.mu.Unlock()
+		if held {
+			return Handled
+		}
+	}
+	if strict {
 		return c.AddResult(result, composer)
 	}
 	if isSliceOrArray(result) {
@@ -349,6 +365,15 @@ func (c *CallbackBase) includeResult(
 		return Handled
 	}
 	return c.AddResult(result, composer)
+}
+
+// holds reports whether result is an instance already collected.  Only
+// pointers are instances, since equal values are separate answers.  c.mu must
+// be held.
+func (c *CallbackBase) holds(result any) bool {
+	return result != nil &&
+		reflect.TypeOf(result).Kind() == reflect.Pointer &&
+		slices.Contains(c.results, result)
 }
 
 // processResults adds an array or slice to the callbacks results.
@@ -439,6 +464,15 @@ func (b *CallbackBuilder) WithConstraints(
 
 func (b *CallbackBuilder) CallbackBase() CallbackBase {
 	return CallbackBase{target: b.target, constraints: b.constraints}
+}
+
+// distinctBase is a CallbackBase which collects each instance only once.
+func (b *CallbackBuilder) distinctBase() CallbackBase {
+	return CallbackBase{
+		target:      b.target,
+		constraints: b.constraints,
+		distinct:    true,
+	}
 }
 
 // unwrapResult unwraps the result if it's a promise.
