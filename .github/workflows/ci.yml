@@ -19,3 +19,23 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: "**/go.sum"
       - run: make ci
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      # Its own cache, so the linter built from source is kept between runs.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+          key: lint-${{ runner.os }}-${{ hashFiles('Makefile') }}-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            lint-${{ runner.os }}-${{ hashFiles('Makefile') }}-
+      - run: make lint
