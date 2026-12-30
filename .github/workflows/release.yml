@@ -28,6 +28,10 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           make release
-      - run: gh release create "$(git describe --tags --abbrev=0 --match 'v[0-9]*')" --generate-notes
+      # The CHANGELOG.md section comes first, then the generated list.
+      - run: |
+          version=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          make -s release-notes VERSION="$version" |
+            gh release create "$version" --generate-notes --notes-file -
         env:
           GH_TOKEN: ${{ github.token }}

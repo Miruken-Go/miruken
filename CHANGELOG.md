@@ -1,0 +1,41 @@
+# Changelog
+
+Notable changes to the Miruken modules, which share one version.  Add each
+change under an "Unreleased" heading, creating it above the last release if
+needed, in the commit that makes it.  Releasing puts the version on that
+heading and publishes the section as the release notes.  Releases before 2.2.0
+are described on the
+[releases page](https://github.com/Miruken-Go/miruken/releases).
+
+## Unreleased
+
+### Breaking changes
+
+- The method that finishes a builder is `Build`, not `New`: `HandlesBuilder`,
+  `CreatesBuilder`, `ProvidesBuilder`, `ResolvesBuilder`, `AppliesBuilder` and
+  the `maps`, `validates` and `authorizes` builders.
+- `ProvidesBuilder.Build`, which returned a value, is now `BuildValue`.
+- `principal.Parse`, `login.NewFlow` and `NewInferenceHandler` also return an
+  error.
+- `setup.Builder.Context` returns the errors of invalid handler methods instead
+  of panicking.  The context is `nil` when it does.
+- In a `multipart/form-data` message the main part is the field named `main`,
+  or by the `start` parameter.  Every other field is an ordinary part.  The
+  first field is no longer taken as the main part.
+
+### Added
+
+- `setup.Options.ShutdownFailed` is told when a `Bootstrap` fails to shut down.
+
+### Changed
+
+- A failed shutdown is logged, or passed to `ShutdownFailed`, instead of
+  panicking.  Every `Bootstrap` is waited for, up to `ShutdownTimeout`.
+- A callback given to `Promise.OnCancel` after cancellation runs at once.
+
+### Fixed
+
+- A multipart part without a `Content-Type` is read as `text/plain` instead of
+  panicking, and a malformed one is an error.
+- An unexpected validator failure is returned as an error instead of panicking.
+- `Promise.OnCancel` no longer races with cancellation.

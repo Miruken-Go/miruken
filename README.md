@@ -16,6 +16,8 @@ Core Miruken
 | Move the demo to a miruken release | demo.microservice | `make update-miruken TO=vX.Y.Z` |
 | Release the demo | demo.microservice | push to `main`, then `gh workflow run release --ref main` |
 | Upgrade all dependencies of every module | either | `make update`, then `make` |
+| Note a change for the next release | miruken | add it under `## Unreleased` in `CHANGELOG.md` |
+| Print a release's notes | miruken | `make release-notes VERSION=vX.Y.Z` |
 | Rehearse a release | either | `make release-dry-run` |
 
 - **Version:** a release is a patch unless a commit since the last one says
@@ -66,4 +68,29 @@ Run the `release` workflow on `main` from the GitHub Actions page.  It tags the
 root module, moves the nested modules to that version, tags them and publishes a
 GitHub release.
 
-    make release-dry-run    # rehearse in a temporary clone, nothing is pushed
+    gh workflow run release --ref main    # the same, from the command line
+    gh run watch                          # follow it
+    make release-dry-run                  # rehearse, nothing is pushed
+
+### Release notes
+
+As you work, add each notable change to `CHANGELOG.md` under this heading, in
+the commit that makes it:
+
+    ## Unreleased
+
+If the last release took that heading, start a new one above it.  Releasing
+then needs nothing more:
+
+1. The release replaces `Unreleased` with the version and commits it.
+2. It publishes that section as the GitHub release notes, followed by the list
+   GitHub generates.
+
+Without an `Unreleased` section the release still runs, warns you, and has only
+the generated list.  `make release-dry-run` prints the notes it would publish.
+
+To correct published notes, edit `CHANGELOG.md`, commit it, and run:
+
+    make release-notes VERSION=vX.Y.Z | gh release edit vX.Y.Z --notes-file -
+
+This replaces the generated list too.

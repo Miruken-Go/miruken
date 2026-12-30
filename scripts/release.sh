@@ -59,6 +59,17 @@ while IFS= read -r mod; do
     fi
 done < <(find . -name go.mod -not -path '*/testdata/*' -not -path '*/node_modules/*' -not -path '*/.*')
 
+# Give the changes listed since the last release their version.
+if grep -qx '## Unreleased' CHANGELOG.md 2>/dev/null; then
+    sed "s/^## Unreleased$/## ${version#v}/" CHANGELOG.md >CHANGELOG.tmp
+    mv CHANGELOG.tmp CHANGELOG.md
+    git commit -qm "release $version: title its changelog" CHANGELOG.md
+    echo "release: notes"
+    make -s release-notes VERSION="$version"
+else
+    echo "release: CHANGELOG.md has no 'Unreleased' section" >&2
+fi
+
 # Resolve modules of this repository from the local tags, which are not pushed
 # yet.  A throwaway module cache keeps them out of the real one.
 repo=$(sed -n 's/^module \(github\.com\/[^/]*\/[^/]*\).*/\1/p' "$(find . -name go.mod -not -path '*/testdata/*' | sort | head -1)")

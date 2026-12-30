@@ -14,7 +14,7 @@ LINT_FLAGS ?= --max-issues-per-linter=0 --max-same-issues=0
 export DO_NOT_TRACK := 1
 
 .DEFAULT_GOAL := ci
-.PHONY: ci build vet test lint lint-new tidy update version release release-dry-run major
+.PHONY: ci build vet test lint lint-new tidy update version release release-dry-run release-notes major
 
 ci: build vet test
 
@@ -61,6 +61,11 @@ release-dry-run:
 
 release:
 	@PUSH=1 scripts/release.sh . "$(NESTED)"
+
+# The CHANGELOG.md section of a release, by default the latest one.
+release-notes: VERSION ?= $(shell git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null)
+release-notes:
+	@awk -v want="## $(VERSION:v%=%)" '/^## /{found = ($$0 == want); next} found' CHANGELOG.md
 
 # Rename every module path for the next major version after the last release,
 # or for TO=N.  Needed from 2.0.0; review and commit the result.
