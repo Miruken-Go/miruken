@@ -204,6 +204,9 @@ func (f *Format) parse(format string) error {
 		end = 1
 		endsWith = true
 	}
+	if start+end > len(format) {
+		return ErrEmptyFormatIdentifier
+	}
 	if start > 0 || end > 0 {
 		format = strings.TrimSpace(format[start : len(format)-end])
 	}

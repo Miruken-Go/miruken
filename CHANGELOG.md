@@ -25,6 +25,7 @@ are described on the
 - `GetBatch` ignored its tags.
 - Resolving a batcher by type returned nothing until the batch had one, and
   could return a batcher of another type.
+- The format `/` caused a slice-bounds panic instead of reporting an empty name.
 - Type names found by `GoPolymorphism` were remembered for the whole process.
   Each setup now remembers its own.
 - A singleton or scoped provider that returned nil, or did not handle a
