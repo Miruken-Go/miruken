@@ -55,21 +55,27 @@ func Find[T security.Principal](subject security.Subject) []T {
 	)
 }
 
-func Parse[T StringPrincipal](val any) []security.Principal {
-	switch name := val.(type) {
+// Parse reads a name, or a list of names, as principals of type T.
+func Parse[T StringPrincipal](val any) ([]security.Principal, error) {
+	switch names := val.(type) {
 	case string:
-		return []security.Principal{T(name)}
+		return []security.Principal{T(names)}, nil
 	case []string:
 		return slices.Collect(
-			seq.Map(slices.Values(name), func(n string) security.Principal {
+			seq.Map(slices.Values(names), func(n string) security.Principal {
 				return T(n)
-			}))
+			})), nil
 	case []any:
-		return slices.Collect(
-			seq.Map(slices.Values(name), func(n any) security.Principal {
-				return T(n.(string))
-			}))
+		found := make([]security.Principal, len(names))
+		for i, n := range names {
+			name, ok := n.(string)
+			if !ok {
+				return nil, fmt.Errorf("principal: name %d is a %T, not a string", i, n)
+			}
+			found[i] = T(name)
+		}
+		return found, nil
 	default:
-		panic(fmt.Sprintf("principal: unrecognized value: %v", val))
+		return nil, fmt.Errorf("principal: unrecognized %T value", val)
 	}
 }

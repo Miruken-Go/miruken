@@ -2,7 +2,9 @@ package setup
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/miruken-go/miruken/v2"
@@ -17,6 +19,10 @@ type (
 	Options struct {
 		StartupTimeout  time.Duration
 		ShutdownTimeout time.Duration
+
+		// ShutdownFailed is told when a Bootstrap fails to shut down.
+		// The failure is logged when nil.
+		ShutdownFailed func(error)
 	}
 
 	// Bootstrap is used to customize application startup and shutdown.
@@ -85,8 +91,44 @@ func (b *bootstrapper) Dispose() {
 			bootstrap := bootstraps[len(bootstraps)-1-i]
 			promises[i] = bootstrap.Shutdown(ctx)
 		}
-		if _, err := promise.All(ctx, promises...).Await(); err != nil {
-			panic(fmt.Errorf("failed to gracefully shutdown: %w", err))
+		if err := awaitAll(ctx, promises); err != nil {
+			b.shutdownFailed(fmt.Errorf("failed to gracefully shutdown: %w", err))
 		}
 	}
+}
+
+func (b *bootstrapper) shutdownFailed(err error) {
+	if report := b.options.ShutdownFailed; report != nil {
+		report(err)
+	} else {
+		log.Print(err)
+	}
+}
+
+// awaitAll waits for every promise, unlike promise.All which stops at the
+// first failure, and returns all of their errors.  It gives up when ctx ends.
+func awaitAll(
+	ctx context.Context,
+	promises []*promise.Promise[struct{}],
+) error {
+	results := make(chan error, len(promises))
+	for _, p := range promises {
+		go func() {
+			var err error
+			if p != nil {
+				_, err = p.Await()
+			}
+			results <- err
+		}()
+	}
+	var failed error
+	for range promises {
+		select {
+		case err := <-results:
+			failed = errors.Join(failed, err)
+		case <-ctx.Done():
+			return errors.Join(failed, context.Cause(ctx))
+		}
+	}
+	return failed
 }

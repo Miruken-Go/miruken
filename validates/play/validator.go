@@ -151,7 +151,8 @@ func (v *Validator) Validate(
 				}
 				return miruken.HandledAndStop
 			default:
-				panic(fmt.Errorf("unexpected validation error: %w", err))
+				return miruken.NotHandled.WithError(
+					fmt.Errorf("unexpected validation error: %w", err))
 			}
 		}
 	}

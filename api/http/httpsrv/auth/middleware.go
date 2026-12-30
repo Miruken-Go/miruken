@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 
@@ -97,7 +98,12 @@ func (a *Authentication) ServeHTTP(
 			}
 			var ctx *login.Context
 			if flow.flow != nil {
-				ctx = login.NewFlow(flow.flow)
+				var err error
+				if ctx, err = login.NewFlow(flow.flow); err != nil {
+					log.Printf("auth: %v", err)
+					w.WriteHeader(http.StatusInternalServerError)
+					return
+				}
 			} else {
 				ctx = login.New(flow.ref)
 			}

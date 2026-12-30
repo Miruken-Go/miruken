@@ -33,7 +33,7 @@ func signIn(t *testing.T, claims gojwt.MapClaims) (security.Subject, error) {
 	require.NoError(t, err)
 
 	encode := base64.RawURLEncoding.EncodeToString
-	flow := login.NewFlow(login.Flow{{
+	flow, err := login.NewFlow(login.Flow{{
 		Module: "login.jwt",
 		Options: map[string]any{
 			"issuer":   "issuer",
@@ -45,6 +45,7 @@ func signIn(t *testing.T, claims gojwt.MapClaims) (security.Subject, error) {
 			}}},
 		},
 	}})
+	require.NoError(t, err)
 
 	root, _ := setup.New(jwt.Feature()).Context()
 	handler := miruken.AddHandlers(root, callback.NameHandler{Name: signed})

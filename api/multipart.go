@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"mime/multipart"
 	"time"
 
@@ -15,7 +16,16 @@ import (
 
 // MultipartMapper reads and writes 'multipart/*'
 // mime messages from a PartContainer.
+// In a multipart/form-data message the main part is the field named "main",
+// or by the "start" parameter, and every other field is an ordinary part.
+// Other multipart types begin with their main part unless "start" says
+// otherwise (RFC 2387).
 type MultipartMapper struct{}
+
+const (
+	formData     = "multipart/form-data"
+	formMainPart = "main" // the main part of a form, unless "start" says
+)
 
 //nolint:cyclop // runs on every dispatch or request; kept whole for speed
 func (m *MultipartMapper) Read(
@@ -26,9 +36,12 @@ func (m *MultipartMapper) Read(
 	ctx miruken.HandleContext,
 ) (Message, error) {
 	var msg Message
-	_, boundary, start := extractMultipartParams(it)
+	typ, boundary, start := extractMultipartParams(it)
 	if boundary == "" {
 		return msg, ErrMissingBoundary
+	}
+	if start == "" && typ == formData {
+		start = formMainPart
 	}
 
 	var main Part
@@ -54,6 +67,12 @@ func (m *MultipartMapper) Read(
 		addPart := true
 		header := p.Header
 		ct := header.Get("Content-Type")
+		if ct == "" {
+			ct = "text/plain" // the default of RFC 7578
+		}
+		if _, _, err := mime.ParseMediaType(ct); err != nil {
+			return msg, fmt.Errorf("invalid media type %q: %w", ct, err)
+		}
 
 		filename := p.FileName()
 		if filename == "" {
@@ -136,7 +155,7 @@ func (m *MultipartMapper) WriteParts(
 			return nil, ErrMissingBoundary
 		}
 		if start == "" {
-			start = "main"
+			start = formMainPart
 		}
 		mw := multipart.NewWriter(*writer)
 		if err := mw.SetBoundary(boundary); err != nil {
@@ -173,7 +192,7 @@ func addPart(
 	header := NewHeader(part.Metadata())
 	header.Set("Content-Type", contentType)
 
-	if typ == "multipart/form-data" {
+	if typ == formData {
 		if header.Get("Content-Disposition") == "" {
 			if filename := part.Filename(); filename != "" {
 				header.Set("Content-Disposition",

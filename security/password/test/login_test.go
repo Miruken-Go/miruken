@@ -20,7 +20,7 @@ func (suite *LoginTestSuite) TestLogin() {
 	handler, _ := setup.New(password.Feature()).Context()
 
 	flow := func() *login.Context {
-		return login.NewFlow(login.Flow{{
+		ctx, err := login.NewFlow(login.Flow{{
 			Module: "login.pwd",
 			Options: map[string]any{
 				"credentials": map[string]any{
@@ -28,6 +28,8 @@ func (suite *LoginTestSuite) TestLogin() {
 				},
 			},
 		}})
+		suite.Require().NoError(err)
+		return ctx
 	}
 
 	suite.Run("Login", func() {

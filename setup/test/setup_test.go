@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -71,6 +72,46 @@ func (b *MyBootstrap) Shutdown(
 	ctx context.Context,
 ) *promise.Promise[struct{}] {
 	return promise.Delay[struct{}](ctx, 5*time.Millisecond)
+}
+
+// FailingBootstrap fails to shut down.
+type FailingBootstrap struct{}
+
+func (b *FailingBootstrap) Constructor() {}
+
+func (b *FailingBootstrap) Startup(
+	context.Context, miruken.Handler,
+) *promise.Promise[struct{}] {
+	return promise.Empty()
+}
+
+func (b *FailingBootstrap) Shutdown(
+	context.Context,
+) *promise.Promise[struct{}] {
+	return promise.RejectEmpty(errors.New("cannot close"))
+}
+
+// SlowBootstrap takes a while to shut down.
+type SlowBootstrap struct{ stopped atomic.Bool }
+
+func (b *SlowBootstrap) Constructor() {}
+
+func (b *SlowBootstrap) Startup(
+	context.Context, miruken.Handler,
+) *promise.Promise[struct{}] {
+	return promise.Empty()
+}
+
+func (b *SlowBootstrap) Shutdown(
+	ctx context.Context,
+) *promise.Promise[struct{}] {
+	return promise.New(ctx, func(
+		resolve func(struct{}), _ func(error), _ func(func()),
+	) {
+		time.Sleep(20 * time.Millisecond)
+		b.stopped.Store(true)
+		resolve(struct{}{})
+	})
 }
 
 type MyInstaller struct {
@@ -228,23 +269,34 @@ func (suite *SetupTestSuite) TestSetup() {
 		})
 
 		suite.Run("Shutdown Timeout", func() {
-			defer func() {
-				if r := recover(); r != nil {
-					if err, ok := r.(error); ok {
-						var canceled promise.CanceledError
-						suite.ErrorAs(err, &canceled)
-						suite.Equal(context.DeadlineExceeded, canceled.Cause())
-						return
-					}
-				}
-				suite.Fail("Expected canceled promise with deadline exceeded")
-			}()
-
+			var failure error
 			ctx, err := setup.New(TestFeature).
-				Options(setup.Options{ShutdownTimeout: time.Millisecond}).
+				Options(setup.Options{
+					ShutdownTimeout: time.Millisecond,
+					ShutdownFailed:  func(err error) { failure = err },
+				}).
 				Context()
-			defer ctx.End(nil)
-			suite.Nil(err)
+			suite.Require().NoError(err)
+			suite.NotPanics(func() { ctx.End(nil) })
+			suite.ErrorIs(failure, context.DeadlineExceeded)
+		})
+
+		suite.Run("Shutdown Failure", func() {
+			var failure error
+			failing := &FailingBootstrap{}
+			ctx, err := setup.New().
+				Specs(&FailingBootstrap{}, &SlowBootstrap{}).
+				Handlers(failing).
+				Options(setup.Options{
+					ShutdownFailed: func(err error) { failure = err },
+				}).
+				Context()
+			suite.Require().NoError(err)
+			slow, _, _, err := miruken.Resolve[*SlowBootstrap](ctx)
+			suite.Require().NoError(err)
+			suite.NotPanics(func() { ctx.End(nil) })
+			suite.ErrorContains(failure, "cannot close")
+			suite.True(slow.stopped.Load(), "did not wait for the others")
 		})
 	})
 }

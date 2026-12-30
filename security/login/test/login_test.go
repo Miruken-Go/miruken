@@ -168,7 +168,7 @@ func (suite *LoginTestSuite) TestLogin() {
 	suite.Run("Login", func() {
 		suite.Run("Succeed", func() {
 			handler, _ := suite.Setup()
-			ctx := login.NewFlow(login.Flow{
+			ctx := newFlow(login.Flow{
 				{Module: "my", Options: map[string]any{"debug": true}},
 			})
 			ch := &MyCallbackHandler{"test", []byte("password")}
@@ -182,7 +182,7 @@ func (suite *LoginTestSuite) TestLogin() {
 
 		suite.Run("Fail", func() {
 			handler, _ := suite.Setup()
-			ctx := login.NewFlow(login.Flow{{Module: "my"}})
+			ctx := newFlow(login.Flow{{Module: "my"}})
 			ch := &MyCallbackHandler{"user", []byte("1234")}
 			ps := ctx.Login(miruken.AddHandlers(handler, ch))
 			suite.NotNil(ps)
@@ -196,7 +196,7 @@ func (suite *LoginTestSuite) TestLogin() {
 
 		suite.Run("Recover", func() {
 			handler, _ := suite.Setup()
-			ctx := login.NewFlow(login.Flow{{Module: "my"}, {Module: "fail"}})
+			ctx := newFlow(login.Flow{{Module: "my"}, {Module: "fail"}})
 			ch := &MyCallbackHandler{"test", []byte("password")}
 			ps := ctx.Login(miruken.AddHandlers(handler, ch))
 			suite.NotNil(ps)
@@ -209,19 +209,16 @@ func (suite *LoginTestSuite) TestLogin() {
 		})
 
 		suite.Run("No Modules", func() {
-			defer func() {
-				if r := recover(); r != nil {
-					suite.Equal("login: flow requires at least one module", r)
-				}
-			}()
-			login.NewFlow(login.Flow{})
+			ctx, err := login.NewFlow(login.Flow{})
+			suite.EqualError(err, "login: flow requires at least one module")
+			suite.Nil(ctx)
 		})
 	})
 
 	suite.Run("Logout", func() {
 		suite.Run("Succeed", func() {
 			handler, _ := suite.Setup()
-			ctx := login.NewFlow(login.Flow{
+			ctx := newFlow(login.Flow{
 				{Module: "my", Options: map[string]any{"debug": true}},
 			})
 			ch := &MyCallbackHandler{"test", []byte("password")}
@@ -242,7 +239,7 @@ func (suite *LoginTestSuite) TestLogin() {
 
 		suite.Run("Login Required", func() {
 			handler, _ := suite.Setup()
-			ctx := login.NewFlow(login.Flow{
+			ctx := newFlow(login.Flow{
 				{Module: "my", Options: map[string]any{"debug": true}},
 			})
 			ps := ctx.Logout(handler)
@@ -273,4 +270,13 @@ func (suite *LoginTestSuite) TestLogin() {
 
 func TestLoginTestSuite(t *testing.T) {
 	suite.Run(t, new(LoginTestSuite))
+}
+
+// newFlow returns a login.Context for a flow known to be valid.
+func newFlow(flow login.Flow) *login.Context {
+	ctx, err := login.NewFlow(flow)
+	if err != nil {
+		panic(err)
+	}
+	return ctx
 }

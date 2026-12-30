@@ -212,15 +212,10 @@ func TestNoInferIsRejectedOutsideMethodBindings(t *testing.T) {
 		"function":    markedFunc,
 	} {
 		t.Run(name, func(t *testing.T) {
-			defer func() {
-				err, ok := recover().(error)
-				require.True(t, ok, "expected setup to panic with an error")
-				_, ok = errors.AsType[*miruken.HandlerRuntimeError](err)
-				require.True(t, ok, "expected HandlerRuntimeError, got %v", err)
-				require.ErrorContains(t, err, "NoInfer")
-			}()
 			_, err := setup.New().Specs(spec).Context()
-			t.Fatalf("setup did not panic, error: %v", err)
+			_, ok := errors.AsType[*miruken.HandlerRuntimeError](err)
+			require.True(t, ok, "expected HandlerRuntimeError, got %v", err)
+			require.ErrorContains(t, err, "NoInfer")
 		})
 	}
 }

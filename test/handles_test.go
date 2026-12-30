@@ -907,20 +907,12 @@ func (suite *HandlesTestSuite) TestHandles() {
 		})
 
 		suite.Run("Invalid", func() {
-			defer func() {
-				if r := recover(); r != nil {
-					if err, ok := errors.AsType[*miruken.HandlerRuntimeError](r.(error)); ok {
-						suite.Equal(
-							"unrecognized transactional mode \"suppress\"",
-							err.Cause.Error())
-					} else {
-						suite.Fail("Expected HandlerRuntimeError")
-					}
-				}
-			}()
-			if _, err := setup.New().Specs(&MetadataInvalidHandler{}).Context(); err != nil {
-				suite.Fail("unexpected error", err.Error())
-			}
+			_, err := setup.New().Specs(&MetadataInvalidHandler{}).Context()
+			var runtimeErr *miruken.HandlerRuntimeError
+			suite.Require().ErrorAs(err, &runtimeErr)
+			suite.Equal(
+				"unrecognized transactional mode \"suppress\"",
+				runtimeErr.Cause.Error())
 		})
 	})
 
@@ -1150,19 +1142,12 @@ func (suite *HandlesTestSuite) TestHandles() {
 	})
 
 	suite.Run("Invalid", func() {
-		defer func() {
-			if r := recover(); r != nil {
-				if err, ok := errors.AsType[*miruken.HandlerRuntimeError](r.(error)); ok {
-					failures := internal.UnwrapErrors(err.Cause)
-					suite.Len(failures, 5)
-				} else {
-					suite.Fail("Expected HandlerRuntimeError")
-				}
-			}
-		}()
-		_, err := setup.New().Specs(&InvalidHandler{}).Context()
-		suite.Nil(err)
-		suite.Fail("should cause panic")
+		_, err := setup.New().
+			Specs(&InvalidHandler{}).
+			Context()
+		var runtimeErr *miruken.HandlerRuntimeError
+		suite.Require().ErrorAs(err, &runtimeErr)
+		suite.Len(internal.UnwrapErrors(runtimeErr.Cause), 5)
 	})
 
 	suite.Run("Function Binding", func() {

@@ -2,6 +2,7 @@ package miruken
 
 import (
 	"container/list"
+	"errors"
 	"reflect"
 	"slices"
 
@@ -152,14 +153,15 @@ func (g *inferenceGuard) CanDispatch(
 func NewInferenceHandler(
 	factory HandlerRuntimeFactory,
 	specs []HandlerSpec,
-) Handler {
+) (Handler, error) {
 	if factory == nil {
 		panic("factory cannot be nil")
 	}
+	var invalid error
 	bindings := make(policyBindingMap)
 	for _, spec := range specs {
 		if runtime, added, err := factory.Register(spec); err != nil {
-			panic(err)
+			invalid = errors.Join(invalid, err)
 		} else if added {
 			var ht reflect.Type
 			if h, ok := runtime.spec.(TypeSpec); ok {
@@ -185,12 +187,15 @@ func NewInferenceHandler(
 			}
 		}
 	}
+	if invalid != nil {
+		return nil, invalid
+	}
 	return &inferenceHandler{
 		&HandlerRuntime{
 			spec:     TypeSpec{inferHandlerType},
 			bindings: bindings,
 		},
-	}
+	}, nil
 }
 
 // firstInferable returns the first Binding for key, starting at

@@ -150,9 +150,9 @@ func New(flow string) *Context {
 }
 
 // NewFlow creates a Context from the supplied flow entries.
-func NewFlow(flow Flow) *Context {
+func NewFlow(flow Flow) (*Context, error) {
 	if err := flow.Validate(); err != nil {
-		panic("login: " + err.Error())
+		return nil, fmt.Errorf("login: %w", err)
 	}
-	return &Context{flow: flow}
+	return &Context{flow: flow}, nil
 }

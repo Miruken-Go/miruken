@@ -245,16 +245,6 @@ func scopes(val any) ([]security.Principal, bool) {
 
 // named reads a name, or a list of names, as principals of type T.
 func named[T principal.StringPrincipal](val any) ([]security.Principal, bool) {
-	switch names := val.(type) {
-	case string:
-	case []any:
-		for _, name := range names {
-			if _, ok := name.(string); !ok {
-				return nil, false
-			}
-		}
-	default:
-		return nil, false
-	}
-	return principal.Parse[T](val), true
+	found, err := principal.Parse[T](val)
+	return found, err == nil
 }

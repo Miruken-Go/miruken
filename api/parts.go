@@ -211,7 +211,7 @@ func (b *WritePartsBuilder) Build() PartContainer {
 		ctr.metadata = make(map[string]any)
 	}
 	if ctr.mediaType == "" {
-		ctr.mediaType = "multipart/form-data"
+		ctr.mediaType = formData
 	} else if !strings.HasPrefix(ctr.mediaType, "multipart/") {
 		ctr.mediaType = "multipart/" + ctr.mediaType
 	}

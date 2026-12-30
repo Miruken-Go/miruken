@@ -168,25 +168,9 @@ func (s *Builder) build() (*context.Context, error) {
 
 	var handler miruken.Handler = &miruken.CurrentHandlerRuntimeFactoryProvider{Factory: factory}
 
-	specs := slices.Concat(s.specs, []any{&bootstrapper{}})
-	hs := make([]miruken.HandlerSpec, 0, len(specs))
-	exclude, noInfer := s.exclude, s.noInfer
-	for _, spec := range specs {
-		h := factory.Spec(spec)
-		if h == nil || (exclude != nil && exclude(h)) {
-			continue
-		}
-		if noInfer {
-			if _, _, err := factory.Register(spec); err != nil {
-				panic(err)
-			}
-		} else {
-			hs = append(hs, h)
-		}
-	}
-
-	if len(hs) > 0 {
-		handler = miruken.AddHandlers(handler, miruken.NewInferenceHandler(factory, hs))
+	handler, invalid := s.register(factory, handler)
+	if invalid != nil {
+		return nil, errors.Join(buildErrors, invalid)
 	}
 
 	// Context overrides
@@ -247,4 +231,38 @@ func (s *Builder) installGraph(
 // New returns a new Builder with initial Feature's.
 func New(features ...Feature) *Builder {
 	return &Builder{features: features}
+}
+
+// register adds the specs to factory, returning handler extended to infer
+// them, or the errors of the invalid ones.
+func (s *Builder) register(
+	factory miruken.HandlerRuntimeFactory,
+	handler miruken.Handler,
+) (miruken.Handler, error) {
+	specs := slices.Concat(s.specs, []any{&bootstrapper{}})
+	hs := make([]miruken.HandlerSpec, 0, len(specs))
+	var invalid error
+	exclude, noInfer := s.exclude, s.noInfer
+	for _, spec := range specs {
+		h := factory.Spec(spec)
+		if h == nil || (exclude != nil && exclude(h)) {
+			continue
+		}
+		if noInfer {
+			if _, _, err := factory.Register(spec); err != nil {
+				invalid = errors.Join(invalid, err)
+			}
+		} else {
+			hs = append(hs, h)
+		}
+	}
+
+	if len(hs) > 0 {
+		inference, err := miruken.NewInferenceHandler(factory, hs)
+		if err != nil {
+			return nil, errors.Join(invalid, err)
+		}
+		handler = miruken.AddHandlers(handler, inference)
+	}
+	return handler, invalid
 }

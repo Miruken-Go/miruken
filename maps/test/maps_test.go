@@ -2,7 +2,6 @@ package test
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -369,19 +368,10 @@ func (suite *MapsTestSuite) TestMap() {
 		})
 
 		suite.Run("Invalid", func() {
-			defer func() {
-				if r := recover(); r != nil {
-					if err, ok := errors.AsType[*miruken.HandlerRuntimeError](r.(error)); ok {
-						failures := internal.UnwrapErrors(err.Cause)
-						suite.Len(failures, 4)
-					} else {
-						suite.Fail("Expected HandlerRuntimeError")
-					}
-				}
-			}()
 			_, err := setup.New().Specs(&InvalidMapper{}).Context()
-			suite.Nil(err)
-			suite.Fail("should cause panic")
+			var runtimeErr *miruken.HandlerRuntimeError
+			suite.Require().ErrorAs(err, &runtimeErr)
+			suite.Len(internal.UnwrapErrors(runtimeErr.Cause), 4)
 		})
 	})
 
