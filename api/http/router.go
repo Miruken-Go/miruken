@@ -96,6 +96,7 @@ func (r *Router) Route(
 		msg := api.Message{Payload: routed.Message}
 		if _, _, err = maps.Into(composer, msg, new(io.Writer(&b)), to); err != nil {
 			reject(fmt.Errorf("http router: %w", err))
+			return
 		}
 
 		req, err := http.NewRequest(http.MethodPost, uri, &b)
