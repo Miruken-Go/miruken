@@ -7,6 +7,15 @@ heading and publishes the section as the release notes.  Releases before 2.2.0
 are described on the
 [releases page](https://github.com/Miruken-Go/miruken/releases).
 
+## Unreleased
+
+### Fixed
+
+- Invalid output is no longer accepted when an asynchronous output validator
+  rejects it after an asynchronous handler or input validator.
+- A synchronous handler's result is no longer lost, or raced on, when an
+  asynchronous output validator accepts it.
+
 ## 2.2.0
 
 ### Breaking changes

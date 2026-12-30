@@ -97,13 +97,15 @@ func (f filter) Next(
 							return nil, nil, outcomeOut
 						}
 					} else {
-						// asynchronous output validation
+						// asynchronous output validation.  Returning assigns
+						// out, so the results are kept separately.
+						results := out
 						return nil, promise.Then(poo, func(outcome *Outcome) []any {
 							// if invalid return output results
 							if !outcome.Valid() {
 								panic(outcome)
 							}
-							return out
+							return results
 						}), nil
 					}
 				}
@@ -119,11 +121,12 @@ func (f filter) Next(
 					}
 					if poo != nil {
 						// resolve output validation results
-						if _, errOut = poo.Await(); errOut != nil {
+						if outcomeOut, errOut = poo.Await(); errOut != nil {
 							// resolution failed so return
 							panic(errOut)
 						}
-					} else if !outcomeOut.Valid() {
+					}
+					if !outcomeOut.Valid() {
 						// invalid so return output results
 						panic(outcomeOut)
 					}
@@ -147,11 +150,12 @@ func (f filter) Next(
 				}
 				if poo != nil {
 					// resolve output validation results
-					if _, errOut = poo.Await(); errOut != nil {
+					if outcomeOut, errOut = poo.Await(); errOut != nil {
 						// resolution failed so return
 						panic(errOut)
 					}
-				} else if !outcomeOut.Valid() {
+				}
+				if !outcomeOut.Valid() {
 					// invalid so return output results
 					panic(outcomeOut)
 				}
