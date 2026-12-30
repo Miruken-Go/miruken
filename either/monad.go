@@ -1,129 +1,99 @@
 package either
 
-import "fmt"
-
 type (
-	// Monad represents one of two values (left or right).
-	Monad[L, R any] any
-
-	// right represents the right side of a Monad.
-	right[R any] struct {
-		val R
-	}
-
-	// left represents the left side of a Monad.
-	left[L any] struct {
-		val L
+	// Monad holds one of two values: a left, conventionally a failure, or a
+	// right.  The zero value is a left holding the zero value of L.
+	Monad[L, R any] struct {
+		left    L
+		right   R
+		isRight bool
 	}
 )
 
-// Left returns a new Monad with a left value.
-func Left[L any](val L) Monad[L, any] {
-	return left[L]{val}
+// Left returns a Monad with a left value.  The right type cannot be inferred
+// from val, so it is given first: Left[time.Time](candidate).
+func Left[R, L any](val L) Monad[L, R] {
+	return Monad[L, R]{left: val}
 }
 
-// Right returns a new Monad with a right value.
-func Right[R any](val R) Monad[any, R] {
-	return right[R]{val}
+// Right returns a Monad with a right value.  The left type cannot be inferred
+// from val, so it is given first: Right[string](when).
+func Right[L, R any](val R) Monad[L, R] {
+	return Monad[L, R]{right: val, isRight: true}
 }
 
-// Seq (seq)
-func Seq[L, R, R2 any](_ Monad[L, R], e Monad[L, R2]) Monad[L, R2] {
-	return e
+// Seq returns next, unless e is a left, which is kept.
+func Seq[L, R, R2 any](e Monad[L, R], next Monad[L, R2]) Monad[L, R2] {
+	if e.isRight {
+		return next
+	}
+	return Left[R2](e.left)
 }
 
-// Map (map/fmap)
+// Map (map/fmap) applies f to a right value.
 func Map[L, R, R2 any](e Monad[L, R], f func(R) R2) Monad[L, R2] {
-	if e == nil {
-		panic("e cannot be nil")
-	}
 	if f == nil {
-		panic("fun cannot be nil")
+		panic("f cannot be nil")
 	}
-	if r, ok := e.(right[R]); ok {
-		return right[R2]{f(r.val)}
+	if e.isRight {
+		return Right[L](f(e.right))
 	}
-	return e
+	return Left[R2](e.left)
 }
 
-// Apply (apply/<*>/ap)
+// Apply (apply/<*>/ap) applies the function in e to the value in f.
 func Apply[L, R, R2 any](e Monad[L, func(R) R2], f Monad[L, R]) Monad[L, R2] {
-	if e == nil {
-		panic("e cannot be nil")
+	if e.isRight {
+		return Map(f, e.right)
 	}
-	if f == nil {
-		panic("f cannot be nil")
-	}
-	if r, ok := e.(right[func(R) R2]); ok {
-		return Map[L, R, R2](f, r.val)
-	}
-	return e
+	return Left[R2](e.left)
 }
 
-// FlatMap (flatMap/bind/chain/liftM)
+// FlatMap (flatMap/bind/chain/liftM) applies f to a right value.
 func FlatMap[L, R, R2 any](e Monad[L, R], f func(R) Monad[L, R2]) Monad[L, R2] {
-	if e == nil {
-		panic("e cannot be nil")
-	}
 	if f == nil {
 		panic("f cannot be nil")
 	}
-	if r, ok := e.(right[R]); ok {
-		return f(r.val)
+	if e.isRight {
+		return f(e.right)
 	}
-	return e
+	return Left[R2](e.left)
 }
 
-// MapLeft (mapLeft)
+// MapLeft applies f to a left value.
 func MapLeft[L, L2, R any](e Monad[L, R], f func(L) L2) Monad[L2, R] {
-	if e == nil {
-		panic("e cannot be nil")
-	}
 	if f == nil {
 		panic("f cannot be nil")
 	}
-	if l, ok := e.(left[L]); ok {
-		return left[L2]{f(l.val)}
+	if e.isRight {
+		return Right[L2](e.right)
 	}
-	return e
+	return Left[R](f(e.left))
 }
 
-// Fold (fold/either)
+// Fold (fold/either) reduces either side to a value.  A nil function gives the
+// zero value for its side.
 func Fold[L, R, A any](e Monad[L, R], l func(L) A, r func(R) A) A {
-	if e == nil {
-		panic("e cannot be nil")
-	}
 	var a A
-	switch v := e.(type) {
-	case left[L]:
-		if l != nil {
-			a = l(v.val)
-		}
-	case right[R]:
+	switch {
+	case e.isRight:
 		if r != nil {
-			a = r(v.val)
+			a = r(e.right)
 		}
-	default:
-		panic(fmt.Sprintf("invalid either: %+v", e))
+	case l != nil:
+		a = l(e.left)
 	}
 	return a
 }
 
-// Match (fold/either)
+// Match calls the function for the side held, if it is not nil.
 func Match[L, R any](e Monad[L, R], l func(L), r func(R)) {
-	if e == nil {
-		panic("e cannot be nil")
-	}
-	switch v := e.(type) {
-	case left[L]:
-		if l != nil {
-			l(v.val)
-		}
-	case right[R]:
+	switch {
+	case e.isRight:
 		if r != nil {
-			r(v.val)
+			r(e.right)
 		}
-	default:
-		panic(fmt.Sprintf("invalid either: %+v", e))
+	case l != nil:
+		l(e.left)
 	}
 }

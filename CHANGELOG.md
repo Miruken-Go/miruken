@@ -19,6 +19,10 @@ are described on the
 
 ### Removed
 
+- `either.Monad` accepted values of any type, so a mismatched `Map` did nothing.
+  It is now a struct checked by the compiler. `Left` and `Right` take the other
+  type first, as in `either.Left[time.Time](candidate)`, and `api.Failure`
+  takes the success type the same way. The JSON format is unchanged.
 - `authorizes.Builder.WithSubject`, which had no effect.  Policies receive the
   subject as a dependency.
 
@@ -26,6 +30,7 @@ are described on the
 
 - `BestEffort` and `Notify` ignored a declined request only when the handler
   was synchronous.
+- `either.Seq` discarded a left value in its first argument.
 - `GetBatch` ignored its tags.
 - Resolving a batcher by type returned nothing until the batch had one, and
   could return a batcher of another type.

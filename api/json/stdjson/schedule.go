@@ -1,6 +1,8 @@
 package stdjson
 
 import (
+	"fmt"
+
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/api"
 	"github.com/miruken-go/miruken/v2/either"
@@ -20,7 +22,11 @@ func (s ScheduledResult) Original(composer miruken.Handler) (any, error) {
 			return nil, err
 		}
 
-		responses[i] = orig
+		response, ok := orig.(either.Monad[error, any])
+		if !ok {
+			return nil, fmt.Errorf("unexpected response %T", orig)
+		}
+		responses[i] = response
 	}
 	return &api.ScheduledResult{Responses: responses}, nil
 }

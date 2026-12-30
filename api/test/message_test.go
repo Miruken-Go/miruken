@@ -107,7 +107,7 @@ func (suite *MessageTestSuite) TestMessage() {
 		blue := api.Success("blue")
 		result := either.FlatMap(red, func(_ string) either.Monad[error, string] {
 			return either.FlatMap(blue, func(_ string) either.Monad[error, string] {
-				return api.Failure(errors.New("broken"))
+				return api.Failure[string](errors.New("broken"))
 			})
 		})
 		either.Match(result,

@@ -15,36 +15,36 @@ func tryParseDate(
 ) either.Monad[string, time.Time] {
 	for _, layout := range layouts {
 		if t, err := time.Parse(layout, candidate); err == nil {
-			return either.Right(t)
+			return either.Right[string](t)
 		}
 	}
-	return either.Left(candidate)
+	return either.Left[time.Time](candidate)
 }
 
 func tryParseDuration(
 	candidate string,
 ) either.Monad[string, time.Duration] {
 	if d, err := time.ParseDuration(candidate); err == nil {
-		return either.Right(d)
+		return either.Right[string](d)
 	}
-	return either.Left(candidate)
+	return either.Left[time.Duration](candidate)
 }
 
 func daysForward(d time.Duration) either.Monad[string, float64] {
 	if d < 0 {
-		return either.Left(fmt.Sprintf("negative duration not allowed: %v.", d))
+		return either.Left[float64](fmt.Sprintf("negative duration not allowed: %v.", d))
 	}
-	return either.Right(d.Hours() / 24)
+	return either.Right[string](d.Hours() / 24)
 }
 
 func nat(d float64) either.Monad[string, int] {
 	if d != float64(int64(d)) {
-		return either.Left(fmt.Sprintf("non-integers not allowed: {%v}.", d))
+		return either.Left[int](fmt.Sprintf("non-integers not allowed: {%v}.", d))
 	}
 	if d < 1 {
-		return either.Left(fmt.Sprintf("non-positive numbers not allowed: {%v}.", d))
+		return either.Left[int](fmt.Sprintf("non-positive numbers not allowed: {%v}.", d))
 	}
-	return either.Right(int(d))
+	return either.Right[string](int(d))
 }
 
 func Test_Map(t *testing.T) {
@@ -59,12 +59,12 @@ func Test_Map(t *testing.T) {
 	t.Run("Right", func(t *testing.T) {
 		dt := tryParseDate("2022-07-19", "2006-01-02")
 		ts := tryParseDuration("2h")
-		var nested = either.Map[string, time.Time](dt, func(t time.Time) either.Monad[string, time.Time] {
-			return either.Map[string, time.Duration, time.Time](ts, t.Add)
+		nested := either.Map(dt, func(t time.Time) either.Monad[string, time.Time] {
+			return either.Map(ts, t.Add)
 		})
 		flattened := either.Fold(nested,
 			func(c string) either.Monad[string, time.Time] {
-				return either.Left[string](c)
+				return either.Left[time.Time](c)
 			},
 			func(e either.Monad[string, time.Time]) either.Monad[string, time.Time] {
 				return e
@@ -83,7 +83,7 @@ func Test_FlatMap(t *testing.T) {
 		dt := tryParseDate("2022-07-19", "2006-01-02")
 		ts := tryParseDuration("2h")
 		var flattened = either.FlatMap(dt, func(t time.Time) either.Monad[string, time.Time] {
-			return either.Map[string, time.Duration, time.Time](ts, t.Add)
+			return either.Map(ts, t.Add)
 		})
 		result := either.Fold(flattened,
 			func(_ string) time.Time { panic("unexpected") },
@@ -101,7 +101,7 @@ func Test_Laws(t *testing.T) {
 			"foo",
 		}
 		ret := func(s string) either.Monad[string, string] {
-			return either.Right(s)
+			return either.Right[string](s)
 		}
 		h := tryParseDuration
 		for _, test := range testCases {
@@ -121,7 +121,7 @@ func Test_Laws(t *testing.T) {
 			return tryParseDate(s, time.RFC822)
 		}
 		ret := func(t time.Time) either.Monad[string, time.Time] {
-			return either.Right(t)
+			return either.Right[string](t)
 		}
 		for _, test := range testCases {
 			m := f(test)
@@ -152,4 +152,29 @@ func Test_Laws(t *testing.T) {
 			}
 		}
 	})
+}
+
+func Test_LeftIsKept(t *testing.T) {
+	failed := either.Left[int]("no")
+	five := either.Right[string](5)
+	double := either.Right[string](func(i int) int { return i * 2 })
+
+	assert.Equal(t, failed, either.Map(failed, func(i int) int { return i + 1 }))
+	assert.Equal(t, failed, either.Seq(failed, five))
+	assert.Equal(t, five, either.Seq(either.Right[string](true), five))
+	assert.Equal(t, either.Right[string](10), either.Apply(double, five))
+	assert.Equal(t, failed, either.Apply(double, failed))
+	assert.Equal(t, either.Left[int](2),
+		either.MapLeft(failed, func(s string) int { return len(s) }))
+	assert.Equal(t, either.Right[int](5),
+		either.MapLeft(five, func(s string) int { return len(s) }))
+
+	var seen []any
+	either.Match(failed, func(s string) { seen = append(seen, s) }, nil)
+	either.Match(five, nil, func(i int) { seen = append(seen, i) })
+	either.Match(five, func(string) { panic("unexpected") }, nil)
+	assert.Equal(t, []any{"no", 5}, seen)
+
+	var zero either.Monad[string, int]
+	assert.Equal(t, either.Left[int](""), zero, "the zero value is a left")
 }

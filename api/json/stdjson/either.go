@@ -32,12 +32,12 @@ func (s Either[L, R]) Original(
 	}
 	if s.Left {
 		if l, ok := v.(L); ok {
-			return either.Left(l), nil
+			return either.Left[R](l), nil
 		}
 		return nil, fmt.Errorf("expected left of %s", reflect.TypeFor[L]())
 	}
 	if r, ok := v.(R); ok {
-		return either.Right(r), nil
+		return either.Right[L](r), nil
 	}
 	return nil, fmt.Errorf("expected right of %s", reflect.TypeFor[R]())
 }

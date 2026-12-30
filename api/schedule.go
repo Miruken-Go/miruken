@@ -164,11 +164,11 @@ func process(
 ) (either.Monad[error, any], bool) {
 	res, pr, err := Send[any](handler, request)
 	if err != nil {
-		return Failure(err), false
+		return Failure[any](err), false
 	}
 	if pr != nil {
 		if res, err = pr.Await(); err != nil {
-			return Failure(err), false
+			return Failure[any](err), false
 		}
 	}
 	return Success(res), true
