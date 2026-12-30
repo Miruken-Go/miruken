@@ -366,3 +366,25 @@ type (
 	objInit        interface{ Init() error }
 	objInitWithTag interface{ InitWithTag(reflect.StructTag) error }
 )
+
+// handleResult is the shape of miruken.HandleResult, which this package
+// cannot import.
+type handleResult interface {
+	Handled() bool
+	Stop() bool
+	IsError() bool
+}
+
+// Answered reports whether the results of a provider method hold an instance.
+// They do not if the instance is nil or the method did not handle the request.
+func Answered(out []any) bool {
+	if len(out) == 0 || IsNil(out[0]) {
+		return false
+	}
+	for _, o := range out {
+		if result, ok := o.(handleResult); ok && !result.Handled() {
+			return false
+		}
+	}
+	return true
+}

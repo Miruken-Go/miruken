@@ -324,6 +324,9 @@ func (s *scopedEntry) get(
 		return s.instance, nil, nil
 	}
 	out, err = createInstance(next, func(out []any) {
+		if !internal.Answered(out) {
+			return
+		}
 		if contextual, ok := out[0].(Contextual); ok {
 			contextual.SetContext(context)
 			observer := &instanceObserver{detach: detach}
@@ -341,11 +344,15 @@ func (s *scopedEntry) get(
 			}))
 		}
 	})
-	if err != nil || len(out) == 0 {
+	if err != nil {
 		return nil, nil, nil
 	}
-	s.instance = out
-	s.done.Store(true)
+	// Only an instance is remembered.  A provider that declines is asked
+	// again, since it may answer the next time.
+	if internal.Answered(out) {
+		s.instance = out
+		s.done.Store(true)
+	}
 	return out, nil, nil
 }
 

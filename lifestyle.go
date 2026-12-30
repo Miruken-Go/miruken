@@ -217,12 +217,16 @@ func (s *singleEntry) get(
 	if s.done.Load() {
 		return s.instance, nil, nil
 	}
-	if out, err = createInstance("single", next); err == nil && len(out) > 0 {
+	if out, err = createInstance("single", next); err != nil {
+		return nil, nil, err
+	}
+	// Only an instance is remembered.  A provider that declines is asked
+	// again, since it may answer the next time.
+	if internal.Answered(out) {
 		s.instance = out
 		s.done.Store(true)
-		return out, nil, nil
 	}
-	return nil, nil, err
+	return out, nil, nil
 }
 
 // createInstance runs the construction pipeline, awaiting an asynchronous

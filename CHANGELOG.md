@@ -22,6 +22,8 @@ are described on the
 
 ### Fixed
 
+- A singleton or scoped provider that returned nil, or did not handle a
+  request, was never asked again. Only an instance is remembered now.
 - **Dispatch could permanently skip handler methods.**  When a method was found
   through an interface or `any`, the one which answered the first callback of a
   type was where every later one started.  A server whose first message had an
