@@ -275,6 +275,27 @@ type (
 	}
 )
 
+// MergeFrom appends the providers from options and keeps the nearest
+// SkipFilters setting.  Dispatch merges FilterOptions on every call once
+// global filters are installed, so this avoids merging by reflection.
+func (f *FilterOptions) MergeFrom(options any) bool {
+	var from FilterOptions
+	switch o := options.(type) {
+	case FilterOptions:
+		from = o
+	case *FilterOptions:
+		if o == nil {
+			return false
+		}
+		from = *o
+	default:
+		return false
+	}
+	f.Providers = append(f.Providers, from.Providers...)
+	f.SkipFilters.MergeFrom(from.SkipFilters)
+	return true
+}
+
 var (
 	DisableFilters = Options(FilterOptions{SkipFilters: Set(true)})
 	EnableFilters  = Options(FilterOptions{SkipFilters: Set(false)})

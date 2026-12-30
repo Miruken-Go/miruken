@@ -28,7 +28,10 @@ func TestStashIsNotInferred(t *testing.T) {
 	handler, err := setup.New(api.Feature()).Specs(&stashSupplier{}).Context()
 	require.NoError(t, err)
 
-	suppliedStash = api.NewStash(true)
+	stash, _, ok, err := provides.Type[*api.Stash](api.NewStash(true))
+	require.NoError(t, err)
+	require.True(t, ok)
+	suppliedStash = stash
 	item := &stashItem{"supplied"}
 	chain := miruken.AddHandlers(handler, suppliedStash)
 	require.NoError(t, api.StashPut(chain, item))

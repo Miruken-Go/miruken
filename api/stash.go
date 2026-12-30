@@ -249,11 +249,11 @@ func StashDrop[T any](
 	return StashDropKey(handler, reflect.TypeFor[T]())
 }
 
-// NewStash creates a new Stash.
+// NewStash returns a handler holding a new Stash of transient data.
 // When root is true, retrieval will not fail if not found.
-func NewStash(root bool) *Stash {
-	return &Stash{
+func NewStash(root bool) miruken.Handler {
+	return stashHandler{&Stash{
 		root,
 		make(map[any]any),
-	}
+	}}
 }

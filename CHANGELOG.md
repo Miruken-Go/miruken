@@ -22,6 +22,9 @@ are described on the
 - In a `multipart/form-data` message the main part is the field named `main`,
   or by the `start` parameter.  Every other field is an ordinary part.  The
   first field is no longer taken as the main part.
+- `api.NewStash` returns a `miruken.Handler` instead of a `*Stash`.
+- Global filters no longer run on lookups answered by a `Stash` from
+  `api.NewStash`, as they don't for values added with `miruken.With`.
 
 ### Added
 
@@ -29,6 +32,11 @@ are described on the
 
 ### Changed
 
+- Dependency lookups answered by a `Stash` no longer use reflection, which cuts
+  allocations in `api.Send` and in any resolution once `api.Feature` is
+  installed.
+- `FilterOptions` are merged without reflection, which cuts allocations on every
+  dispatch once a global filter is installed.
 - A failed shutdown is logged, or passed to `ShutdownFailed`, instead of
   panicking.  Every `Bootstrap` is waited for, up to `ShutdownTimeout`.
 - A callback given to `Promise.OnCancel` after cancellation runs at once.
