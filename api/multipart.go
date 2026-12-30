@@ -106,7 +106,11 @@ func (m *MultipartMapper) Read(
 				rpb.AddPart(key, pb.Body(reader).Build())
 			}
 		case len(body) > 0:
-			late, _, _, err := maps.Out[Late](composer, body, maps.From(ct, nil))
+			// Without polymorphism the part's type is unknown, and
+			// its content would be lost.
+			late, _, _, err := maps.Out[Late](
+				miruken.BuildUp(composer, Polymorphic),
+				body, maps.From(ct, nil))
 			if err != nil {
 				return msg, err
 			}

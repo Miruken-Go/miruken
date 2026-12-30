@@ -15,6 +15,8 @@ are described on the
   rejects it after an asynchronous handler or input validator.
 - A synchronous handler's result is no longer lost, or raced on, when an
   asynchronous output validator accepts it.
+- Reading a multipart message without `api.Polymorphic` no longer silently
+  drops its main part.
 
 ## 2.2.0
 
