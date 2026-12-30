@@ -1,7 +1,8 @@
 package password
 
 import (
-	"bytes"
+	"crypto/sha256"
+	"crypto/subtle"
 	"errors"
 	"strings"
 
@@ -39,11 +40,13 @@ var (
 
 // Map
 
+// VerifyPassword takes the same time whether or not the username exists,
+// and however much of the password is right.
 func (m Map) VerifyPassword(username string, password []byte) bool {
-	if pwd, ok := m[username]; ok {
-		return bytes.Equal(pwd, password)
-	}
-	return false
+	pwd, ok := m[username]
+	// Hashes have one length, which the comparison would otherwise reveal.
+	want, got := sha256.Sum256(pwd), sha256.Sum256(password)
+	return subtle.ConstantTimeCompare(want[:], got[:]) == 1 && ok
 }
 
 // LoginModule
@@ -169,6 +172,10 @@ func (l *LoginModule) Logout(
 	subject security.Subject,
 	_ miruken.Handler,
 ) error {
+	// Nothing was added unless the password matched.
+	if l.password == nil {
+		return nil
+	}
 	subject.RemovePrincipals(l.user)
 	subject.RemoveCredentials(l.password)
 	l.password.ClearPassword()

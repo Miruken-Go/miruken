@@ -14,6 +14,7 @@ are described on the
 - The `WWW-Authenticate` header no longer tells the client why authentication
   failed.  Its `error_description` is "authentication failed", and the
   authentication middleware logs the cause.
+- `password.Map` verifies passwords in constant time.
 
 ### Fixed
 
@@ -24,6 +25,8 @@ are described on the
 - Reading a multipart message without `api.Polymorphic` no longer silently
   drops its main part.
 - Quotes in `WWW-Authenticate` values are escaped.
+- Logging out no longer panics when a password module did not match, which also
+  hid the reason a later module failed to log in.
 - `auth.WriteWWWAuthenticateHeader` no longer panics on a `login.Error` without
   a cause.
 
