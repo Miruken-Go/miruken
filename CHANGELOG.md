@@ -9,6 +9,11 @@ are described on the
 
 ## Unreleased
 
+### Removed
+
+- `authorizes.Builder.WithSubject`, which had no effect.  Policies receive the
+  subject as a dependency.
+
 ### Fixed
 
 - A handler which requires principals, such as `principal.Role`, now grants

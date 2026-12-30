@@ -7,7 +7,6 @@ import (
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/internal"
 	"github.com/miruken-go/miruken/v2/promise"
-	"github.com/miruken-go/miruken/v2/security"
 )
 
 type (
@@ -50,8 +49,7 @@ func (a *It) String() string {
 // Builder builds It callbacks.
 type Builder struct {
 	miruken.CallbackBuilder
-	action  any
-	subject security.Subject
+	action any
 }
 
 func (b *Builder) ForAction(
@@ -61,16 +59,6 @@ func (b *Builder) ForAction(
 		panic("action cannot be nil")
 	}
 	b.action = action
-	return b
-}
-
-func (b *Builder) WithSubject(
-	subject security.Subject,
-) *Builder {
-	if internal.IsNil(subject) {
-		panic("subject cannot be nil")
-	}
-	b.subject = subject
 	return b
 }
 
