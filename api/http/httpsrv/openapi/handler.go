@@ -4,15 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
-	"sync"
 
 	"github.com/getkin/kin-openapi/openapi3"
 )
 
 func Handler(docs map[string]*openapi3.T, enableCors bool) http.HandlerFunc {
-	mux := &sync.Mutex{}
-	byHostAndScheme := map[string]openapi3.T{}
-
 	return func(w http.ResponseWriter, req *http.Request) {
 		var doc *openapi3.T
 		mod := req.URL.Query().Get("mod")
@@ -59,23 +55,18 @@ func Handler(docs map[string]*openapi3.T, enableCors bool) http.HandlerFunc {
 			scheme = "http"
 		}
 
-		hostAndScheme := mod + "#" + req.Host + ":" + scheme
-		mux.Lock()
-		v, ok := byHostAndScheme[hostAndScheme]
-		if !ok {
-			v = *doc
-			uri := url.URL{
-				Scheme: scheme,
-				Host:   req.Host,
-			}
-			v.Servers = openapi3.Servers{
-				&openapi3.Server{
-					URL: uri.String(),
-				},
-			}
-			byHostAndScheme[hostAndScheme] = v
+		// A copy for each request: the host is chosen by the caller, so
+		// nothing is remembered about it.
+		v := *doc
+		uri := url.URL{
+			Scheme: scheme,
+			Host:   req.Host,
 		}
-		mux.Unlock()
+		v.Servers = openapi3.Servers{
+			&openapi3.Server{
+				URL: uri.String(),
+			},
+		}
 
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "    ")

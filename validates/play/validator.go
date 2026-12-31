@@ -144,11 +144,7 @@ func (v *Validator) Validate(
 			case errors.As(err, &ie):
 				return miruken.NotHandled.WithError(ie)
 			case errors.As(err, &ve):
-				if v.translator == nil {
-					v.addErrors(outcome, ve)
-				} else {
-					v.translateErrors(outcome, ve)
-				}
+				v.addErrors(outcome, ve)
 				return miruken.HandledAndStop
 			default:
 				return miruken.NotHandled.WithError(
@@ -171,32 +167,23 @@ func (v *Validator) ValidateAndStop(
 	return result
 }
 
+// addErrors records each failure under the path of its struct fields.  A
+// translator changes the message, never the path.
 func (v *Validator) addErrors(
 	outcome *validates.Outcome,
 	fieldErrors play.ValidationErrors,
 ) {
-	for _, err := range fieldErrors {
+	for _, fieldError := range fieldErrors {
 		var path string
-		ns := err.StructNamespace()
-		parts := strings.SplitN(ns, ".", 2)
+		parts := strings.SplitN(fieldError.StructNamespace(), ".", 2)
 		if len(parts) > 1 {
 			path = parts[1]
+		}
+		var err error = fieldError
+		if v.translator != nil {
+			err = errors.New(fieldError.Translate(v.translator))
 		}
 		outcome.AddError(path, err)
-	}
-}
-
-func (v *Validator) translateErrors(
-	outcome *validates.Outcome,
-	fieldErrors play.ValidationErrors,
-) {
-	for field, msg := range fieldErrors.Translate(v.translator) {
-		var path string
-		parts := strings.SplitN(field, ".", 2)
-		if len(parts) > 1 {
-			path = parts[1]
-		}
-		outcome.AddError(path, errors.New(msg))
 	}
 }
 

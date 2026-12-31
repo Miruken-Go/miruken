@@ -112,25 +112,33 @@ func (i *Installer) document(path string, ap *apiProfile) openapi3.T {
 		info.Version = mod.Version
 	}
 	doc.Info = &info
-	components := doc.Components
-	if components == nil {
-		components = new(openapi3.Components)
-		doc.Components = components
+	// The documents must not share, or add to, what the base holds.
+	var components openapi3.Components
+	if base := doc.Components; base != nil {
+		components = *base
 	}
 	delete(ap.schemas, "")
-	components.Schemas = addMissing(components.Schemas, ap.schemas)
-	components.RequestBodies = addMissing(components.RequestBodies, ap.requestBodies)
-	components.Responses = addMissing(components.Responses, ap.responses)
-	if paths := ap.paths; paths.Len() > 0 {
-		if doc.Paths == nil {
-			doc.Paths = new(openapi3.Paths)
-		}
-		for name, path := range paths.Map() {
-			if doc.Paths.Value(name) == nil {
-				doc.Paths.Set(name, path)
-			}
+	components.Schemas = addMissing(
+		addMissing(openapi3.Schemas(nil), components.Schemas), ap.schemas)
+	components.RequestBodies = addMissing(
+		addMissing(openapi3.RequestBodies(nil), components.RequestBodies), ap.requestBodies)
+	components.Responses = addMissing(
+		addMissing(openapi3.ResponseBodies(nil), components.Responses), ap.responses)
+	doc.Components = &components
+
+	paths := openapi3.NewPaths()
+	if base := doc.Paths; base != nil {
+		paths.Extensions = base.Extensions
+		for name, path := range base.Map() {
+			paths.Set(name, path)
 		}
 	}
+	for name, path := range ap.paths.Map() {
+		if paths.Value(name) == nil {
+			paths.Set(name, path)
+		}
+	}
+	doc.Paths = paths
 	return doc
 }
 
@@ -170,7 +178,11 @@ func (i *Installer) addBinding(
 		}
 		spec := runtime.Spec()
 		ap := i.apiProfile(spec.PkgPath())
-		if schema, inputName, created := i.generateTypeSchema(ap, inType, false); created {
+		// The type may already be known as a response, so it is the path
+		// which says whether the request has been described.
+		schema, inputName, _ := i.generateTypeSchema(ap, inType, false)
+		pathName := "/process/" + strings.ToLower(inputName)
+		if schema != nil && ap.paths.Value(pathName) == nil {
 			requestBody := &openapi3.RequestBodyRef{
 				Value: openapi3.NewRequestBody().
 					WithDescription("Request to process").
@@ -224,7 +236,7 @@ func (i *Installer) addBinding(
 					Tags: []string{inType.PkgPath()},
 				},
 			}
-			ap.paths.Set("/process/"+strings.ToLower(inputName), path)
+			ap.paths.Set(pathName, path)
 		}
 	}
 }
@@ -430,10 +442,10 @@ func (i *Installer) generateComponentSchema(
 			return nil, "", false
 		}
 	}
-	name = i.uniqueName(ap, name)
-	if schema, ok := ap.components[typ]; ok {
-		return schema, name, false
+	if ref, ok := ap.components[typ]; ok {
+		return ref, ap.reuse(ref, shared), false
 	}
+	name = i.uniqueName(ap, name)
 	schema, err := ap.generator.NewSchemaRefForValue(component, ap.schemas)
 	if err != nil {
 		return nil, "", false
@@ -466,13 +478,34 @@ func (i *Installer) uniqueName(
 ) string {
 	id := 0
 	var next = name
-	for {
-		if _, ok := ap.schemas[next]; !ok {
-			return next
-		}
+	for ap.named(next) {
 		id++
 		next = name + strconv.Itoa(id)
 	}
+	return next
+}
+
+// reuse returns the name of a schema already generated, listing it when it is
+// to be shared: a request's schema is inline until something refers to it.
+func (ap *apiProfile) reuse(ref *openapi3.SchemaRef, shared bool) string {
+	name := strings.TrimPrefix(ref.Ref, schemas)
+	if _, listed := ap.schemas[name]; shared && !listed {
+		ap.schemas[name] = &openapi3.SchemaRef{Value: ref.Value}
+	}
+	return name
+}
+
+// named reports whether a schema or a type already has the name.
+func (ap *apiProfile) named(name string) bool {
+	if _, ok := ap.schemas[name]; ok {
+		return true
+	}
+	for _, ref := range ap.components {
+		if ref.Ref == schemas+name {
+			return true
+		}
+	}
+	return false
 }
 
 func (ap *apiProfile) customize(

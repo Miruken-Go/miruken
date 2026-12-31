@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/either"
@@ -41,6 +42,7 @@ type (
 
 	// batchRouter handles Routed batch requests.
 	batchRouter struct {
+		lock   sync.Mutex // async handlers route at the same time
 		groups map[string][]pending
 	}
 
@@ -216,6 +218,8 @@ func (b *batchRouter) batch(
 	publish bool,
 ) *promise.Promise[any] {
 	route := routed.Route
+	b.lock.Lock()
+	defer b.lock.Unlock()
 
 	var group []pending
 	if groups := b.groups; groups != nil {

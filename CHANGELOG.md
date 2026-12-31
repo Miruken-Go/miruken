@@ -7,6 +7,18 @@ heading and publishes the section as the release notes.  Releases before 2.2.0
 are described on the
 [releases page](https://github.com/Miruken-Go/miruken/releases).
 
+## Unreleased
+
+### Fixed
+
+- Batching from concurrent async handlers could crash on a shared map or
+  create two batchers of one type.
+- `play` validation with a translator reported other field paths than without
+  one, when tag names were registered.
+- OpenAPI: a type both accepted and returned could lose its endpoint or leave a
+  dangling reference, and documents shared the components and paths of the base.
+- The OpenAPI handler kept a copy of the document for every `Host` header sent.
+
 ## 2.2.2
 
 ### Added

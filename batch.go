@@ -3,6 +3,7 @@ package miruken
 import (
 	stdcontext "context"
 	"reflect"
+	"sync"
 	"sync/atomic"
 
 	"github.com/miruken-go/miruken/v2/internal"
@@ -17,6 +18,7 @@ type (
 	batch struct {
 		MutableHandlers
 		tags map[any]struct{}
+		lock sync.Mutex // one batcher of each type
 	}
 
 	noBatch struct {
@@ -53,6 +55,8 @@ func (b *batch) ShouldBatch(tag any) bool {
 // batcher returns the batcher of type typ, adding one if the batch has none.
 // An interface cannot be constructed, so it only finds an existing batcher.
 func (b *batch) batcher(typ reflect.Type) (any, bool) {
+	b.lock.Lock()
+	defer b.lock.Unlock()
 	for _, handler := range b.Handlers() {
 		if reflect.TypeOf(handler).AssignableTo(typ) {
 			return handler, true
