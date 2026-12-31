@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/getkin/kin-openapi v0.154.0
-	github.com/miruken-go/miruken/v2 v2.2.3
+	github.com/miruken-go/miruken/v2 v2.3.0
 	github.com/stretchr/testify v1.12.1
 )
 
