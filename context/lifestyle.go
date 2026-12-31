@@ -327,21 +327,28 @@ func (s *scopedEntry) get(
 		if !internal.Answered(out) {
 			return
 		}
+		var end func()
 		if contextual, ok := out[0].(Contextual); ok {
 			contextual.SetContext(context)
 			observer := &instanceObserver{detach: detach}
 			unsubscribe := contextual.Observe(observer)
-			context.Observe(EndedObserverFunc(func(*Context, any) {
+			end = func() {
 				removeContext(context)
 				unsubscribe.Dispose()
 				observer.release(out[0])
 				contextual.SetContext(nil)
-			}))
+			}
 		} else {
-			context.Observe(EndedObserverFunc(func(*Context, any) {
+			end = func() {
 				removeContext(context)
 				tryDispose(out[0])
-			}))
+			}
+		}
+		if !context.observeEnded(EndedObserverFunc(
+			func(*Context, any) { end() })) {
+			// Ended during construction, so nothing else would dispose it.
+			end()
+			panic(errors.New("scoped: the context ended during construction"))
 		}
 	})
 	if err != nil {

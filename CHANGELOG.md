@@ -20,6 +20,10 @@ are described on the
 
 ### Fixed
 
+- Ending a context while another goroutine resolved from it could leave a
+  `Scoped` instance which was never disposed, notify observers twice, or leave a
+  child created at the same moment never ended. `Context.State` is now safe to
+  read concurrently.
 - HTTP authentication emptied the subject of a request while work could still
   hold it, and did not wait for logout.
 - `login.Context.Login` after `Logout` returned the logged out subject without

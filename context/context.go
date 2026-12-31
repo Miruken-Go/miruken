@@ -34,7 +34,7 @@ type (
 	Context struct {
 		miruken.MutableHandlers
 		parent    *Context
-		state     State
+		state     atomic.Uintptr // written under lock
 		children  slices2.Safe[miruken.Traversing]
 		observers atomic.Pointer[map[contextObserverType][]*observation]
 		lock      sync.Mutex
@@ -68,7 +68,7 @@ func (c *Context) Parent() miruken.Traversing {
 }
 
 func (c *Context) State() State {
-	return c.state
+	return State(c.state.Load())
 }
 
 func (c *Context) Children() []miruken.Traversing {
@@ -89,10 +89,7 @@ func (c *Context) HasChildren() bool {
 
 func (c *Context) NewChild() *Context {
 	c.ensureActive()
-	child := &Context{
-		parent: c,
-		state:  StateActive,
-	}
+	child := &Context{parent: c}
 	child.observers.Store(&map[contextObserverType][]*observation{
 		contextEndingObserver: {
 			{EndingObserverFunc(func(ctx *Context, reason any) {
@@ -105,6 +102,10 @@ func (c *Context) NewChild() *Context {
 			})}},
 	})
 	child.ResetHandlers(miruken.NewProvider(child))
+	// Append while still active, so End cannot miss the child.
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	c.ensureActive()
 	c.children.Append(child)
 	return child
 }
@@ -176,24 +177,8 @@ func (c *Context) Observe(observer Observer) miruken.Disposable {
 		return miruken.DisposableFunc(func() {})
 	}
 	var obsType contextObserverType
-	if obs, ok := observer.(EndingObserver); ok {
-		switch c.state {
-		case StateEnding:
-			obs.ContextEnding(c, ReasonAlreadyEnded)
-		case StateActive:
-			obsType |= contextEndingObserver
-		default:
-		}
-	}
-	if obs, ok := observer.(EndedObserver); ok {
-		switch c.state {
-		case StateEnded:
-			obs.ContextEnded(c, ReasonAlreadyEnded)
-		case StateActive:
-			obsType |= contextEndedObserver
-		default:
-		}
-	}
+	ending, isEnding := observer.(EndingObserver)
+	ended, isEnded := observer.(EndedObserver)
 	if _, ok := observer.(ChildEndingObserver); ok {
 		obsType |= contextChildEndingObserver
 	}
@@ -201,7 +186,26 @@ func (c *Context) Observe(observer Observer) miruken.Disposable {
 		obsType |= contextChildEndedObserver
 	}
 	registered := &observation{observer}
-	c.addObserver(obsType, registered)
+
+	// Another goroutine may end the context, so register against a
+	// state which cannot change meanwhile.
+	c.lock.Lock()
+	state := c.State()
+	if isEnding && state == StateActive {
+		obsType |= contextEndingObserver
+	}
+	if isEnded && state != StateEnded {
+		obsType |= contextEndedObserver
+	}
+	c.addObserverLocked(obsType, registered)
+	c.lock.Unlock()
+
+	if isEnding && state == StateEnding {
+		ending.ContextEnding(c, ReasonAlreadyEnded)
+	}
+	if isEnded && state == StateEnded {
+		ended.ContextEnded(c, ReasonAlreadyEnded)
+	}
 	return miruken.DisposableFunc(func() {
 		c.removeObserver(obsType, registered)
 	})
@@ -228,13 +232,13 @@ func (c *Context) Unwind(reason any) *Context {
 }
 
 func (c *Context) End(reason any) {
-	if c.state != StateActive {
+	// Only one caller ends the context.
+	if !c.transition(StateActive, StateEnding) {
 		return
 	}
-	c.state = StateEnding
 	c.notify(contextEndingObserver, c, reason)
 	defer func() {
-		c.state = StateEnded
+		c.transition(StateEnding, StateEnded)
 		c.notify(contextEndedObserver, c, reason)
 	}()
 	c.Unwind(nil)
@@ -251,15 +255,31 @@ func (c *Context) removeChild(childCtx *Context) {
 	})
 }
 
-func (c *Context) addObserver(
+func (c *Context) transition(from, to State) bool {
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	return c.state.CompareAndSwap(uintptr(from), uintptr(to))
+}
+
+// observeEnded registers observer only if the context is still active.
+func (c *Context) observeEnded(observer EndedObserver) bool {
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	if c.State() != StateActive {
+		return false
+	}
+	c.addObserverLocked(contextEndedObserver, &observation{observer})
+	return true
+}
+
+// addObserverLocked registers an observer.  The lock must be held.
+func (c *Context) addObserverLocked(
 	obsType contextObserverType,
 	registered *observation,
 ) {
 	if obsType == contextNoneObserver {
 		return
 	}
-	c.lock.Lock()
-	defer c.lock.Unlock()
 	observers := c.observers.Load()
 	var obs map[contextObserverType][]*observation
 	if observers != nil {
@@ -334,15 +354,13 @@ func (c *Context) notify(
 }
 
 func (c *Context) ensureActive() {
-	if c.state != StateActive {
+	if c.State() != StateActive {
 		panic("the context has already ended")
 	}
 }
 
 func New(handlers ...any) *Context {
-	context := &Context{
-		state: StateActive,
-	}
+	context := &Context{}
 	context.ResetHandlers(append(handlers, miruken.NewProvider(context))...)
 	return context
 }
