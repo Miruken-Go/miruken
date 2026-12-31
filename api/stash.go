@@ -2,6 +2,7 @@ package api
 
 import (
 	"reflect"
+	"sync"
 
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/handles"
@@ -15,6 +16,7 @@ type (
 	Stash struct {
 		root bool
 		data map[any]any
+		lock sync.RWMutex // handlers and requests may share a stash
 	}
 
 	// stashAction defines Stash operations.
@@ -60,7 +62,8 @@ func (s *Stash) Provide(
 		provides.NoInfer
 	}, p *provides.It,
 ) any {
-	return s.data[p.Key()]
+	val, _ := s.load(p.Key())
+	return val
 }
 
 // Get retrieves an item by key.
@@ -69,7 +72,7 @@ func (s *Stash) Provide(
 func (s *Stash) Get(
 	_ *handles.It, get *stashGet,
 ) miruken.HandleResult {
-	if val, ok := s.data[get.key]; ok {
+	if val, ok := s.load(get.key); ok {
 		get.setValue(val)
 	} else if !s.root {
 		return miruken.NotHandled
@@ -81,6 +84,8 @@ func (s *Stash) Get(
 func (s *Stash) Put(
 	_ *handles.It, put *stashPut,
 ) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
 	s.data[put.key] = put.val
 }
 
@@ -88,6 +93,8 @@ func (s *Stash) Put(
 func (s *Stash) Drop(
 	_ *handles.It, drop *stashDrop,
 ) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
 	delete(s.data, drop.key)
 }
 
@@ -249,11 +256,19 @@ func StashDrop[T any](
 	return StashDropKey(handler, reflect.TypeFor[T]())
 }
 
+// load reads the value stored under key.
+func (s *Stash) load(key any) (val any, ok bool) {
+	s.lock.RLock()
+	defer s.lock.RUnlock()
+	val, ok = s.data[key]
+	return
+}
+
 // NewStash returns a handler holding a new Stash of transient data.
 // When root is true, retrieval will not fail if not found.
 func NewStash(root bool) miruken.Handler {
 	return stashHandler{&Stash{
-		root,
-		make(map[any]any),
+		root: root,
+		data: make(map[any]any),
 	}}
 }

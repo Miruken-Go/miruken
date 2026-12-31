@@ -5,11 +5,13 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 )
 
 type (
 	// Outcome captures structured validation errors.
 	Outcome struct { //nolint:errname // a domain concept that is also an error
+		lock   sync.RWMutex // async validators add errors at the same time
 		errors map[string][]error
 	}
 )
@@ -17,10 +19,14 @@ type (
 // Outcome
 
 func (o *Outcome) Valid() bool {
+	o.lock.RLock()
+	defer o.lock.RUnlock()
 	return o.errors == nil
 }
 
 func (o *Outcome) Fields() []string {
+	o.lock.RLock()
+	defer o.lock.RUnlock()
 	return slices.Collect(maps.Keys(o.errors))
 }
 
@@ -37,6 +43,8 @@ func (o *Outcome) AddError(
 		panic("cannot add path Outcome directly")
 	}
 	if parent, key := o.parsePath(path, true); parent == o {
+		o.lock.Lock()
+		defer o.lock.Unlock()
 		if o.errors == nil {
 			o.errors = map[string][]error{key: {err}}
 		} else {
@@ -55,6 +63,8 @@ func (o *Outcome) FieldErrors(
 	} else if parent != o {
 		return parent.FieldErrors(key)
 	}
+	o.lock.RLock()
+	defer o.lock.RUnlock()
 	if o.errors != nil {
 		if errs, found := o.errors[path]; found {
 			return errs
@@ -86,6 +96,8 @@ func (o *Outcome) RequirePath(
 }
 
 func (o *Outcome) Error() string {
+	o.lock.RLock()
+	defer o.lock.RUnlock()
 	errs := o.errors
 	if len(errs) == 0 {
 		return ""
@@ -118,6 +130,8 @@ func (o *Outcome) childPath(
 	key string,
 	require bool,
 ) *Outcome {
+	o.lock.Lock()
+	defer o.lock.Unlock()
 	if o.errors == nil {
 		if require {
 			outcome := &Outcome{}

@@ -23,7 +23,7 @@ func (h stashHandler) Handle(
 	composer miruken.Handler,
 ) miruken.HandleResult {
 	if lookup, ok := valueLookup(callback); ok {
-		if val := h.stash.data[lookup.Key()]; val != nil {
+		if val, _ := h.stash.load(lookup.Key()); val != nil {
 			return lookup.ReceiveResult(val, true, composer)
 		}
 		return miruken.NotHandled
