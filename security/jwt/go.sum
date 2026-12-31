@@ -6,8 +6,8 @@ github.com/MicahParks/keyfunc/v3 v3.9.2 h1:yWvqmCIWMnyp8tJFR3VmNQRBGmNRJ3cMvN9bc
 github.com/MicahParks/keyfunc/v3 v3.9.2/go.mod h1:h8DMhdulFa3yjG1q74FqaehNDekB18HrVCXPl9Raa4I=
 github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
 github.com/golang-jwt/jwt/v5 v5.4.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
-github.com/miruken-go/miruken/v2 v2.2.1 h1:7GX7uksRLVKCEWj608Gj8d0idbu7y0ArWPH/0x8skHo=
-github.com/miruken-go/miruken/v2 v2.2.1/go.mod h1:bxyGE4649S/IJO5EMH2DQJvIW4xOwW9kFwjDDfxqCGg=
+github.com/miruken-go/miruken/v2 v2.2.2 h1:bEm/oCeLf70544kUU2d291dh6RvVG0qSQsrj6QqufDo=
+github.com/miruken-go/miruken/v2 v2.2.2/go.mod h1:bxyGE4649S/IJO5EMH2DQJvIW4xOwW9kFwjDDfxqCGg=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=
