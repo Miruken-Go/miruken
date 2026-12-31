@@ -3,7 +3,7 @@ module github.com/miruken-go/miruken/es/goes/v2
 go 1.27.5
 
 require (
-	github.com/miruken-go/miruken/v2 v2.2.2
+	github.com/miruken-go/miruken/v2 v2.2.3
 	github.com/modernice/goes v0.9.0
 )
 
