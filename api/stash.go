@@ -41,6 +41,13 @@ type (
 	stashDrop struct {
 		stashAction
 	}
+
+	// stashAdd stores val only if the key is absent, and reports in val
+	// what the key then holds.
+	stashAdd struct {
+		stashAction
+		val any
+	}
 )
 
 func (s *stashAction) CanFilter() bool {
@@ -90,6 +97,18 @@ func (s *Stash) Put(
 }
 
 // Drop removes an item by key.
+func (s *Stash) Add(
+	_ *handles.It, add *stashAdd,
+) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	if val, ok := s.data[add.key]; ok {
+		add.val = val
+	} else {
+		s.data[add.key] = add.val
+	}
+}
+
 func (s *Stash) Drop(
 	_ *handles.It, drop *stashDrop,
 ) {
@@ -154,6 +173,31 @@ func StashPut[T any](
 	return StashPutKey(handler, reflect.TypeFor[T](), val)
 }
 
+// stashAddKey stores val unless another caller stored the key first, and
+// returns the value kept.
+func stashAddKey(
+	handler miruken.Handler,
+	key any,
+	val any,
+) (any, error) {
+	add := &stashAdd{val: val}
+	add.key = key
+	if result := handler.Handle(add, false, nil); result.IsError() {
+		return val, result.Error()
+	} else if !result.Handled() {
+		return val, &miruken.NotHandledError{Callback: add}
+	}
+	return add.val, nil
+}
+
+func stashAddTyped[T any](handler miruken.Handler, val T) (T, error) {
+	kept, err := stashAddKey(handler, reflect.TypeFor[T](), val)
+	t, _ := kept.(T) // a nil interface value has no dynamic type
+	return t, err
+}
+
+// StashGetOrPutKey returns the value of key, storing val if there is none.
+// Callers who miss at the same time all receive the value that was kept.
 func StashGetOrPutKey(
 	handler miruken.Handler,
 	key any,
@@ -161,7 +205,7 @@ func StashGetOrPutKey(
 ) (any, error) {
 	v, ok := StashGetKey(handler, key)
 	if !ok {
-		return val, StashPutKey(handler, key, val)
+		return stashAddKey(handler, key, val)
 	}
 
 	return v, nil
@@ -173,7 +217,7 @@ func StashGetOrPut[T any](
 ) (T, error) {
 	v, ok := StashGet[T](handler)
 	if !ok {
-		return val, StashPut(handler, val)
+		return stashAddTyped(handler, val)
 	}
 
 	return v, nil
@@ -192,14 +236,16 @@ func StashGetOrPutKeyFunc(
 		val, pv := fun()
 		if pv != nil {
 			return nil, promise.Then(pv, func(res any) any {
-				if err := StashPutKey(handler, key, res); err != nil {
+				kept, err := stashAddKey(handler, key, res)
+				if err != nil {
 					panic(err)
 				}
-				return res
+				return kept
 			}), nil
 		}
 
-		return val, nil, StashPutKey(handler, key, val)
+		kept, err := stashAddKey(handler, key, val)
+		return kept, nil, err
 	}
 
 	return v, nil, nil
@@ -217,14 +263,16 @@ func StashGetOrPutFunc[T any](
 		val, pv := fun()
 		if pv != nil {
 			return val, promise.Then(pv, func(res T) T {
-				if err := StashPut(handler, res); err != nil {
+				kept, err := stashAddTyped(handler, res)
+				if err != nil {
 					panic(err)
 				}
-				return res
+				return kept
 			}), nil
 		}
 
-		return val, nil, StashPut(handler, val)
+		kept, err := stashAddTyped(handler, val)
+		return kept, nil, err
 	}
 
 	return v, nil, nil

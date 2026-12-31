@@ -15,6 +15,8 @@ are described on the
   create two batchers of one type.
 - Using a stash from several goroutines could crash on its map.
 - Async validators adding errors to one `Outcome` could crash the process.
+- Callers of `StashGetOrPut` and its variants who missed at the same time
+  could each receive a different value.
 - `play` validation with a translator reported other field paths than without
   one, when tag names were registered.
 - OpenAPI: a type both accepted and returned could lose its endpoint or leave a
