@@ -17,6 +17,8 @@ are described on the
 - Async validators adding errors to one `Outcome` could crash the process.
 - Callers of `StashGetOrPut` and its variants who missed at the same time
   could each receive a different value.
+- A message routed while its batch was completing could wait forever, and
+  completing a batch raced with work still running in it.
 - `play` validation with a translator reported other field paths than without
   one, when tag names were registered.
 - OpenAPI: a type both accepted and returned could lose its endpoint or leave a

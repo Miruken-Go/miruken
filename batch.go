@@ -27,8 +27,7 @@ type (
 
 	batchHandler struct {
 		Handler
-		batch     *batch
-		completed atomic.Int32
+		batch atomic.Pointer[batch] // nil once completed
 	}
 
 	noBatchHandler struct {
@@ -116,11 +115,11 @@ func (b *batchHandler) Handle(
 	case *Provides:
 		if typ, ok := cb.key.(reflect.Type); ok {
 			if typ == batchType {
-				if batch := b.batch; batch != nil {
+				if batch := b.batch.Load(); batch != nil {
 					return cb.ReceiveResult(batch, true, composer)
 				}
 			} else if typ.Implements(batchingType) {
-				if batch := b.batch; batch != nil {
+				if batch := b.batch.Load(); batch != nil {
 					if batcher, ok := batch.batcher(typ); ok {
 						return cb.ReceiveResult(batcher, true, composer)
 					}
@@ -128,7 +127,7 @@ func (b *batchHandler) Handle(
 			}
 		}
 	default:
-		if batch := b.batch; batch != nil {
+		if batch := b.batch.Load(); batch != nil {
 			if check, ok := callback.(interface {
 				CanBatch() bool
 			}); !ok || check.CanBatch() {
@@ -144,11 +143,10 @@ func (b *batchHandler) Handle(
 func (b *batchHandler) Complete(
 	promises ...*promise.Promise[any],
 ) *promise.Promise[[]any] {
-	if !b.completed.CompareAndSwap(0, 1) {
+	batch := b.batch.Swap(nil)
+	if batch == nil {
 		panic("batch has already completed")
 	}
-	batch := b.batch
-	b.batch = nil
 	results := batch.Complete(b)
 	if len(promises) == 0 {
 		return results
@@ -192,7 +190,7 @@ func Batch(
 	if configure == nil {
 		panic("configure cannot be nil")
 	}
-	batch := &batchHandler{Handler: handler, batch: newBatch(tags...)}
+	batch := newBatchHandler(handler, tags...)
 	configure(batch)
 	return batch.Complete()
 }
@@ -208,7 +206,7 @@ func BatchAsync[T any](
 	if configure == nil {
 		panic("configure cannot be nil")
 	}
-	batch := &batchHandler{Handler: handler, batch: newBatch(tags...)}
+	batch := newBatchHandler(handler, tags...)
 	return batch.Complete(promise.Coerce[any](configure(batch)))
 }
 
@@ -249,6 +247,12 @@ func GetBatch[TB batching](handler Handler, tags ...any) TB {
 		}
 	}
 	return tb
+}
+
+func newBatchHandler(handler Handler, tags ...any) *batchHandler {
+	b := &batchHandler{Handler: handler}
+	b.batch.Store(newBatch(tags...))
+	return b
 }
 
 func newBatch(tags ...any) *batch {

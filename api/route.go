@@ -44,6 +44,7 @@ type (
 	batchRouter struct {
 		lock   sync.Mutex // async handlers route at the same time
 		groups map[string][]pending
+		sent   bool // no more messages are taken
 	}
 
 	pending struct {
@@ -52,7 +53,10 @@ type (
 	}
 )
 
-var ErrMissingResponse = errors.New("missing batch response")
+var (
+	ErrMissingResponse = errors.New("missing batch response")
+	ErrBatchCompleted  = errors.New("the batch has already been sent")
+)
 var ErrMissingScheme = errors.New("the Routes filter requires a non-empty `schemes` tag")
 
 // Routes
@@ -175,8 +179,17 @@ func (b *batchRouter) RouteBatch(
 func (b *batchRouter) CompleteBatch(
 	composer miruken.Handler,
 ) (any, *promise.Promise[any], error) {
-	complete := make([]*promise.Promise[any], 0, len(b.groups))
-	for route, group := range b.groups {
+	b.lock.Lock()
+	groups := b.groups
+	b.groups, b.sent = nil, true
+	b.lock.Unlock()
+
+	if len(groups) == 0 {
+		return []any{}, nil, nil
+	}
+
+	complete := make([]*promise.Promise[any], 0, len(groups))
+	for route, group := range groups {
 		uri := route
 		messages := slices.Collect(
 			seq.Map(slices.Values(group), func(p pending) any {
@@ -220,6 +233,9 @@ func (b *batchRouter) batch(
 	route := routed.Route
 	b.lock.Lock()
 	defer b.lock.Unlock()
+	if b.sent {
+		return promise.Reject[any](ErrBatchCompleted)
+	}
 
 	var group []pending
 	if groups := b.groups; groups != nil {
