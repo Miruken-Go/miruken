@@ -140,7 +140,7 @@ func addCredential(credentials Map, username string, password any) error {
 }
 
 func (l *LoginModule) Login(
-	subject security.Subject,
+	subject security.MutableSubject,
 	handler miruken.Handler,
 ) error {
 	username := callback.NewName("prompt", "")
@@ -169,7 +169,7 @@ func (l *LoginModule) Login(
 }
 
 func (l *LoginModule) Logout(
-	subject security.Subject,
+	subject security.MutableSubject,
 	_ miruken.Handler,
 ) error {
 	// Nothing was added unless the password matched.

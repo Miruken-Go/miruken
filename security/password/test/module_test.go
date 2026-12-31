@@ -28,11 +28,11 @@ func (m *refusingModule) Constructor(
 ) {
 }
 
-func (m *refusingModule) Login(security.Subject, miruken.Handler) error {
+func (m *refusingModule) Login(security.MutableSubject, miruken.Handler) error {
 	return errRefused
 }
 
-func (m *refusingModule) Logout(security.Subject, miruken.Handler) error {
+func (m *refusingModule) Logout(security.MutableSubject, miruken.Handler) error {
 	return nil
 }
 

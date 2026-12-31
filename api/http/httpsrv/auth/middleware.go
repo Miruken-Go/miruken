@@ -111,9 +111,7 @@ func (a *Authentication) ServeHTTP(
 			ps := ctx.Login(lh)
 			if sub, err := ps.Await(); err == nil {
 				if sub.Authenticated() {
-					sub.AddCredentials(scheme)
-					n(miruken.BuildUp(h, provides.With(sub)))
-					ctx.Logout(lh)
+					serveAs(sub, scheme, ctx, lh, h, n)
 					return
 				}
 			} else {
@@ -132,7 +130,7 @@ func (a *Authentication) ServeHTTP(
 	}
 
 	// Provide an unauthenticated subject.
-	n(miruken.BuildUp(h, provides.With(security.NewSubject())))
+	n(miruken.BuildUp(h, provides.With(security.Snapshot(security.NewSubject()))))
 }
 
 // WriteWWWAuthenticateHeader writes the `WWW-Authenticate`
@@ -188,4 +186,24 @@ func WithFlowAlias(flow string) *FlowBuilder {
 func WithFlow(flow login.Flow) *FlowBuilder {
 	auth := &Authentication{}
 	return auth.WithFlow(flow)
+}
+
+// serveAs handles a request as sub, identified by scheme, then ends its login.
+func serveAs(
+	sub security.Subject,
+	scheme any,
+	flow *login.Context,
+	lh, h miruken.Handler,
+	n func(miruken.Handler),
+) {
+	defer func() {
+		if _, err := flow.Logout(lh).Await(); err != nil {
+			log.Printf("auth: %v", err)
+		}
+	}()
+	own := security.NewSubject(
+		security.WithPrincipals(sub.Principals()...),
+		security.WithCredentials(sub.Credentials()...),
+		security.WithCredentials(scheme))
+	n(miruken.BuildUp(h, provides.With(security.Snapshot(own))))
 }

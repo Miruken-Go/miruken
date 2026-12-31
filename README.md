@@ -64,6 +64,18 @@ constructor of a singleton, which would keep the first caller's.
 CI runs the first three on every push, and vulnerability checks and fuzzing
 weekly.  `make test` also limits the allocations of the main dispatch paths.
 
+Tests and reviews only cover what they try.  Before a release, maintainers who
+use [Claude Code](https://claude.com/claude-code) can also hunt for races,
+stale caches and late calls with the `bughunt` skill, which reports only what a
+new test reproduces:
+
+    /bughunt                      # what changed since the last release
+    /bughunt security             # one package
+    /bughunt api/route.go, with a reviewer agent
+
+It is a personal skill, installed in `~/.claude/skills/bughunt`, and is not
+part of this repository.
+
 ## Build
 
 GitHub Actions runs these same targets.  You need Go (see `go.mod`), the .NET 11

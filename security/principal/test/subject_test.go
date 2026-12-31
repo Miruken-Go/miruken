@@ -33,11 +33,21 @@ func TestSubject(t *testing.T) {
 	assert.Empty(t, subject.Credentials())
 }
 
-func TestSystemSubjectCannotChange(t *testing.T) {
-	system := security.SystemSubject
-	assert.Panics(t, func() { system.AddPrincipals(principal.Role("x")) })
-	assert.Panics(t, func() { system.RemovePrincipals(principal.Role("x")) })
-	assert.Panics(t, func() { system.AddCredentials("x") })
-	assert.Panics(t, func() { system.RemoveCredentials("x") })
-	assert.Nil(t, system.Credentials())
+func TestSubjectsWhichCannotChange(t *testing.T) {
+	original := security.NewSubject(security.WithPrincipals(principal.Role("x")))
+	original.AddCredentials("token")
+	for _, subject := range []security.Subject{
+		security.SystemSubject, security.Snapshot(original),
+	} {
+		_, mutable := subject.(security.MutableSubject)
+		assert.False(t, mutable, "%T", subject)
+	}
+
+	snapshot := security.Snapshot(original)
+	original.RemovePrincipals(principal.Role("x"))
+	original.RemoveCredentials("token")
+	assert.Equal(t, []security.Principal{principal.Role("x")}, snapshot.Principals())
+	assert.Equal(t, []any{"token"}, snapshot.Credentials())
+	assert.True(t, snapshot.Authenticated())
+	assert.Nil(t, security.SystemSubject.Credentials())
 }

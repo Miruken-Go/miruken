@@ -7,6 +7,25 @@ heading and publishes the section as the release notes.  Releases before 2.2.0
 are described on the
 [releases page](https://github.com/Miruken-Go/miruken/releases).
 
+## Unreleased
+
+### Changed
+
+- `security.Subject` is read only. Login modules are given a
+  `security.MutableSubject`, and only they change a subject. `NewSubject`
+  returns a `MutableSubject`, and `security.Snapshot` makes a read only copy.
+  A login module of your own must change its signature. One which does not
+  still compiles, and fails when someone logs in.
+- `security.SystemSubject` no longer has methods which panic on change.
+
+### Fixed
+
+- HTTP authentication emptied the subject of a request while work could still
+  hold it, and did not wait for logout.
+- `login.Context.Login` after `Logout` returned the logged out subject without
+  authenticating again.
+- Using one `login.Context` from several goroutines was a data race.
+
 ## 2.2.3
 
 ### Fixed

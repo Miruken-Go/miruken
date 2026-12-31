@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/miruken-go/miruken/v2"
 	"github.com/miruken-go/miruken/v2/config"
@@ -17,10 +18,11 @@ import (
 type (
 	// Context coordinates the entire login process.
 	Context struct {
+		lock      sync.Mutex // one login or logout at a time
 		flow      Flow
 		flowAlias string
 		modules   []Module
-		subject   security.Subject
+		subject   security.MutableSubject
 	}
 
 	// Error reports a failure during the login process.
@@ -54,17 +56,22 @@ func (c *Context) Login(
 		panic("handler cannot be nil")
 	}
 
-	// Already authenticated?
-	if !internal.IsNil(c.subject) {
-		return promise.Resolve(c.subject)
-	}
-
-	// Initialize flow modules
-	if err := c.initFlow(handler); err != nil {
-		return promise.Reject[security.Subject](Error{err})
-	}
-
 	return promise.New(context.Background(), func(resolve func(security.Subject), reject func(error), _ func(func())) {
+		c.lock.Lock()
+		defer c.lock.Unlock()
+
+		// Already authenticated?
+		if !internal.IsNil(c.subject) {
+			resolve(security.Snapshot(c.subject))
+			return
+		}
+
+		// Initialize flow modules
+		if err := c.initFlow(handler); err != nil {
+			reject(Error{err})
+			return
+		}
+
 		subject := security.NewSubject()
 		for i, mod := range c.modules {
 			err := mod.Login(subject, handler)
@@ -78,20 +85,23 @@ func (c *Context) Login(
 			}
 		}
 		c.subject = subject
-		resolve(subject)
+		resolve(security.Snapshot(subject))
 	})
 }
 
-// Logout the security.Subject.
+// Logout the security.Subject.  A later Login authenticates again.
 func (c *Context) Logout(
 	handler miruken.Handler,
 ) *promise.Promise[security.Subject] {
-	subject := c.subject
-	if internal.IsNil(subject) {
-		return promise.Reject[security.Subject](
-			Error{errors.New("login must succeed first")})
-	}
 	return promise.New(context.Background(), func(resolve func(security.Subject), reject func(error), _ func(func())) {
+		c.lock.Lock()
+		defer c.lock.Unlock()
+
+		subject := c.subject
+		if internal.IsNil(subject) {
+			reject(Error{errors.New("login must succeed first")})
+			return
+		}
 		for _, mod := range c.modules {
 			err := mod.Logout(subject, handler)
 			if err != nil {
@@ -99,7 +109,8 @@ func (c *Context) Logout(
 				return
 			}
 		}
-		resolve(c.subject)
+		c.subject = nil
+		resolve(security.Snapshot(subject))
 	})
 }
 

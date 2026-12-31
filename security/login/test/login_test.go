@@ -84,7 +84,7 @@ func (l *MyLoginModule) Constructor(
 }
 
 func (l *MyLoginModule) Login(
-	subject security.Subject,
+	subject security.MutableSubject,
 	handler miruken.Handler,
 ) error {
 	name := callback.NewName("user name: ", "")
@@ -115,7 +115,7 @@ func (l *MyLoginModule) Login(
 }
 
 func (l *MyLoginModule) Logout(
-	subject security.Subject,
+	subject security.MutableSubject,
 	_ miruken.Handler,
 ) error {
 	subject.RemovePrincipals(l.user)
@@ -132,14 +132,14 @@ func (l *FailLoginModule) Constructor(
 }
 
 func (l *FailLoginModule) Login(
-	_ security.Subject,
+	_ security.MutableSubject,
 	_ miruken.Handler,
 ) error {
 	return errors.New("idp not responding")
 }
 
 func (l *FailLoginModule) Logout(
-	_ security.Subject,
+	_ security.MutableSubject,
 	_ miruken.Handler,
 ) error {
 	return nil

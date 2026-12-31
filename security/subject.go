@@ -25,6 +25,12 @@ type (
 		// Credentials return security attributes of this Subject.
 		// e.g. passwords, certificates, claims
 		Credentials() []any
+	}
+
+	// MutableSubject is a Subject being authenticated.  Only the login process
+	// changes a subject; everything else is given a Subject.
+	MutableSubject interface {
+		Subject
 
 		// AddPrincipals adds any new principals to this Subject.
 		AddPrincipals(ps ...Principal)
@@ -40,7 +46,7 @@ type (
 	}
 
 	// SubjectOption allows configuration of new Subject.
-	SubjectOption func(subject Subject)
+	SubjectOption func(subject MutableSubject)
 
 	mutableSubject struct {
 		principals  []Principal
@@ -112,38 +118,22 @@ func (s systemSubject) Credentials() []any {
 	return nil
 }
 
-func (s systemSubject) AddPrincipals(...Principal) {
-	panic("system subject is immutable")
-}
-
-func (s systemSubject) AddCredentials(...any) {
-	panic("system subject is immutable")
-}
-
-func (s systemSubject) RemovePrincipals(...Principal) {
-	panic("system subject is immutable")
-}
-
-func (s systemSubject) RemoveCredentials(...any) {
-	panic("system subject is immutable")
-}
-
 // WithPrincipals configures a Subject with initial principals.
 func WithPrincipals(ps ...Principal) SubjectOption {
-	return func(sub Subject) {
+	return func(sub MutableSubject) {
 		sub.AddPrincipals(ps...)
 	}
 }
 
 // WithCredentials configures a Subject with initial credentials.
 func WithCredentials(cs ...any) SubjectOption {
-	return func(sub Subject) {
+	return func(sub MutableSubject) {
 		sub.AddCredentials(cs...)
 	}
 }
 
 // NewSubject creates a new Subject with optional principals and credentials.
-func NewSubject(opts ...SubjectOption) Subject {
+func NewSubject(opts ...SubjectOption) MutableSubject {
 	sub := &mutableSubject{}
 	for _, opt := range opts {
 		if opt != nil {
@@ -164,3 +154,30 @@ var (
 )
 
 var _ Subject = systemSubject{}
+
+// snapshot is a Subject which cannot be changed.
+type snapshot struct {
+	principals  []Principal
+	credentials []any
+}
+
+func (s snapshot) Authenticated() bool {
+	return len(s.principals) > 0 || len(s.credentials) > 0
+}
+
+func (s snapshot) Principals() []Principal {
+	return slices.Clip(s.principals)
+}
+
+func (s snapshot) Credentials() []any {
+	return slices.Clip(s.credentials)
+}
+
+// Snapshot returns a copy of subject which cannot be changed, and does not
+// change when subject does.
+func Snapshot(subject Subject) Subject {
+	return snapshot{
+		principals:  slices.Clone(subject.Principals()),
+		credentials: slices.Clone(subject.Credentials()),
+	}
+}

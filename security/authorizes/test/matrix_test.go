@@ -132,7 +132,7 @@ func TestAccessMatrix(t *testing.T) {
 				for _, system := range []bool{false, true} {
 					name := name + ", " + kind[asyncPolicy] + " policy, " +
 						kind[asyncHandler] + " handler"
-					subject := security.NewSubject()
+					var subject security.Subject = security.NewSubject()
 					if system {
 						name += ", system"
 						subject = security.SystemSubject

@@ -166,7 +166,7 @@ func readString(opt any, into *string, invalid error) error {
 }
 
 func (l *LoginModule) Login(
-	subject security.Subject,
+	subject security.MutableSubject,
 	handler miruken.Handler,
 ) error {
 	name := callback.NewName("prompt", "")
@@ -215,7 +215,7 @@ func (l *LoginModule) Login(
 }
 
 func (l *LoginModule) Logout(
-	subject security.Subject,
+	subject security.MutableSubject,
 	_ miruken.Handler,
 ) error {
 	subject.RemovePrincipals(l.principals...)

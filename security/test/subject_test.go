@@ -99,26 +99,6 @@ func (suite *SubjectTestSuite) TestSubject() {
 			suite.Nil(sys.Credentials())
 			suite.Equal([]security.Principal{security.System}, sys.Principals())
 		})
-
-		suite.Run("ImmutablePrincipals", func() {
-			defer func() {
-				if r := recover(); r != nil {
-					suite.Equal("system subject is immutable", r)
-				}
-			}()
-			sys := security.SystemSubject
-			sys.AddPrincipals(principal.Role("Admin"))
-		})
-
-		suite.Run("ImmutableCredentials", func() {
-			defer func() {
-				if r := recover(); r != nil {
-					suite.Equal("system subject is immutable", r)
-				}
-			}()
-			sys := security.SystemSubject
-			sys.AddCredentials(Password("1234"))
-		})
 	})
 }
 

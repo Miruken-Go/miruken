@@ -12,14 +12,14 @@ type Module interface {
 	// It can use the supplied handler to prompt for
 	// information such as username or password.
 	Login(
-		subject security.Subject,
+		subject security.MutableSubject,
 		handler miruken.Handler,
 	) error
 
 	// Logout logs out the subject by remove principals
 	// and/or credentials from the subject.
 	Logout(
-		subject security.Subject,
+		subject security.MutableSubject,
 		handler miruken.Handler,
 	) error
 }
