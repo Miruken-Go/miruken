@@ -15,7 +15,7 @@ func discoverFixture(t *testing.T, opts Options) *Result {
 	require.NoError(t, err)
 	opts.Dir = dir
 	opts.Env = []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off"}
-	res, err := Discover(opts)
+	res, err := Discover(&opts)
 	require.NoError(t, err)
 	return res
 }
@@ -133,7 +133,7 @@ func TestDiscoverTestsOptional(t *testing.T) {
 func TestDiscoverNoRecurse(t *testing.T) {
 	dir, err := filepath.Abs("testdata/fixture/other")
 	require.NoError(t, err)
-	res, err := Discover(Options{
+	res, err := Discover(&Options{
 		Dir: dir, NoRecurse: true,
 		Env: []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off"},
 	})

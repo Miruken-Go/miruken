@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"os"
@@ -32,6 +34,7 @@ type (
 		Unexported bool     // include unexported types
 		Suffixes   []string // deprecated name-based registration ("*" for all)
 		Env        []string // extra environment for package loading
+		Output     string   // feature file name without .go
 	}
 
 	// Registration is a type selected for a feature file and the reasons why.
@@ -71,10 +74,15 @@ type (
 // Types are only registered by the module that defines them, so reachability
 // never crosses a module boundary. Test files are analyzed separately:
 // registered test types only pull in other test types.
-func Discover(opts Options) (*Result, error) {
+func Discover(opts *Options) (*Result, error) {
 	dir, err := filepath.Abs(opts.Dir)
 	if err != nil {
 		return nil, err
+	}
+	if info, statErr := os.Stat(dir); statErr != nil {
+		return nil, statErr
+	} else if !info.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", dir)
 	}
 	root, err := moduleRoot(dir)
 	if err != nil {
@@ -92,7 +100,11 @@ func Discover(opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := &discovery{opts: opts, all: make(map[string]*packages.Package)}
+	warnings, err := loadErrors(roots)
+	if err != nil {
+		return nil, err
+	}
+	d := &discovery{opts: *opts, all: make(map[string]*packages.Package)}
 	packages.Visit(roots, nil, func(p *packages.Package) {
 		// prefer the plain package over its test variant
 		if _, dup := d.all[p.PkgPath]; !dup || !strings.Contains(p.ID, "[") {
@@ -107,12 +119,16 @@ func Discover(opts Options) (*Result, error) {
 	d.filter = d.iface(mirukenPath, "Filter")
 	d.callback = d.iface(mirukenPath, "Callback")
 	if d.callback == nil {
-		return &Result{}, nil // module does not use the framework
+		// module does not use the framework
+		return &Result{Warnings: warnings}, nil
 	}
 	d.collect(roots)
 	d.analyze()
 	d.reach()
-	return d.result(dir), nil
+	res := d.result(dir)
+	res.Features = append(res.Features, d.emptied(roots, dir, res.Features)...)
+	res.Warnings = append(warnings, res.Warnings...)
+	return res, nil
 }
 
 func moduleRoot(dir string) (string, error) {
@@ -630,6 +646,87 @@ func (d *discovery) duplicateProviders(dir string) (warnings []string) {
 						"add %s to %s if the extra provider is unintended",
 					c.name, c.from, o.name, ignoreTag, c.name))
 				break
+			}
+		}
+	}
+	return
+}
+
+// loadErrors rejects a module which cannot be read and reports type errors,
+// which may hide types.  Errors in generated files are expected, since they
+// may still refer to types which no longer exist.
+func loadErrors(roots []*packages.Package) (warnings []string, err error) {
+	seen := make(map[string]bool)
+	for _, p := range roots {
+		for _, e := range p.Errors {
+			file, _, _ := strings.Cut(e.Pos, ":")
+			if _, ok := generatedPackage(file); ok || seen[e.Error()] {
+				continue
+			}
+			seen[e.Error()] = true
+			if e.Kind != packages.TypeError {
+				return nil, e
+			}
+			warnings = append(warnings,
+				fmt.Sprintf("types may be missed because of %s", e.Error()))
+		}
+	}
+	return warnings, nil
+}
+
+// generatedPackage returns the package of a file written by this tool.
+func generatedPackage(path string) (string, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil || !bytes.HasPrefix(data, []byte(header)) {
+		return "", false
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), path, data, parser.PackageClauseOnly)
+	if err != nil {
+		return "", false
+	}
+	return f.Name.Name, true
+}
+
+// emptied returns an empty Feature for each generated file whose package no
+// longer has types to register, so it does not keep registering old ones.
+func (d *discovery) emptied(
+	roots []*packages.Package,
+	dir string,
+	features []Feature,
+) (out []Feature) {
+	type slot struct {
+		dir  string
+		test bool
+	}
+	done := make(map[slot]bool)
+	for _, f := range features {
+		done[slot{f.Dir, f.Test}] = true
+	}
+	output := d.opts.Output
+	if output == "" {
+		output = "feature"
+	}
+	for _, p := range roots {
+		if p.Module == nil || !p.Module.Main {
+			continue
+		}
+		for _, file := range p.GoFiles {
+			pdir := filepath.Dir(file)
+			var test bool
+			switch filepath.Base(file) {
+			case output + ".go":
+			case output + "_test.go":
+				test = true
+			default:
+				continue
+			}
+			s := slot{pdir, test}
+			if done[s] || (test && !d.opts.Tests) || !within(dir, pdir, d.opts.NoRecurse) {
+				continue
+			}
+			if pkg, ok := generatedPackage(file); ok {
+				done[s] = true
+				out = append(out, Feature{Dir: pdir, Pkg: pkg, Test: test})
 			}
 		}
 	}

@@ -33,6 +33,7 @@ func main() {
 		NoRecurse:  *norecurs,
 		Tests:      *tests,
 		Unexported: *unexported,
+		Output:     strings.TrimSuffix(*output, ".go"),
 	}
 	if flag.NArg() > 0 {
 		opts.Dir = flag.Arg(0)
@@ -42,7 +43,7 @@ func main() {
 		opts.Suffixes = strings.Split(*suffix, ",")
 	}
 
-	res, err := Discover(opts)
+	res, err := Discover(&opts)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "miruken:", err)
 		os.Exit(1)
@@ -51,17 +52,40 @@ func main() {
 		fmt.Fprintln(os.Stderr, "miruken: warning:", w)
 	}
 
-	base := strings.TrimSuffix(*output, ".go")
-	for _, f := range res.Features {
+	if err := write(res.Features, opts.Output, *tests, *stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "miruken:", err)
+		os.Exit(1)
+	}
+}
+
+// write emits each feature to its file.  Internal and external test packages
+// share a directory, so the external one then gets its own file.
+func write(features []Feature, base string, tests, stdout bool) error {
+	internal := make(map[string]bool)
+	for _, f := range features {
+		if f.Test && !strings.HasSuffix(f.Pkg, "_test") {
+			internal[f.Dir] = true
+		}
+	}
+	for _, f := range features {
 		name := base + ".go"
 		if f.Test {
 			name = base + "_test.go"
+			ext := filepath.Join(f.Dir, base+"_ext_test.go")
+			if strings.HasSuffix(f.Pkg, "_test") && internal[f.Dir] {
+				name = filepath.Base(ext)
+			} else if _, ok := generatedPackage(ext); ok && tests && !stdout && !internal[f.Dir] {
+				// Left from when there were both test packages.
+				if err := os.Remove(ext); err != nil {
+					return err
+				}
+			}
 		}
-		if err := emit(f, filepath.Join(f.Dir, name), *stdout); err != nil {
-			fmt.Fprintln(os.Stderr, "miruken:", err)
-			os.Exit(1)
+		if err := emit(f, filepath.Join(f.Dir, name), stdout); err != nil {
+			return err
 		}
 	}
+	return nil
 }
 
 func emit(f Feature, path string, stdout bool) error {
@@ -105,7 +129,11 @@ func render(f Feature) []byte {
 	fmt.Fprintf(&b, "import (\n\t%q\n)\n", setupPath)
 	fmt.Fprintln(&b)
 	fmt.Fprintf(&b, "var %s setup.Feature = setup.FeatureFunc(func(setup *setup.Builder) error {\n", name)
-	fmt.Fprintln(&b, "\tsetup.Specs(")
+	if len(f.Types) == 0 {
+		fmt.Fprintln(&b, "\tsetup.Specs()")
+	} else {
+		fmt.Fprintln(&b, "\tsetup.Specs(")
+	}
 	for _, t := range f.Types {
 		if t.Func {
 			fmt.Fprintf(&b, "\t\t%s,\n", t.Name)
@@ -113,7 +141,9 @@ func render(f Feature) []byte {
 			fmt.Fprintf(&b, "\t\t&%s{},\n", t.Name)
 		}
 	}
-	fmt.Fprintln(&b, "\t)")
+	if len(f.Types) > 0 {
+		fmt.Fprintln(&b, "\t)")
+	}
 	fmt.Fprintln(&b, "\treturn nil")
 	fmt.Fprintln(&b, "})")
 	return b.Bytes()

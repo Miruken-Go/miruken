@@ -20,6 +20,10 @@ are described on the
 
 ### Fixed
 
+- The `miruken` generator fails on syntax errors and a missing directory, and
+  warns on type errors which may hide types. It empties a feature file whose
+  types were all removed, and writes `feature_ext_test.go` for an external test
+  package instead of overwriting the internal one's `feature_test.go`.
 - Ending a context while another goroutine resolved from it could leave a
   `Scoped` instance which was never disposed, notify observers twice, or leave a
   child created at the same moment never ended. `Context.State` is now safe to
