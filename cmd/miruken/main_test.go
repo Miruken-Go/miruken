@@ -50,7 +50,8 @@ func generate(t *testing.T, dir string) (*Result, error) {
 		Env:   []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off"},
 	})
 	if err == nil {
-		require.NoError(t, write(res.Features, "feature", true, false))
+		w := writer{base: "feature", tests: true}
+		require.NoError(t, w.write(res.Features))
 	}
 	return res, err
 }
@@ -117,4 +118,63 @@ func TestBothTestPackages(t *testing.T) {
 func TestMissingDirectoryFails(t *testing.T) {
 	_, err := Discover(&Options{Dir: "testdata/nope"})
 	require.Error(t, err)
+}
+
+func TestCheck(t *testing.T) {
+	dir := module(t, map[string]string{"a.go": handler("app", "A")})
+	path := filepath.Join(dir, "feature.go")
+	check := func() []string {
+		res, err := Discover(&Options{
+			Dir: dir,
+			Env: []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off"},
+		})
+		require.NoError(t, err)
+		w := writer{base: "feature", check: true}
+		require.NoError(t, w.write(res.Features))
+		return w.stale
+	}
+
+	require.Equal(t, []string{path}, check(), "missing")
+	require.NoFileExists(t, path)
+
+	_, err := generate(t, dir)
+	require.NoError(t, err)
+	require.Empty(t, check(), "current")
+
+	old := strings.Replace(read(t, dir, "feature.go"), header, oldHeader, 1)
+	require.NoError(t, os.WriteFile(path, []byte(old), 0o600))
+	require.Empty(t, check(), "older header")
+
+	require.NoError(t, os.WriteFile(
+		filepath.Join(dir, "b.go"), []byte(handler("app", "B")), 0o600))
+	require.Equal(t, []string{path}, check(), "new type")
+	require.Equal(t, old, read(t, dir, "feature.go"), "check writes nothing")
+}
+
+func TestFeatureDeclaredElsewhere(t *testing.T) {
+	dir := module(t, map[string]string{
+		"a.go": handler("app", "A"),
+		"b.go": "package app\n\nvar Feature = 1\n",
+	})
+	res, err := generate(t, dir)
+	require.NoError(t, err)
+	require.Len(t, res.Warnings, 1)
+	require.NoFileExists(t, filepath.Join(dir, "feature.go"))
+}
+
+func TestBuildTags(t *testing.T) {
+	dir := module(t, map[string]string{
+		"a.go": handler("app", "A"),
+		"b.go": "//go:build extra\n\n" + handler("app", "B"),
+	})
+	for tags, found := range map[string]int{"": 1, "extra": 2} {
+		res, err := Discover(&Options{
+			Dir:  dir,
+			Tags: tags,
+			Env:  []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off"},
+		})
+		require.NoError(t, err)
+		require.Len(t, res.Features, 1)
+		require.Len(t, res.Features[0].Types, found, "tags %q", tags)
+	}
 }

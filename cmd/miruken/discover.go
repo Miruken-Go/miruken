@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -32,7 +31,7 @@ type (
 		NoRecurse  bool     // only Dir, not its sub-directories
 		Tests      bool     // also produce feature_test.go files
 		Unexported bool     // include unexported types
-		Suffixes   []string // deprecated name-based registration ("*" for all)
+		Tags       string   // comma separated build tags
 		Env        []string // extra environment for package loading
 		Output     string   // feature file name without .go
 	}
@@ -95,6 +94,9 @@ func Discover(opts *Options) (*Result, error) {
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax |
 			packages.NeedTypes | packages.NeedTypesInfo | packages.NeedImports |
 			packages.NeedDeps | packages.NeedModule,
+	}
+	if opts.Tags != "" {
+		cfg.BuildFlags = []string{"-tags=" + opts.Tags}
 	}
 	roots, err := packages.Load(cfg, "./...")
 	if err != nil {
@@ -309,21 +311,7 @@ func (d *discovery) analyze() {
 		} else {
 			c.reasons, c.deps, c.provides = d.signals(c.named)
 		}
-		if d.matchesSuffix(c.name) {
-			c.reasons = append(c.reasons, "suffix")
-		}
 	}
-}
-
-func (d *discovery) matchesSuffix(name string) bool {
-	for _, s := range d.opts.Suffixes {
-		// "+Name" once meant "the defaults and Name".
-		s = strings.TrimPrefix(s, "+")
-		if s == "*" || (s != "" && strings.HasSuffix(name, s)) {
-			return true
-		}
-	}
-	return false
 }
 
 // signals inspects the method set of *T.
@@ -575,6 +563,7 @@ func (d *discovery) result(dir string) *Result {
 		test     bool
 	}
 	groups := make(map[group]*Feature)
+	pkgs := make(map[group]*packages.Package)
 	var keys []group
 	for _, key := range d.order {
 		c := d.cands[key]
@@ -590,6 +579,7 @@ func (d *discovery) result(dir string) *Result {
 		if f == nil {
 			f = &Feature{Dir: cdir, Pkg: c.pkg.Name, Test: c.test}
 			groups[g] = f
+			pkgs[g] = c.pkg
 			keys = append(keys, g)
 		}
 		reasons := c.reasons
@@ -603,6 +593,12 @@ func (d *discovery) result(dir string) *Result {
 		if f.Test && !d.opts.Tests {
 			continue
 		}
+		if file := d.declaresFeature(pkgs[g], g.test); file != "" {
+			res.Warnings = append(res.Warnings, fmt.Sprintf(
+				"%s already declares the feature variable, so no feature file is written for package %s",
+				file, f.Pkg))
+			continue
+		}
 		sort.Slice(f.Types, func(i, j int) bool { return f.Types[i].Name < f.Types[j].Name })
 		res.Features = append(res.Features, *f)
 	}
@@ -613,7 +609,7 @@ func (d *discovery) result(dir string) *Result {
 		}
 		return !a.Test && b.Test
 	})
-	res.Warnings = d.duplicateProviders(dir)
+	res.Warnings = append(res.Warnings, d.duplicateProviders(dir)...)
 	return res
 }
 
@@ -677,7 +673,7 @@ func loadErrors(roots []*packages.Package) (warnings []string, err error) {
 // generatedPackage returns the package of a file written by this tool.
 func generatedPackage(path string) (string, bool) {
 	data, err := os.ReadFile(path)
-	if err != nil || !bytes.HasPrefix(data, []byte(header)) {
+	if err != nil || !generated(data) {
 		return "", false
 	}
 	f, err := parser.ParseFile(token.NewFileSet(), path, data, parser.PackageClauseOnly)
@@ -731,4 +727,27 @@ func (d *discovery) emptied(
 		}
 	}
 	return
+}
+
+// declaresFeature returns the file, other than one the tool writes, which
+// already declares the variable a generated file would.
+func (d *discovery) declaresFeature(p *packages.Package, test bool) string {
+	output := d.opts.Output
+	if output == "" {
+		output = "feature"
+	}
+	name, files := "Feature", []string{output + ".go"}
+	if test {
+		name, files = "TestFeature", []string{output + "_test.go", output + "_ext_test.go"}
+	}
+	obj := p.Types.Scope().Lookup(name)
+	if obj == nil {
+		return ""
+	}
+	file := p.Fset.Position(obj.Pos()).Filename
+	// A hand written file of the same name is skipped when writing.
+	if _, ok := generatedPackage(file); ok || slices.Contains(files, filepath.Base(file)) {
+		return ""
+	}
+	return file
 }

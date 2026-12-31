@@ -9,6 +9,12 @@ are described on the
 
 ## Unreleased
 
+### Added
+
+- `miruken -check` writes nothing and fails when a generated file is missing or
+  out of date, for use in CI.
+- `miruken -tags` finds types in files which need build tags.
+
 ### Changed
 
 - `security.Subject` is read only. Login modules are given a
@@ -18,12 +24,18 @@ are described on the
   still compiles, and fails when someone logs in.
 - `security.SystemSubject` no longer has methods which panic on change.
 
+### Removed
+
+- The deprecated `miruken -suffix` flag.
+
 ### Fixed
 
 - The `miruken` generator fails on syntax errors and a missing directory, and
   warns on type errors which may hide types. It empties a feature file whose
   types were all removed, and writes `feature_ext_test.go` for an external test
   package instead of overwriting the internal one's `feature_test.go`.
+- Generated files now name the right path to the generator in their header.
+  Existing files are left as they are until their types change.
 - Ending a context while another goroutine resolved from it could leave a
   `Scoped` instance which was never disposed, notify observers twice, or leave a
   child created at the same moment never ended. `Context.State` is now safe to
